@@ -5,6 +5,10 @@ const env = require('./config/env');
 const { createLimiters } = require('./middleware/rateLimit');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const authRoutes = require('./modules/auth/auth.routes');
+const transactionRoutes = require('./modules/transactions/transactions.routes');
+const categoryRoutes = require('./modules/categories/categories.routes');
+const { clientRoutes, consultationRoutes } = require('./modules/clients/clients.routes');
+const dashboardRoutes = require('./modules/dashboard/dashboard.routes');
 const expenseRoutes = require('../routes/expenseRoutes');
 
 // Builds the Express app without listening, so tests can use it directly.
@@ -30,7 +34,12 @@ function createApp() {
 
   app.use('/api', limiters.general);
   app.use('/api/auth', authRoutes(limiters));
-  app.use('/api/expenses', expenseRoutes);
+  app.use('/api/transactions', transactionRoutes);
+  app.use('/api/categories', categoryRoutes);
+  app.use('/api/clients', clientRoutes);
+  app.use('/api/consultations', consultationRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/expenses', expenseRoutes); // legacy, removed once the frontend switches
 
   app.use(notFound);
   app.use(errorHandler);

@@ -1,0 +1,113 @@
+const prisma = require('../../config/prisma');
+const { findOwned, pageArgs, pageResult } = require('../../lib/common');
+
+// ---------- clients ----------
+
+function listClients(userId) {
+  return prisma.client.findMany({
+    where: { userId },
+    orderBy: { name: 'asc' },
+    include: { _count: { select: { consultations: true } } },
+  });
+}
+
+function createClient(userId, data) {
+  return prisma.client.create({ data: { ...data, userId } }); // duplicate name → 409
+}
+
+async function updateClient(userId, clientId, data) {
+  await findOwned(prisma.client, userId, clientId);
+  return prisma.client.update({ where: { id: clientId }, data });
+}
+
+async function removeClient(userId, clientId) {
+  await findOwned(prisma.client, userId, clientId);
+  // Consultations go with the client; income already received stays as transactions.
+  await prisma.client.delete({ where: { id: clientId } });
+}
+
+// ---------- consultations ----------
+
+const withClient = { client: { select: { id: true, name: true } } };
+
+// Keep the linked income transaction in step with the consultation:
+// PAID → income exists with the same fee/date; anything else → no income.
+async function syncIncome(tx, consultation, clientName) {
+  const { id, userId, status, feePaise, date, transactionId } = consultation;
+
+  if (status === 'PAID') {
+    const consulting = await tx.category.findFirst({ where: { userId, name: 'Consulting' } });
+    const income = await tx.transaction.upsert({
+      where: { userId_fingerprint: { userId, fingerprint: `consultation:${id}` } },
+      create: {
+        userId,
+        type: 'INCOME',
+        amountPaise: feePaise,
+        date,
+        title: `Consultation – ${clientName}`,
+        categoryId: consulting?.id,
+        source: 'MANUAL',
+        fingerprint: `consultation:${id}`,
+      },
+      update: { amountPaise: feePaise, date, title: `Consultation – ${clientName}` },
+    });
+    if (income.id !== transactionId) {
+      return tx.consultation.update({ where: { id }, data: { transactionId: income.id }, include: withClient });
+    }
+  } else if (transactionId) {
+    await tx.transaction.deleteMany({ where: { id: transactionId, userId } });
+    return tx.consultation.update({ where: { id }, data: { transactionId: null }, include: withClient });
+  }
+  return tx.consultation.findUnique({ where: { id }, include: withClient });
+}
+
+async function listConsultations(userId, { from, to, clientId, status, limit, cursor }) {
+  const where = { userId };
+  if (clientId) where.clientId = clientId;
+  if (status) where.status = status;
+  if (from || to) where.date = { ...(from && { gte: from }), ...(to && { lt: to }) };
+  const rows = await prisma.consultation.findMany({
+    where,
+    include: withClient,
+    orderBy: [{ date: 'desc' }, { id: 'desc' }],
+    ...pageArgs({ limit, cursor }),
+  });
+  return pageResult(rows, limit);
+}
+
+async function createConsultation(userId, data) {
+  const client = await findOwned(prisma.client, userId, data.clientId);
+  return prisma.$transaction(async (tx) => {
+    const consultation = await tx.consultation.create({ data: { ...data, userId } });
+    return syncIncome(tx, consultation, client.name);
+  });
+}
+
+async function updateConsultation(userId, consultationId, data) {
+  const existing = await findOwned(prisma.consultation, userId, consultationId);
+  // Moving it to another client is only allowed if that client is also the caller's.
+  const client = await findOwned(prisma.client, userId, data.clientId ?? existing.clientId);
+  return prisma.$transaction(async (tx) => {
+    const consultation = await tx.consultation.update({ where: { id: consultationId }, data });
+    return syncIncome(tx, consultation, client.name);
+  });
+}
+
+async function removeConsultation(userId, consultationId) {
+  const consultation = await findOwned(prisma.consultation, userId, consultationId);
+  await prisma.$transaction([
+    prisma.transaction.deleteMany({ where: { userId, fingerprint: `consultation:${consultation.id}` } }),
+    prisma.consultation.delete({ where: { id: consultationId } }),
+  ]);
+}
+
+module.exports = {
+  listClients,
+  createClient,
+  updateClient,
+  removeClient,
+  listConsultations,
+  createConsultation,
+  updateConsultation,
+  removeConsultation,
+};
