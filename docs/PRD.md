@@ -25,14 +25,15 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 
 | Area | What exists | Where |
 |---|---|---|
-| Auth | Register and log in with email + password, bcrypt hashing, JWT valid for 1 day | `backend/controllers/authController.js`, `backend/src/middleware/auth.js` |
-| Expenses | Create, list, update and delete, each user sees only their own; summary by category | `backend/controllers/expenseController.js`, `backend/routes/expenseRoutes.js` |
-| Data model | `User`, `Expense` (title, amount, category, date) | `backend/prisma/schema.prisma` |
-| Frontend | Welcome, Login, Register, Dashboard, Edit Profile modal | `frontend/src/components/*` |
-| Dashboard data | **Hard-coded mock items** (not from the API) | `frontend/src/components/Dashboard.jsx:18` |
+| Auth | Register, log in, log out, me. bcrypt, JWT in an httpOnly cookie (1 day), required `JWT_SECRET`, rate-limited | `backend/src/modules/auth/` |
+| Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user | `backend/src/modules/transactions/`, `categories/` |
+| Clients and consultations | CRUD; a PAID session creates its linked income transaction | `backend/src/modules/clients/` |
+| Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
+| Frontend | Welcome, Login, Register, Dashboard on real data, Quick add (expense / session) | `frontend/src/features/*` |
+| Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
 | Local run | Docker Compose: Mongo replica set, backend on :4000, frontend on :5173 | `docker-compose.yml` |
 
-**Gaps:** there is no income or clients, no trading, no item-level purchases, no data import, no AI, the profile update route is missing (`PUT /auth/profile` is called but doesn't exist), the dashboard isn't connected to the API, and there are no tests. On security: there's a fallback JWT secret, CORS is open to all sites, and nothing checks input or rate-limits requests.
+**Gaps:** no data import (statement, SMS, receipt), no AI, no profile editing, no export or account deletion, no Transactions / Clients / Inbox / Settings screens, and none of F13–F28 below. The `transfer` type exists but nothing detects self-transfers yet.
 
 ## 4. Main user journeys
 
@@ -85,6 +86,36 @@ flowchart LR
 | F11 | Budgets and alerts ("food is over budget") | Later |
 | F12 | Data export as CSV, and account deletion | ✅ (before public launch) |
 
+#### Added Dec 2026: consultant and India features
+
+*Getting the numbers right*
+| # | Requirement | MVP |
+|---|---|---|
+| F13 | **TDS on income:** a consultation records fee, TDS deducted (default 10%, section 194J, editable per client) and amount received. Year-end view to check against Form 26AS / AIS | ✅ |
+| F14 | **Indian financial year:** yearly views and totals run April–March (FY 2026–27), not calendar years | ✅ |
+| F15 | **Self-transfers and refunds:** moving money between my own accounts is a `TRANSFER` and never counts as earned or spent; refunds reduce spending instead of counting as income. Detected on import, editable | ✅ (with F8/F9) |
+| F16 | **Business vs personal:** every expense is tagged business or personal (category gives the default). Profit = earned − business spend | ✅ |
+
+*Consultant workflow*
+| # | Requirement | MVP |
+|---|---|---|
+| F17 | **Auto-match payments:** an incoming credit (SMS or statement) that fits an unpaid consultation by amount (fee or fee − TDS) and client name is suggested as "Mark this session paid?" in the Import inbox | ✅ (with F9) |
+| F18 | **Due & owed:** *You pay*: bills with a due date or monthly repeat (rent, recharge), marked paid by a switch. *You're owed*: unpaid consultations with days late and a Remind action (copies a ready message for WhatsApp) | ✅ |
+| F19 | **To do:** a small checklist on the dashboard (title, optional client, optional due date, done). Deliberately small: no boards, statuses or tags | ✅ |
+| F20 | **Invoices:** create a PDF invoice from consultations, with a UPI QR code (`upi://pay` link), share on WhatsApp | After MVP |
+| F21 | **Advance tax helper:** reminders for 15 Jun / 15 Sep / 15 Dec / 15 Mar and an estimate under section 44ADA (50% of receipts as income). An estimate only, not tax advice | After MVP |
+
+*Insight and safety*
+| # | Requirement | MVP |
+|---|---|---|
+| F22 | **When you spend:** heatmap of spending by time of day × weekday, filterable by category, with a one-line insight | ✅ |
+| F23 | **Months of runway:** savings ÷ average monthly spend over the last 3 months | ✅ |
+| F24 | **Installable app (PWA) + Android share target:** add to home screen; share an SMS text or a receipt photo from any app straight into the Import inbox | ✅ (with F7/F9) |
+| F25 | **Hide amounts:** one tap blurs all ₹ values (remembered on the device) | ✅ |
+| F26 | Recurring payment detection (suggests bills for F18 from past transactions) | Later |
+| F27 | Push notifications for bills due, late clients and tax dates; app lock (PIN / fingerprint) | Later |
+| F28 | Cash wallet (ATM withdrawals → cash balance) and reimbursable client expenses added to invoices | Later |
+
 ### Non-functional
 - **Privacy:** every query is filtered by the logged-in user. No bank login or credentials are ever stored. Uploaded files are deleted once they've been processed.
 - **Security:** a strong JWT secret, CORS limited to the frontend's address, input checked on every route, rate limits on login and AI routes, HTTPS only.
@@ -95,9 +126,11 @@ flowchart LR
 
 ## 7. Screens
 
-| Screen | Contents (based on the "Channel Analytics" reference image) |
+Visual style: **Lab notebook** (dark editorial; see `docs/design/style-directions.html`, plates 01 and 02, and DESIGN.md).
+
+| Screen | Contents |
 |---|---|
-| **Dashboard** | **Hero card:** photo and name, plus 4 stats: *Clients this month · Earned · Spent · Saved*. **Top right:** line chart of *clients consulted* vs *₹ received* per month. **Middle right:** *Latest purchase* card (item, amount, category, small trend). **Bottom:** *Recent purchases* table (item, category, date, amount, sparkline per category) |
+| **Overview (dashboard)** | **Top:** welcome + name + clients/sessions count, then 3 stat cards *Earned · Spent · Saved* (Saved highlighted, with runway). **Filters:** All / Earnings / Spending / Clients, period, download. **Row:** *Earned vs spent* bars (monthly / FY), *When you spend* heatmap (F22), *Due & owed* (F18). **Below:** small *To do* list (F19), *Latest purchase* and *Recent purchases* |
 | Transactions | Filterable list with add, edit and delete |
 | Clients | Client list → sessions and earnings for each |
 | Import inbox | Items waiting for review from SMS, statements and receipts, with a confidence badge; confirm, edit or skip |
@@ -109,7 +142,8 @@ flowchart LR
 
 ## 8. Data (summary; details in DATABASE.md)
 
-User · Client · Consultation · Transaction · Category · PurchaseItem · ImportJob · ImportItem.
+User · Client · Consultation · Transaction · Category · PurchaseItem · ImportJob · ImportItem, plus **Bill** (F18) and **Task** (F19), and **Invoice** later (F20).
+New fields: Consultation `tdsPaise`, `receivedPaise`; Client `tdsRate`; Transaction `scope` (BUSINESS / PERSONAL, F16) and `isRefund` (F15).
 **Sensitive:** amounts, merchant names, last 4 digits of the account number (from SMS), receipt images. The full account number, OTPs and balances are **never** stored.
 
 ## 9. Integrations
@@ -124,8 +158,9 @@ User · Client · Consultation · Transaction · Category · PurchaseItem · Imp
 
 ## 10. MVP vs later
 
-**MVP (resume-ready):** F1–F9 and F12, security fixes, the dashboard on real data, deployed (Vercel + Render + MongoDB Atlas), basic tests.
-**Later:** trading, budgets and alerts, a native Android app, Account Aggregator, multiple currencies, shared or family accounts.
+**MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, security fixes, the dashboard on real data, deployed (Vercel + Render + MongoDB Atlas), basic tests.
+**After MVP:** F20 invoices with UPI QR, F21 advance tax helper.
+**Later:** trading, budgets and alerts, F26–F28, savings goals, a monthly recap, GST threshold meter (registration above ₹20L of services), more bank or card accounts, a native Android app, Account Aggregator, multiple currencies, shared or family accounts.
 **Out of scope:** making payments, giving investment advice, storing bank logins.
 
 ## 11. Success criteria
@@ -137,7 +172,9 @@ User · Client · Consultation · Transaction · Category · PurchaseItem · Imp
 
 ## 12. Open items
 
-- **DECISION NEEDED:** which Android SMS forwarder (tested on your phone) or a small custom app later.
+- **DECISION NEEDED:** which Android SMS forwarder (tested on your phone) or a small custom app later. The PWA share target (F24) covers manual sharing either way, so automatic forwarding can wait if no forwarder works well.
+- **ASSUMPTION:** default TDS rate 10% (194J) for business clients, 0% for individuals; set per client.
+- **ASSUMPTION:** F21 shows estimates only and links to the official income-tax portal; it never files or pays anything.
 - **DECISION NEEDED:** stay on MongoDB, or move to PostgreSQL? Money and reporting data fits Postgres well, but Mongo already works here. Default: **stay on Mongo** for MVP.
 - **DECISION NEEDED:** should the public demo let real users sign up, or only use a read-only demo account at first?
 - **ASSUMPTION:** single currency (INR); timezone Asia/Kolkata.

@@ -2,69 +2,64 @@
 
 > Visual and interaction rules. The reference shots (the "Channel Analytics" style) are **inspiration for layout only**. We use our own colors, fonts, copy and imagery.
 
-## As built
-- Styling is plain CSS per component (`frontend/src/components/*.css`, `App.css`, `index.css`). There are no shared tokens yet; the `styles/` stubs were empty and have been removed.
-- Components: `Welcome`, `Login`, `Register`, `Dashboard`, `Navigation4`, `Bento9`, `LightTunnel` (a decorative canvas effect), `EditProfileModal`.
-- The dashboard uses mock data and has no loading, empty or error states.
-
-**Gaps:** no design tokens, inconsistent spacing, no states, no responsive rules, and the focus/keyboard behaviour hasn't been checked.
+## As built (Dec 2026)
+- Style: **Lab notebook** (dark editorial), chosen from `docs/design/style-directions.html` (plates 01 and 02).
+- Tokens live in `frontend/src/styles/tokens.css`; shared pieces in `frontend/src/styles/ui.css`; feature styles next to each feature.
+- Screens: Welcome, Log in, Register, Overview, Transactions, Clients, Quick add modal. Light/dark toggle and "hide amounts" (F25) in the top bar, saved per device.
 
 ## 1. Principles
-1. **Numbers first.** The 4 headline stats are the largest text on the screen and can be read in under 2 seconds.
-2. **Calm and dark.** Dark glass surfaces, with one warm accent used only for things you can act on or need to notice.
-3. **Every number is real.** No fake stats or placeholder figures in production. Empty states say "No data yet" and explain how to add some.
-4. **Mobile first.** Capturing data happens on the phone; analysis happens on desktop.
-5. **AI is a suggestion.** Anything the AI filled in is marked and must be confirmed.
+1. **Numbers first.** Stat values are the largest text on screen and can be read in under 2 seconds.
+2. **Monochrome and calm.** Near-black and warm off-white. The only "colour" is inversion: the highlighted card, the active pill and primary buttons swap ink and paper. A muted red is reserved for errors and overspend.
+3. **Three type voices, each with one job:** Inter for reading, *Instrument Serif italic* for one accent word per heading ("Welcome *back.*"), JetBrains Mono in small caps for labels, dates and tags.
+4. **Every number is real.** No fake stats. Empty states say what to do next.
+5. **Mobile first.** Capturing happens on the phone; analysis on desktop.
+6. **AI is a suggestion.** Anything the AI filled in is marked and must be confirmed.
 
-## 2. Tokens (to live in `frontend/src/styles/tokens.css`)
+## 2. Tokens (`frontend/src/styles/tokens.css`)
 
-### Color (dark theme first, light theme later)
-| Token | Value | Use |
-|---|---|---|
-| `--bg` | `#0E0E10` | Page |
-| `--surface` | `rgba(255,255,255,0.06)` + `backdrop-filter: blur(20px)` | Cards (glass) |
-| `--surface-strong` | `#1A1A1E` | Table rows, inputs |
-| `--border` | `rgba(255,255,255,0.10)` | Card and input borders |
-| `--text` | `#F4F4F5` | Primary text |
-| `--text-muted` | `#A1A1AA` | Labels, secondary text |
-| `--accent` | `#FF7A1A` (warm orange) | Primary buttons, active nav, focus ring |
-| `--chart-1` | `#F5D547` (yellow) | Earnings line |
-| `--chart-2` | `#E4E4E7` (light grey) | Clients line |
-| `--positive` | `#34D399` | Income, gains |
-| `--negative` | `#F87171` | Expenses, losses |
-| `--warning` | `#FBBF24` | Low-confidence AI items |
+### Color (dark default; `[data-theme='light']` on `<html>` for light)
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `--bg` | `#0A0A0A` | `#F4F3EF` | Page |
+| `--surface` | `#131312` | `#FBFAF7` | Cards |
+| `--surface-hover` / `--chip` | `#1C1C1A` / `#1F1F1D` | `#EFEEE9` / `#E6E4DE` | Hover, pills, avatars |
+| `--border` | `#262624` | `#DCDAD3` | Hairlines (1px) |
+| `--faint` | `#3A3936` | `#C9C7BF` | Decorative fills only, never text |
+| `--text` | `#F1F0EC` | `#0D0D0C` | Primary text, ink |
+| `--text-muted` | `#908F8A` | `#63625C` | Labels, secondary text |
+| `--accent` / `--accent-text` | = `--text` / `--bg` | same | Inverted: primary buttons, active pill, highlight card |
+| `--negative` | `#FF8F7D` | `#C2412D` | Errors, overspend |
 
-Text must have at least 4.5:1 contrast against `--surface`. Never use color alone to signal meaning: always add a sign (+/−) or an icon.
+Text keeps at least 4.5:1 contrast on `--surface`. Never colour alone: add a sign (+/−), a word or an icon.
 
 ### Type
-| Token | Font / size / weight | Use |
+| Token | Font | Use |
 |---|---|---|
-| `--font-display` | Sora 600 | Page titles, stat numbers |
-| `--font-body` | Inter 400/500 | Everything else |
-| `--fs-stat` | 40px (28px on mobile) | Headline stats |
-| `--fs-h1` | 28px | Page title |
-| `--fs-h2` | 18px | Card titles |
-| `--fs-body` | 15px | Body |
-| `--fs-small` | 12px | Labels, captions |
+| `--font-body` / `--font-display` | Inter 400/500 | Text, titles (400, tracking −0.03 to −0.045em), stat numbers |
+| `--font-serif` | Instrument Serif italic | One accent word per heading (`<em>`) |
+| `--font-mono` | JetBrains Mono 500, 11px, uppercase, +0.08em | Labels, crumbs, dates, tags (`.mono`, `.chip`) |
+| `--fs-stat` | 38px (30px mobile) | Stat values |
+| `--fs-h1` | 44px (34px mobile) | Page titles |
 
-Numbers use `font-variant-numeric: tabular-nums`. Amounts are formatted with `Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'})`, giving ₹1,23,456 in Indian grouping. Large values are shortened as ₹1.2L or ₹3.4Cr.
+Numbers use `tabular-nums` and the class `.num`, which is also what "hide amounts" blurs. Amounts use `Intl.NumberFormat('en-IN')` (₹1,23,456); compact values ₹12.4K / ₹3.2L / ₹1.1Cr.
 
 ### Spacing, radius, shadow
 - **Spacing on a 4-pt grid:** `--sp-1` 4 · `--sp-2` 8 · `--sp-3` 12 · `--sp-4` 16 · `--sp-6` 24 · `--sp-8` 32 · `--sp-12` 48.
-- **Radius:** `--r-sm` 10 · `--r-md` 16 · `--r-lg` 24 (cards) · `--r-pill` 999.
-- **Shadow:** a single soft shadow, `0 8px 32px rgba(0,0,0,0.35)`, on raised cards only.
+- **Radius:** `--r-sm` 10 · `--r-md` 14 · `--r-lg` 20 (cards) · `--r-pill` 999.
+- **Shadow:** only on floating things (modal, mobile tab bar).
 
 ## 3. Components
 | Component | Notes |
 |---|---|
-| `GlassCard` | Base surface: `--surface`, `--r-lg`, padding `--sp-6` |
-| `StatTile` | Label + value + change vs. last period (↑/↓ + %) |
-| `LineChart` | Two series (clients and ₹), month axis, tooltip, highlights the current month |
+| `Card` | Base surface: `--surface`, 1px `--border`, `--r-lg`, padding `--sp-4`; header = round icon badge + title with a serif word + action |
+| `StatCard` | Mono label, big value, change vs. previous period; the highlighted one is inverted (`.stat-card--ink`) |
+| `EarnedSpentBars` | Striped pill = earned, solid fill = spent; click a bar for its tooltip and % change; Monthly / FY |
+| `Heatmap` | Time of day × weekday, 5 levels from dashed (none) to solid ink (most) |
 | `Sparkline` | Small trend in a table row, with no axes |
 | `DataTable` | Sortable, sticky header, becomes a card list on mobile |
-| `Button` | Variants: primary (accent), secondary (outline), ghost, danger |
+| `Button` | Variants: primary (inverted ink), secondary (outline), ghost, danger; `.mini-btn` for small mono actions (REMIND, PAID) |
 | `Input`, `Select`, `DatePicker`, `AmountInput` | Amount input shows ₹ and only accepts numbers |
-| `Chip` | Category and source tags (SMS / Statement / Receipt / Manual / AI) |
+| `Chip` | Mono uppercase pill for categories and sources; `.chip-btn` for filters (pressed = inverted) |
 | `ConfidenceBadge` | High / Medium / Low for AI suggestions |
 | `Modal`, `Drawer` | The drawer is for quick-add on mobile |
 | `Toast` | Success and error messages, 4 s, announced to screen readers |
