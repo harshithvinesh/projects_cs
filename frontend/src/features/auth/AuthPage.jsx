@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
-import { ArrowLeft, Wallet } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { authApi } from '../../api';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { useCurrentUser, useLogin } from '../../app/useAuth';
@@ -53,10 +53,20 @@ export default function AuthPage({ mode }) {
         <ArrowLeft size={16} aria-hidden="true" /> Back
       </Link>
       <main className="auth__card card">
-        <div className="auth__logo" aria-hidden="true">
-          <Wallet size={22} />
-        </div>
-        <h1 className="auth__title">{isRegister ? 'Create your account' : 'Welcome back'}</h1>
+        <p className="mono auth__crumb">
+          Know your money / <b>{isRegister ? 'Create account' : 'Log in'}</b>
+        </p>
+        <h1 className="auth__title">
+          {isRegister ? (
+            <>
+              Create your <em>account.</em>
+            </>
+          ) : (
+            <>
+              Welcome <em>back.</em>
+            </>
+          )}
+        </h1>
         <p className="auth__subtitle">
           {isRegister ? 'Track what you earn and what you spend, in one place.' : 'Log in to see your dashboard.'}
         </p>

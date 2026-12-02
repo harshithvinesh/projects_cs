@@ -2,24 +2,37 @@
 
 /* ---------- card ---------- */
 .card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
   background: var(--surface);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  padding: var(--sp-6);
+  padding: var(--sp-4);
   min-width: 0;
 }
 .card__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-4);
+  gap: 10px;
+  min-height: 36px;
 }
 .card__title {
+  flex: 1;
   font-size: var(--fs-h2);
   font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.badge-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--text);
 }
 
 /* ---------- buttons ---------- */
@@ -32,16 +45,13 @@
   padding: 0 var(--sp-6);
   border-radius: var(--r-pill);
   border: 1px solid transparent;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition:
     background var(--dur) var(--ease),
-    transform var(--dur) var(--ease),
+    color var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
   white-space: nowrap;
-}
-.btn:active:not(:disabled) {
-  transform: scale(0.98);
 }
 .btn:disabled {
   opacity: 0.55;
@@ -50,14 +60,14 @@
 .btn--sm {
   min-height: 36px;
   padding: 0 var(--sp-4);
-  font-size: 14px;
+  font-size: 13px;
 }
 .btn--primary {
   background: var(--accent);
   color: var(--accent-text);
 }
 .btn--primary:hover:not(:disabled) {
-  background: #ff8c3a;
+  opacity: 0.88;
 }
 .btn--secondary {
   background: transparent;
@@ -73,7 +83,7 @@
 }
 .btn--ghost:hover:not(:disabled) {
   color: var(--text);
-  background: var(--surface);
+  background: var(--surface-hover);
 }
 .btn--danger {
   background: transparent;
@@ -84,25 +94,104 @@
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  flex: none;
+  width: 40px;
+  height: 40px;
   border-radius: var(--r-pill);
   background: transparent;
   border: 1px solid var(--border);
-  color: var(--text-muted);
+  color: var(--text);
   cursor: pointer;
-  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  transition: background var(--dur) var(--ease);
 }
 .icon-btn:hover {
   background: var(--surface-hover);
+}
+.icon-btn--sm {
+  width: 34px;
+  height: 34px;
+}
+.icon-btn--ink {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.icon-btn--ink:hover {
+  background: var(--accent);
+  opacity: 0.88;
+}
+
+/* ---------- pill chips (filters) and tags ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.chip-btn {
+  min-height: 36px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.chip-btn:hover {
   color: var(--text);
+}
+.chip-btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Segmented control: MONTHLY | FY */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+}
+.seg button {
+  min-height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ---------- states ---------- */
 .skeleton {
   display: block;
   border-radius: var(--r-sm);
-  background: linear-gradient(90deg, var(--surface) 0%, var(--surface-hover) 50%, var(--surface) 100%);
+  background: linear-gradient(90deg, var(--surface-hover) 0%, var(--chip) 50%, var(--surface-hover) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -146,35 +235,26 @@
 .state__title {
   margin: 0;
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 .state__text {
   margin: 0 0 var(--sp-2);
   max-width: 34ch;
-}
-
-/* ---------- chips ---------- */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: 2px var(--sp-3);
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  font-size: var(--fs-small);
-  color: var(--text-muted);
-  white-space: nowrap;
+  font-size: 14px;
 }
 
 /* ---------- forms ---------- */
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: 6px;
 }
 .field__label {
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
   font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-muted);
 }
 .input {
@@ -188,7 +268,7 @@
 }
 .input:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--text);
 }
 .field--error .input {
   border-color: var(--negative);
@@ -232,7 +312,6 @@ select.input {
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-sm);
   border: 1px solid var(--negative);
-  background: rgba(248, 113, 113, 0.08);
   color: var(--negative);
   font-size: 14px;
 }
@@ -246,7 +325,7 @@ select.input {
 .check input {
   width: 18px;
   height: 18px;
-  accent-color: var(--accent);
+  accent-color: var(--text);
 }
 
 /* ---------- modal ---------- */
@@ -256,13 +335,13 @@ select.input {
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  background: var(--surface-strong);
+  background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow);
 }
 .modal::backdrop {
   background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(3px);
 }
 .modal__body {
   padding: var(--sp-6);
@@ -274,7 +353,7 @@ select.input {
   margin-bottom: var(--sp-4);
 }
 .modal__header h2 {
-  font-size: var(--fs-h2);
+  font-size: 26px;
 }
 @media (max-width: 767px) {
   .modal {
@@ -285,13 +364,12 @@ select.input {
   }
 }
 
-/* ---------- segmented tabs ---------- */
+/* ---------- segmented tabs (quick add) ---------- */
 .segmented {
   display: flex;
   gap: var(--sp-1);
   padding: var(--sp-1);
   border-radius: var(--r-pill);
-  background: var(--surface);
   border: 1px solid var(--border);
   margin-bottom: var(--sp-4);
 }
@@ -306,8 +384,8 @@ select.input {
   cursor: pointer;
 }
 .segmented button[aria-selected='true'] {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ---------- avatar ---------- */
@@ -320,8 +398,137 @@ select.input {
   border: 1px solid var(--border);
 }
 .avatar--initials {
-  font-family: var(--font-display);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--text);
+  background: var(--chip);
+}
+
+/* Small mono action: REMIND · PAID · SEE ALL */
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mini-btn:hover {
+  background: var(--surface-hover);
+}
+.mini-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.mini-btn--ink {
+  background: var(--accent);
+  border-color: var(--accent);
   color: var(--accent-text);
-  background: linear-gradient(135deg, var(--accent), var(--chart-1));
+}
+.mini-btn--ink:hover {
+  background: var(--accent);
+  opacity: 0.88;
+}
+
+/* Pill dropdown (inverted), e.g. the heatmap category */
+.pill-select {
+  position: relative;
+  display: inline-flex;
+}
+.pill-select select {
+  appearance: none;
+  min-height: 34px;
+  max-width: 150px;
+  padding: 0 30px 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.pill-select::after {
+  content: '';
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1.5px solid var(--accent-text);
+  border-bottom: 1.5px solid var(--accent-text);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* Page header for list screens: mono crumb, big title with a serif word, action on the right */
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding-top: var(--sp-2);
+}
+.page-head__title {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-h1);
+  letter-spacing: -0.045em;
+}
+.page-head__title em {
+  font-size: 1.06em;
+}
+
+.stack {
+  display: grid;
+  gap: var(--sp-2);
+}
+.table-wrap {
+  overflow-x: auto;
+}
+@media (max-width: 767px) {
+  .hide-sm {
+    display: none;
+  }
+}
+
+/* ---------- table (shared: Recent purchases, Transactions) ---------- */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th {
+  padding: 0 var(--sp-3) 10px 0;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table td {
+  padding: 12px var(--sp-3) 12px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.table tr:last-child td {
+  border-bottom: 0;
+}
+.ta-right {
+  text-align: right !important;
 }

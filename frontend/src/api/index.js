@@ -32,7 +32,9 @@ export const clientsApi = {
 };
 
 export const consultationsApi = {
+  list: (params) => get('/consultations', params),
   create: (body) => post('/consultations', body),
+  update: (id, body) => patch(`/consultations/${id}`, body),
 };
 
 // Query keys in one place so mutations know what to refresh.
@@ -41,5 +43,6 @@ export const keys = {
   dashboard: ['dashboard'],
   categories: ['categories'],
   clients: ['clients'],
+  consultations: ['consultations'],
   transactions: ['transactions'],
 };

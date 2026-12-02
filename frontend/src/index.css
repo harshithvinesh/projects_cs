@@ -15,11 +15,7 @@ body,
 }
 
 body {
-  background:
-    radial-gradient(900px 600px at 15% 0%, var(--bg-glow-1), transparent 60%),
-    radial-gradient(700px 500px at 100% 100%, var(--bg-glow-2), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--fs-body);
@@ -29,11 +25,22 @@ body {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 400;
+  letter-spacing: -0.03em;
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.1;
+}
+
+/* The serif accent: "Good evening, <em>Aarav.</em>" */
+em,
+.serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 button,
@@ -45,16 +52,40 @@ textarea {
 }
 
 a {
-  color: var(--accent);
+  color: var(--text);
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 1.5px solid var(--text);
   outline-offset: 2px;
 }
 
 .num {
   font-variant-numeric: tabular-nums;
+}
+
+/* Small uppercase mono label: "DASHBOARD / DECEMBER 2026" */
+.mono {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.mono b,
+.mono strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* F25: one tap blurs every amount (html[data-hide-amounts]) */
+[data-hide-amounts] .num,
+[data-hide-amounts] .money {
+  filter: blur(7px);
+  user-select: none;
 }
 
 .visually-hidden {

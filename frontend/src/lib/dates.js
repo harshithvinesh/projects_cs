@@ -29,6 +29,74 @@ export function greeting(date = new Date()) {
   return 'Good evening';
 }
 
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const istParts = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: 'numeric' });
+
+// The instant an IST calendar month starts (month is 1-based and may overflow).
+function istMonthStart(year, month) {
+  return new Date(Date.UTC(year, month - 1, 1) - IST_OFFSET_MS);
+}
+
+function currentIstYearMonth(now = new Date()) {
+  const parts = Object.fromEntries(istParts.formatToParts(now).map((p) => [p.type, p.value]));
+  return { y: Number(parts.year), m: Number(parts.month) };
+}
+
+// Indian financial year (April–March) that a "2026-12" month key or a date belongs to: 2026 → "FY 2026–27".
+export function fyStartYear(y, m) {
+  return m >= 4 ? y : y - 1;
+}
+export function fyLabel(startYear, short = false) {
+  const end = String((startYear + 1) % 100).padStart(2, '0');
+  return short ? `FY${String(startYear % 100).padStart(2, '0')}–${end}` : `FY ${startYear}–${end}`;
+}
+
+// Dashboard periods (PRD F5, F14). Returns { from, to } ISO strings for the API, or {} for its default
+// (the current IST month), plus labels for the UI.
+export function periodRange(period, now = new Date()) {
+  const { y, m } = currentIstYearMonth(now);
+  if (period === 'last') {
+    const from = istMonthStart(y, m - 1);
+    return { params: { from: from.toISOString(), to: istMonthStart(y, m).toISOString() }, label: formatMonthYear(from), vs: 'from the month before' };
+  }
+  if (period === 'fy') {
+    const start = fyStartYear(y, m);
+    return {
+      params: { from: istMonthStart(start, 4).toISOString(), to: istMonthStart(start + 1, 4).toISOString() },
+      label: fyLabel(start),
+      vs: 'vs last FY',
+    };
+  }
+  return { params: {}, label: formatMonthYear(now), vs: 'from last month' };
+}
+
+// "2026-12" → "December 2026"
+export function monthKeyLabel(key) {
+  const [y, m] = key.split('-').map(Number);
+  return monthYear.format(new Date(Date.UTC(y, m - 1, 15)));
+}
+
+const weekdayFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short' });
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+// Weekday (0 = Monday) and hour (0–23) of an instant, in IST.
+export function istWeekdayHour(iso) {
+  const d = new Date(iso);
+  return { weekday: WEEKDAYS.indexOf(weekdayFmt.format(d)), hour: Number(hour.format(d)) % 24 };
+}
+
+// Whole days between an instant and now (0 = today or in the future).
+export function daysAgo(iso, now = new Date()) {
+  return Math.max(0, Math.floor((now - new Date(iso)) / (24 * 60 * 60 * 1000)));
+}
+
+const dayLong = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
+
+// "2026-12-02" (IST calendar day) and "Wed, 2 Dec 2026" for list group headings.
+export const istDayKey = (iso) => dayKeyFmt.format(new Date(iso));
+export const formatDayLong = (iso) => dayLong.format(new Date(iso));
+
 // Value for <input type="date"> in IST, e.g. "2026-12-02"
 export function todayInputValue() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());

@@ -17,6 +17,7 @@
   min-height: 44px;
   color: var(--text-muted);
   text-decoration: none;
+  font-size: 14px;
 }
 .auth__back:hover {
   color: var(--text);
@@ -24,22 +25,20 @@
 .auth__card {
   width: min(420px, 100%);
   padding: var(--sp-8);
+  gap: 0;
 }
-.auth__logo {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--r-md);
-  background: var(--accent);
-  color: var(--accent-text);
-  margin-bottom: var(--sp-6);
+.auth__crumb {
+  margin-bottom: var(--sp-4);
 }
 .auth__title {
-  font-size: var(--fs-h1);
+  font-size: 40px;
+  letter-spacing: -0.04em;
+}
+.auth__title em {
+  font-size: 1.08em;
 }
 .auth__subtitle {
-  margin: var(--sp-2) 0 var(--sp-6);
+  margin: var(--sp-3) 0 var(--sp-6);
   color: var(--text-muted);
 }
 .auth__switch {

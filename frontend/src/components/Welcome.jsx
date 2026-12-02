@@ -1,84 +1,49 @@
-
 import { useLocation, useNavigate } from 'react-router';
 import LightTunnel from './LightTunnel';
+import './Welcome.css';
+
+// Always dark (the tunnel is drawn on black), whatever theme the app is in.
 export default function Welcome() {
   const navigate = useNavigate();
   const location = useLocation();
   const onGetStarted = () => navigate('/login', { state: location.state });
+
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', background: '#000', overflow: 'hidden', fontFamily: "'Inter', sans-serif" }}>
-      
-      {/* Animation Background */}
-      <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
-        <LightTunnel
-          cableColor="#FF7A1A"
-          pulseColor="#F5D547"
-          cableCount={64}
-          pulseDensity={0.6}
-          speed={0.15}
-          mouseInteraction
-          clickSurge
-        />
+    <div className="welcome">
+      <div className="welcome__bg" aria-hidden="true">
+        <LightTunnel cableColor="#4a4945" pulseColor="#F1F0EC" cableCount={64} pulseDensity={0.6} speed={0.15} mouseInteraction clickSurge />
       </div>
 
-      {/* Foreground Overlay Content */}
-      <div style={{ 
-        position: 'absolute', 
-        inset: 0, 
-        zIndex: 2, 
-        display: 'flex', 
-        flexDirection: 'column', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        textAlign: 'center',
-        pointerEvents: 'none',
-        padding: '20px'
-      }}>
-            <h1 style={{ 
-            fontFamily: "'Playfair Display', serif",
-            fontStyle: 'italic',
-            fontSize: '4.2rem', 
-            fontWeight: 600,
-            color: '#fff', 
-            margin: '0 0 12px 0', 
-            letterSpacing: '-0.02em',
-            textShadow: '0 0 35px rgba(255, 122, 26, 0.45)'
-            }}>
-            Know Your Money
-            </h1>
+      <header className="welcome__bar">
+        <span className="welcome__logo">
+          KYM<i aria-hidden="true" />
+        </span>
+        <span className="welcome__live">
+          <i aria-hidden="true" />
+          SBI · UPI · Cash
+        </span>
+      </header>
 
-        <p style={{ 
-          color: '#94a3b8', // Softer slate gray instead of harsh white/gray
-          fontSize: '1.15rem', 
-          fontWeight: 400,
-          marginBottom: '35px', 
-          maxWidth: '460px',
-          lineHeight: '1.6'
-        }}>
-          Take control of your finances with real-time tracking, insights, and complete clarity.
-        </p>
+      <main className="welcome__main">
+        <p className="welcome__mono">Personal finance / for consultants</p>
+        <h1 className="welcome__title">
+          Know your <em>money.</em>
+        </h1>
+        <p className="welcome__text">What came in, what went out, what&apos;s due. Imported from your SMS and statements, sorted for you.</p>
+        <div className="welcome__actions">
+          <button type="button" className="welcome__cta" onClick={onGetStarted}>
+            Enter dashboard
+          </button>
+          <button type="button" className="welcome__ghost" onClick={() => navigate('/register', { state: location.state })}>
+            Create an account
+          </button>
+        </div>
+      </main>
 
-        <button 
-          onClick={onGetStarted}
-          style={{ 
-            pointerEvents: 'auto',
-            fontFamily: "'Inter', sans-serif",
-            padding: '14px 32px', 
-            fontSize: '15px', 
-            fontWeight: 600, 
-            background: 'var(--accent)', 
-            color: 'var(--accent-text)', 
-            border: 'none', 
-            borderRadius: '10px', 
-            cursor: 'pointer',
-            boxShadow: '0 10px 25px -5px rgba(255, 122, 26, 0.45)',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          Enter Dashboard
-        </button>
-      </div>
-
+      <footer className="welcome__foot">
+        <span>Earnings · Spending · Clients</span>
+        <span>Made in India · ₹</span>
+      </footer>
     </div>
   );
 }
