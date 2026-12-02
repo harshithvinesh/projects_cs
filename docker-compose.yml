@@ -26,7 +26,10 @@ services:
     environment:
       - PORT=4000
       - DATABASE_URL=mongodb://mongodb:27017/expense_tracker?replicaSet=rs0
-      - JWT_SECRET=your_super_secret_jwt_key
+      # Read from the .env file next to this compose file (never commit it).
+      # Generate one with: openssl rand -hex 32
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET (32+ characters) in .env}
+      - FRONTEND_URL=http://localhost:5173
     depends_on:
       mongodb:
         condition: service_healthy

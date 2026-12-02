@@ -1,36 +1,26 @@
 const jwt = require('jsonwebtoken');
+const env = require('../config/env');
+const AppError = require('../lib/AppError');
 
-const protect = (req, res, next) => {
-  let token;
-
-  // Check if authorization header exists and starts with 'Bearer'
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer')
-  ) {
-    try {
-      // Extract token from string (e.g., "Bearer eyJhbGci...")
-      token = req.headers.authorization.split(' ')[1];
-
-      // Verify token
-      const decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET || 'fallback_secret'
-      );
-
-      // Attach user payload (userId, email) to request object
-      req.user = decoded;
-
-      next(); // Move on to the next controller/middleware
-    } catch (error) {
-      console.error('Token verification error:', error);
-      return res.status(401).json({ success: false, message: 'Not authorized, token failed' });
-    }
+// Requires "Authorization: Bearer <jwt>". Sets req.user = { id, userId, email }.
+// (Moving the token to an httpOnly cookie happens with the frontend rework — see docs/ARCHITECTURE.md §6.)
+function protect(req, res, next) {
+  const header = req.headers.authorization || '';
+  const [scheme, token] = header.split(' ');
+  if (scheme !== 'Bearer' || !token) {
+    return next(new AppError('UNAUTHORIZED', 401, 'Not logged in'));
   }
 
-  if (!token) {
-    return res.status(401).json({ success: false, message: 'Not authorized, no token provided' });
+  try {
+    const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
+    const id = payload.sub || payload.userId; // userId: tokens issued before this change
+    if (!id) throw new Error('token has no subject');
+    // userId kept for the existing expense controller.
+    req.user = { id, userId: id, email: payload.email };
+    return next();
+  } catch {
+    return next(new AppError('UNAUTHORIZED', 401, 'Session expired or invalid, please log in again'));
   }
-};
+}
 
 module.exports = { protect };

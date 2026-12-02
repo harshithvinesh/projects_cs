@@ -29,14 +29,14 @@ export default function Login({ onLoginSuccess }) {
         
         if (token) {
           localStorage.setItem('token', token);
-          localStorage.setItem('userEmail', response.data.user?.email || email);
+          localStorage.setItem('userEmail', response.data.data?.user?.email || email);
           onLoginSuccess();
         } else {
           setError('Token not found in response');
         }
       }
     } catch (err) {
-      setError(err.response?.data?.message || (isRegistering ? 'Registration failed' : 'Login failed'));
+      setError(err.response?.data?.error?.message ||(isRegistering ? 'Registration failed' : 'Login failed'));
     } finally {
       setLoading(false);
     }
