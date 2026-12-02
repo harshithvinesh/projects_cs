@@ -1,14 +1,18 @@
-import React from 'react';
+
+import { useLocation, useNavigate } from 'react-router';
 import LightTunnel from './LightTunnel';
-export default function Welcome({ onGetStarted }) {
+export default function Welcome() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const onGetStarted = () => navigate('/login', { state: location.state });
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', background: '#000', overflow: 'hidden', fontFamily: "'Inter', sans-serif" }}>
       
       {/* Animation Background */}
       <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
         <LightTunnel
-          cableColor="#3b82f6"
-          pulseColor="#28a745"
+          cableColor="#FF7A1A"
+          pulseColor="#F5D547"
           cableCount={64}
           pulseDensity={0.6}
           speed={0.15}
@@ -38,7 +42,7 @@ export default function Welcome({ onGetStarted }) {
             color: '#fff', 
             margin: '0 0 12px 0', 
             letterSpacing: '-0.02em',
-            textShadow: '0 0 35px rgba(59, 130, 246, 0.5)'
+            textShadow: '0 0 35px rgba(255, 122, 26, 0.45)'
             }}>
             Know Your Money
             </h1>
@@ -62,12 +66,12 @@ export default function Welcome({ onGetStarted }) {
             padding: '14px 32px', 
             fontSize: '15px', 
             fontWeight: 600, 
-            background: '#2563eb', 
-            color: '#fff', 
+            background: 'var(--accent)', 
+            color: 'var(--accent-text)', 
             border: 'none', 
             borderRadius: '10px', 
             cursor: 'pointer',
-            boxShadow: '0 10px 25px -5px rgba(37, 99, 235, 0.5)',
+            boxShadow: '0 10px 25px -5px rgba(255, 122, 26, 0.45)',
             transition: 'all 0.2s ease'
           }}
         >

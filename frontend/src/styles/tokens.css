@@ -1,0 +1,63 @@
+/* Design tokens — see docs/DESIGN.md §2. Change values here, never hard-code them in components. */
+:root {
+  /* color */
+  --bg: #0e0e10;
+  --bg-glow-1: rgba(255, 122, 26, 0.16);
+  --bg-glow-2: rgba(245, 213, 71, 0.06);
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-hover: rgba(255, 255, 255, 0.09);
+  --surface-strong: #1a1a1e;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --accent: #ff7a1a;
+  --accent-text: #160a00;
+  --chart-1: #f5d547;
+  --chart-2: #e4e4e7;
+  --positive: #34d399;
+  --negative: #f87171;
+  --warning: #fbbf24;
+
+  /* type */
+  --font-display: 'Sora', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --fs-stat: 40px;
+  --fs-h1: 28px;
+  --fs-h2: 18px;
+  --fs-body: 15px;
+  --fs-small: 12px;
+
+  /* spacing (4-pt grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+
+  /* shape */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --blur: blur(20px);
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 200ms;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --fs-stat: 28px;
+    --fs-h1: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 0ms;
+  }
+}

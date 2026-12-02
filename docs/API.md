@@ -29,7 +29,7 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 |---|---|---|---|---|---|
 | GET | `/health` | — | — | `{data:{ok:true}}` | — |
 | POST | `/auth/register` | — | `{email, password(8–72), name?}` | 201 `{data:{user}}` + cookie | 400, 409 email taken |
-| POST | `/auth/login` | — | `{email, password}` | `{data:{user}}` + cookie | 400, 401 (generic message) |
+| POST | `/auth/login` | — | `{email, password}` | `{data:{user}}` + `token` cookie (httpOnly, SameSite=Lax, Path=/api, 1 day). The token is never in the body | 400, 401 (generic message) |
 | POST | `/auth/logout` | cookie | — | 204, cookie cleared | — |
 | GET | `/auth/me` | cookie | — | `{data:{user}}` (from the database) | 401 |
 | PATCH | `/auth/profile` | cookie | multipart `{name?, username?, avatar?(jpg/png ≤2MB)}` | `{data:{user}}` | 400 |

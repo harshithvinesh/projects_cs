@@ -9,7 +9,8 @@
     "test:watch": "vitest",
     "db:push": "prisma db push",
     "db:test": "docker run --rm -d --name expense_test_mongo -p 27018:27018 mongo:7.0 mongod --replSet rs0 --port 27018 --bind_ip_all && sleep 3 && docker exec expense_test_mongo mongosh --port 27018 --quiet --eval \"rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27018'}]})\"",
-    "migrate:expenses": "node prisma/migrate-expenses.js"
+    "migrate:expenses": "node prisma/migrate-expenses.js",
+    "seed": "node prisma/seed.js"
   },
   "keywords": [],
   "author": "",

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import './LightTunnel.css';
 
 const INTRO_SECONDS = 1.8;
@@ -277,7 +277,11 @@ const LightTunnel = ({
     dpr
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  // Keep the animation loop's settings current without writing a ref during render.
+  // Layout effects run before the effect below, so the loop always starts with fresh settings.
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;

@@ -2,25 +2,53 @@ const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 const AppError = require('../lib/AppError');
 
-// Requires "Authorization: Bearer <jwt>". Sets req.user = { id, userId, email }.
-// (Moving the token to an httpOnly cookie happens with the frontend rework — see docs/ARCHITECTURE.md §6.)
-function protect(req, res, next) {
-  const header = req.headers.authorization || '';
-  const [scheme, token] = header.split(' ');
-  if (scheme !== 'Bearer' || !token) {
-    return next(new AppError('UNAUTHORIZED', 401, 'Not logged in'));
+const COOKIE_NAME = 'token';
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+// httpOnly: page scripts can't read it (XSS can't steal it).
+// SameSite=Lax: not sent on cross-site requests (CSRF protection).
+// In production the frontend reaches the API through a Vercel /api rewrite, so it is same-site.
+const cookieOptions = {
+  httpOnly: true,
+  secure: env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/api',
+};
+
+function setAuthCookie(res, token) {
+  res.cookie(COOKIE_NAME, token, { ...cookieOptions, maxAge: ONE_DAY_MS });
+}
+
+function clearAuthCookie(res) {
+  res.clearCookie(COOKIE_NAME, cookieOptions);
+}
+
+function readCookie(req, name) {
+  const header = req.headers.cookie;
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=');
+    if (index > -1 && part.slice(0, index).trim() === name) {
+      return decodeURIComponent(part.slice(index + 1).trim());
+    }
   }
+  return undefined;
+}
+
+// Requires a valid login cookie. Sets req.user = { id, userId, email }.
+function protect(req, res, next) {
+  const token = readCookie(req, COOKIE_NAME);
+  if (!token) return next(new AppError('UNAUTHORIZED', 401, 'Not logged in'));
 
   try {
     const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
-    const id = payload.sub || payload.userId; // userId: tokens issued before this change
-    if (!id) throw new Error('token has no subject');
-    // userId kept for the existing expense controller.
-    req.user = { id, userId: id, email: payload.email };
+    if (!payload.sub) throw new Error('token has no subject');
+    // userId kept for the legacy expense controller.
+    req.user = { id: payload.sub, userId: payload.sub, email: payload.email };
     return next();
   } catch {
     return next(new AppError('UNAUTHORIZED', 401, 'Session expired or invalid, please log in again'));
   }
 }
 
-module.exports = { protect };
+module.exports = { protect, setAuthCookie, clearAuthCookie };

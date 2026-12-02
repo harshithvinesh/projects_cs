@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
-import { createApp, prisma, resetDb } from '../../../tests/helpers.js';
+import { createApp, prisma, resetDb, authFrom } from '../../../tests/helpers.js';
 
 const user = { email: 'Asha@Example.com', password: 'correct-horse-1' };
 
@@ -48,17 +48,35 @@ describe('auth', () => {
     expect(res.status).toBe(400);
   });
 
-  it('logs in and returns a token that works on /me', async () => {
+  it('logs in with an httpOnly cookie (token never in the body) that works on /me', async () => {
     await request(app).post('/api/auth/register').send(user);
     const login = await request(app).post('/api/auth/login').send(user);
 
     expect(login.status).toBe(200);
-    const { token } = login.body.data;
-    expect(token).toBeTruthy();
+    expect(login.body.data.token).toBeUndefined();
+    const cookie = login.headers['set-cookie'].find((c) => c.startsWith('token='));
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+    expect(cookie).toMatch(/Path=\/api/);
 
-    const me = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+    const me = await request(app).get('/api/auth/me').set(authFrom(login));
     expect(me.status).toBe(200);
     expect(me.body.data.user.email).toBe('asha@example.com');
+  });
+
+  it('logout clears the cookie', async () => {
+    const res = await request(app).post('/api/auth/logout');
+    expect(res.status).toBe(204);
+    const cookie = res.headers['set-cookie'].find((c) => c.startsWith('token='));
+    expect(cookie).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+
+  it('ignores a Bearer header — only the cookie counts', async () => {
+    await request(app).post('/api/auth/register').send(user);
+    const login = await request(app).post('/api/auth/login').send(user);
+    const token = authFrom(login).Cookie.slice('token='.length);
+    const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(401);
   });
 
   it('gives the same 401 for a wrong password and an unknown email', async () => {
@@ -73,10 +91,10 @@ describe('auth', () => {
 
   it('rejects requests without a token, with a bad token, or signed with the old fallback secret', async () => {
     expect((await request(app).get('/api/auth/me')).status).toBe(401);
-    expect((await request(app).get('/api/auth/me').set('Authorization', 'Bearer not.a.jwt')).status).toBe(401);
+    expect((await request(app).get('/api/auth/me').set('Cookie', 'token=not.a.jwt')).status).toBe(401);
 
-    const forged = jwt.sign({ userId: 'someone', email: 'x@y.z' }, 'fallback_secret');
-    const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${forged}`);
+    const forged = jwt.sign({ sub: 'someone', email: 'x@y.z' }, 'fallback_secret');
+    const res = await request(app).get('/api/auth/me').set('Cookie', `token=${forged}`);
     expect(res.status).toBe(401);
   });
 
