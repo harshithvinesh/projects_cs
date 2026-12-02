@@ -1,0 +1,117 @@
+.welcome {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #0a0a0a;
+  color: #f1f0ec;
+  --mute: #908f8a;
+}
+.welcome__bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.75;
+}
+.welcome__bar,
+.welcome__foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--sp-6);
+}
+.welcome__logo {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.welcome__logo i,
+.welcome__live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f1f0ec;
+}
+.welcome__live,
+.welcome__mono,
+.welcome__foot {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.welcome__live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.welcome__main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  min-height: calc(100vh - 180px);
+  align-content: center;
+  padding: 0 var(--sp-4);
+  text-align: center;
+  pointer-events: none;
+}
+.welcome__title {
+  font-size: clamp(52px, 10vw, 112px);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+.welcome__title em {
+  font-size: 1.06em;
+}
+.welcome__text {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--mute);
+  font-size: 17px;
+}
+.welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  pointer-events: auto;
+}
+.welcome__cta,
+.welcome__ghost {
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 999px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.welcome__cta {
+  border: 0;
+  background: #f1f0ec;
+  color: #0a0a0a;
+}
+.welcome__ghost {
+  border: 1px solid #3a3936;
+  background: rgba(10, 10, 10, 0.5);
+  color: #f1f0ec;
+}
+.welcome__cta:focus-visible,
+.welcome__ghost:focus-visible {
+  outline: 1.5px solid #f1f0ec;
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .welcome__bar,
+  .welcome__foot {
+    padding: var(--sp-4);
+  }
+  .welcome__foot span:last-child {
+    display: none;
+  }
+}

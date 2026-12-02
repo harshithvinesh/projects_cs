@@ -8,6 +8,8 @@ import Welcome from '../components/Welcome';
 import AuthPage from '../features/auth/AuthPage';
 import AppShell from '../components/layout/AppShell';
 import DashboardPage from '../features/dashboard/DashboardPage';
+import TransactionsPage from '../features/transactions/TransactionsPage';
+import ClientsPage from '../features/clients/ClientsPage';
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -28,7 +30,9 @@ const queryClient = new QueryClient({
 });
 
 const TITLES = {
-  '/': 'Dashboard',
+  '/': 'Overview',
+  '/transactions': 'Transactions',
+  '/clients': 'Clients',
   '/welcome': 'Welcome',
   '/login': 'Log in',
   '/register': 'Create account',
@@ -59,6 +63,8 @@ export default function App() {
             }
           >
             <Route index element={<DashboardPage />} />
+            <Route path="transactions" element={<TransactionsPage />} />
+            <Route path="clients" element={<ClientsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

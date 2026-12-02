@@ -14,7 +14,8 @@
 }
 .input--amount {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 26px;
+  letter-spacing: -0.03em;
   min-height: 56px;
 }
 @media (max-width: 420px) {
