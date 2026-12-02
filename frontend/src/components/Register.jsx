@@ -21,7 +21,7 @@ export default function Register({ onSwitchToLogin }) {
         onSwitchToLogin();
       }, 1500);
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
+      setError(err.response?.data?.error?.message || 'Registration failed');
     } finally {
       setLoading(false);
     }

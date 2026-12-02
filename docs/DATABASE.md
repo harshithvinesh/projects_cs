@@ -19,6 +19,9 @@ Queries used today (`backend/controllers/expenseController.js`): `findMany({user
 - **Deleting:** deleting a user cascades to everything they own. A transaction is hard-deleted, and any `PurchaseItem` rows it has are deleted with it.
 - **Never stored:** full account or card numbers, OTPs, balances, bank passwords, raw uploaded files.
 
+- **No unique index on optional fields.** In MongoDB, a unique index on an optional field fails as soon as two documents leave it empty. So `User.ingestTokenHash`, `Consultation.transactionId` and `ImportItem.transactionId` are plain (indexed) fields, and the 1-to-1 links are enforced in the service code.
+- **Fingerprints by source:** imports hash `date | amount | direction | refNo-or-merchant`; manual entries use `manual:<uuid>` (two identical lunches are allowed); migrated expenses use `expense:<legacyId>`.
+
 ## 2. Entity relationships
 
 ```mermaid
