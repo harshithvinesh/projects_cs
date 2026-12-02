@@ -53,7 +53,10 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 | PATCH / DELETE | `/clients/:id` | — | — |
 | GET | `/consultations` | `from, to, clientId?, status?` | list |
 | POST | `/consultations` | `{clientId, date, feePaise, status, note?}` | 201. If `PAID`, an INCOME transaction is created and linked |
-| PATCH | `/consultations/:id` | e.g. `{status:"PAID"}` | Creates or removes the linked income transaction |
+| PATCH | `/consultations/:id` | e.g. `{status:"PAID"}`, `{feePaise}` | Keeps the linked income in step: PAID creates or updates it, anything else removes it |
+| DELETE | `/consultations/:id` | — | 204; its income transaction is removed too |
+
+Deleting a consultation's income transaction directly sets that consultation back to `UNPAID`. Deleting a client deletes its consultations but keeps income already received.
 
 ### Categories
 | Method | Path | Notes |
@@ -64,10 +67,10 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 ### Dashboard
 | Method | Path | Query | Response |
 |---|---|---|---|
-| GET | `/dashboard/summary` | `from, to` | `{clients, earnedPaise, spentPaise, savedPaise, change:{...vs previous period}}` |
-| GET | `/dashboard/trend` | `months=12` | `[{month, clients, earnedPaise}]` |
-| GET | `/dashboard/latest-purchase` | — | `{tx, items[]}` or `null` |
-| GET | `/dashboard/recent-purchases` | `limit=10` | `[{item, category, date, amountPaise, spark:[...30 days]}]` |
+| GET | `/dashboard/summary` | `from, to` (both or neither; default = current IST month) | `{from, to, clients, consultations, earnedPaise, spentPaise, savedPaise, previous:{…same}, change:{clients, earned, spent, saved}}`. `clients` = distinct clients; cancelled sessions are excluded; `change` is % vs the equally long previous period, or `null` |
+| GET | `/dashboard/trend` | `months=12` (1–24) | `[{month:"2026-12", clients, consultations, earnedPaise, spentPaise}]`, oldest first |
+| GET | `/dashboard/latest-purchase` | — | Latest EXPENSE transaction with `category` and `items[]`, or `null` |
+| GET | `/dashboard/recent-purchases` | `limit=10` (1–50) | Latest EXPENSE transactions with `category`, `items[]` and `spark`: 30 daily totals (paise) for that category, oldest first; `null` if uncategorised |
 
 ### Ingest (data import)
 | Method | Path | Auth | Request | Response |
