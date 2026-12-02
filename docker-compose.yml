@@ -43,7 +43,8 @@ services:
       - ./frontend:/app
       - /app/node_modules
     environment:
-      - VITE_API_URL=http://localhost:4000
+      # Vite forwards /api here (same-origin, so the login cookie works).
+      - VITE_PROXY_TARGET=http://backend:4000
     depends_on:
       - backend
 

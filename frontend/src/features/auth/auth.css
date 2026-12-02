@@ -1,0 +1,50 @@
+@import '../quick-add/forms.css';
+
+.auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-12) var(--sp-4);
+  position: relative;
+}
+.auth__back {
+  position: absolute;
+  top: var(--sp-6);
+  left: var(--sp-6);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 44px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.auth__back:hover {
+  color: var(--text);
+}
+.auth__card {
+  width: min(420px, 100%);
+  padding: var(--sp-8);
+}
+.auth__logo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--accent-text);
+  margin-bottom: var(--sp-6);
+}
+.auth__title {
+  font-size: var(--fs-h1);
+}
+.auth__subtitle {
+  margin: var(--sp-2) 0 var(--sp-6);
+  color: var(--text-muted);
+}
+.auth__switch {
+  margin: var(--sp-6) 0 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}

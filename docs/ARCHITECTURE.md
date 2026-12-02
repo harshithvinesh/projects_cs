@@ -149,7 +149,8 @@ REST + JSON under `/api`. Success: `{ data, meta? }`. Error: `{ error: { code, m
 
 ## 10. Environment variables (names only)
 Backend: `NODE_ENV`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `COOKIE_DOMAIN` (optional).
-Frontend: `VITE_API_URL` (dev only; production uses the `/api` rewrite).
+Frontend: `VITE_PROXY_TARGET` (dev only: where Vite forwards `/api`, default `http://localhost:4000`; production uses the Vercel `/api` rewrite). The browser always calls same-origin `/api`, so the httpOnly cookie works in both.
+Seed: `DEMO_PASSWORD` (optional; password for the made-up demo account created by `npm run seed`).
 
 ## 11. Testing
 - **Unit:** money/date helpers, SMS parser (one test per SBI message format, using **fake** sample texts), fingerprinting, categorization rules.

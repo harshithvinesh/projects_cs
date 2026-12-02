@@ -1,0 +1,379 @@
+/* Layout from docs/DESIGN.md §5: hero left (2 rows), chart + latest purchase right, table below. */
+.dash {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-areas:
+    'hero hero hero hero hero hero hero hero trend trend trend trend'
+    'hero hero hero hero hero hero hero hero latest latest latest latest'
+    'recent recent recent recent recent recent recent recent recent recent recent recent';
+  gap: var(--sp-6);
+}
+.hero {
+  grid-area: hero;
+}
+.trend {
+  grid-area: trend;
+}
+.latest {
+  grid-area: latest;
+}
+.recent {
+  grid-area: recent;
+}
+
+@media (max-width: 1099px) {
+  .dash {
+    grid-template-areas:
+      'hero hero hero hero hero hero hero hero hero hero hero hero'
+      'trend trend trend trend trend trend latest latest latest latest latest latest'
+      'recent recent recent recent recent recent recent recent recent recent recent recent';
+  }
+}
+@media (max-width: 767px) {
+  .dash {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'hero' 'trend' 'latest' 'recent';
+    gap: var(--sp-4);
+  }
+}
+
+/* ---------- hero ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  background:
+    radial-gradient(420px 320px at 85% 30%, rgba(255, 122, 26, 0.28), transparent 70%),
+    var(--surface);
+}
+.hero__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-6);
+}
+.eyebrow {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-small);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.hero__title {
+  font-size: clamp(32px, 4.2vw, 52px);
+  letter-spacing: -0.02em;
+}
+.hero__text {
+  margin: var(--sp-3) 0 var(--sp-6);
+  color: var(--text-muted);
+  max-width: 40ch;
+}
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.hero__avatar {
+  border: 4px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 12px rgba(255, 122, 26, 0.08), var(--shadow);
+}
+.hero__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-4);
+  padding: var(--sp-6);
+  border-radius: var(--r-lg);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border);
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.stat__value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-stat);
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat__label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.change--good {
+  color: var(--positive);
+}
+.change--bad {
+  color: var(--negative);
+}
+.change--flat {
+  color: var(--text-muted);
+}
+
+@media (max-width: 767px) {
+  .hero__top {
+    flex-direction: column-reverse;
+  }
+  .hero__avatar {
+    width: 72px !important;
+    height: 72px !important;
+    font-size: 26px !important;
+    box-shadow: none;
+  }
+  .hero__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--sp-4);
+    row-gap: var(--sp-6);
+  }
+  .hero__actions .btn {
+    flex: 1;
+  }
+}
+
+/* ---------- trend ---------- */
+.legend {
+  display: flex;
+  gap: var(--sp-4);
+  margin: calc(var(--sp-2) * -1) 0 var(--sp-3);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+.legend i,
+.chart-tip i {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.trend__chart {
+  margin: 0;
+}
+.chart-tip {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  box-shadow: var(--shadow);
+}
+.chart-tip p {
+  margin: 2px 0;
+}
+.chart-tip__title {
+  font-weight: 600;
+}
+.icon-btn--sm {
+  width: 36px;
+  height: 36px;
+}
+.mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.mini-table th,
+.mini-table td {
+  padding: var(--sp-2) 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.mini-table td {
+  text-align: right;
+}
+.mini-table thead th {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: var(--fs-small);
+}
+.mini-table thead th:not(:first-child) {
+  text-align: right;
+}
+
+/* ---------- latest purchase ---------- */
+.latest .skeleton + .skeleton {
+  margin-top: var(--sp-3);
+}
+.latest__body {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-4);
+}
+.latest__amount {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 500;
+  color: var(--chart-1);
+}
+.latest__title {
+  margin: var(--sp-1) 0 var(--sp-2);
+  font-weight: 500;
+}
+.latest__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.latest__thumb {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--r-md);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.latest__items {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 0;
+  padding: var(--sp-3) 0 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.latest__items li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 2px 0;
+  color: var(--text-muted);
+}
+
+/* ---------- recent purchases ---------- */
+.recent__loading {
+  display: grid;
+  gap: var(--sp-3);
+}
+.recent__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 var(--sp-2);
+}
+.recent__table thead th {
+  padding: 0 var(--sp-4) var(--sp-2);
+  text-align: left;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+.recent__table tbody td {
+  padding: var(--sp-3) var(--sp-4);
+  background: rgba(255, 255, 255, 0.04);
+  vertical-align: middle;
+}
+.recent__table tbody td:first-child {
+  border-radius: var(--r-md) 0 0 var(--r-md);
+}
+.recent__table tbody td:last-child {
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+.recent__table tbody tr:hover td {
+  background: var(--surface-hover);
+}
+.recent__name {
+  display: flex;
+  flex-direction: column;
+}
+.recent__title {
+  font-weight: 500;
+}
+.recent__items {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+.recent__date {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.recent__amount {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ta-right {
+  text-align: right !important;
+}
+.spark {
+  display: inline-block;
+  vertical-align: middle;
+}
+.spark--none {
+  color: var(--text-muted);
+}
+
+/* Table → stacked cards on phones */
+@media (max-width: 767px) {
+  .recent__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .recent__table,
+  .recent__table tbody,
+  .recent__table tr,
+  .recent__table td {
+    display: block;
+    width: 100%;
+  }
+  .recent__table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--sp-1) var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    margin-bottom: var(--sp-2);
+    border-radius: var(--r-md);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .recent__table tbody td,
+  .recent__table tbody td:first-child,
+  .recent__table tbody td:last-child {
+    padding: 0;
+    background: none;
+    border-radius: 0;
+  }
+  .recent__table td.recent__name {
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .recent__amount {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .recent__table td[data-label='Category'],
+  .recent__table td[data-label='Date'] {
+    grid-column: 1;
+    display: inline;
+  }
+  .recent__table td[data-label='Trend'] {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: center;
+  }
+}

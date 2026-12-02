@@ -1,43 +1,68 @@
-import React, { useState } from "react";
-import Welcome from "../components/Welcome";
-import Login from '../components/Login';
-import DashBoard from '../components/Dashboard';
-import Register from "../components/Register";
+import { useEffect } from 'react';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { keys } from '../api';
+import { isUnauthorized } from '../api/client';
+import RequireAuth from './RequireAuth';
+import Welcome from '../components/Welcome';
+import AuthPage from '../features/auth/AuthPage';
+import AppShell from '../components/layout/AppShell';
+import DashboardPage from '../features/dashboard/DashboardPage';
+
+const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    // Session expired mid-use → treat as logged out (RequireAuth sends to /login).
+    onError: (error, query) => {
+      if (isUnauthorized(error) && query.queryKey[0] !== keys.me[0]) {
+        queryClient.setQueryData(keys.me, null);
+      }
+    },
+  }),
+  defaultOptions: {
+    queries: {
+      staleTime: 30 * 1000,
+      retry: (count, error) => !isUnauthorized(error) && count < 2,
+      refetchOnWindowFocus: true,
+    },
+  },
+});
+
+const TITLES = {
+  '/': 'Dashboard',
+  '/welcome': 'Welcome',
+  '/login': 'Log in',
+  '/register': 'Create account',
+};
+
+function DocumentTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = `${TITLES[pathname] || 'Know Your Money'} · Know Your Money`;
+  }, [pathname]);
+  return null;
+}
 
 export default function App() {
-  const [showWelcome, setShowWelcome] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem('token'));
-  const [currentView, setCurrentView] = useState('login');
-
-  if (showWelcome) {
-    return <Welcome onGetStarted={() => setShowWelcome(false)} />;
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div>
-        {currentView === 'login' ? (
-          <Login
-            onLoginSuccess={() => setIsAuthenticated(true)}
-            onSwitchToRegister={() => setCurrentView('register')}
-          />
-        ) : (
-          <Register
-            onSwitchToLogin={() => setCurrentView('login')}
-          />
-        )}
-      </div>
-    );
-  }
-
   return (
-    <DashBoard 
-      user={{ email: localStorage.getItem('userEmail') || '' }}
-      onLogout={() => { 
-        localStorage.removeItem('token');
-        localStorage.removeItem('userEmail');
-        setIsAuthenticated(false); 
-      }} 
-    />
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <DocumentTitle />
+        <Routes>
+          <Route path="/welcome" element={<Welcome />} />
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route
+            element={
+              <RequireAuth>
+                <AppShell />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<DashboardPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }
