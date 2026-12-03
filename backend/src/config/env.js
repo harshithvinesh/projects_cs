@@ -14,6 +14,8 @@ const schema = z.object({
     .min(32,'JWT_SECRET must be at least 32 characters (generate one with: openssl rand -hex 32)'),
   // Comma-separated list of origins allowed to call the API.
   FRONTEND_URL: z.string().default('http://localhost:5173'),
+  // Proxies in front of the API: 1 = Render only; 2 = Vercel rewrite + Render (production).
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   // Optional: the Google OAuth web client ID. Without it, Google sign-in is switched off.
   // Empty (e.g. Docker passing an unset variable) counts as not set.
   GOOGLE_CLIENT_ID: z

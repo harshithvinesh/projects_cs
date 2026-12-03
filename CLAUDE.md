@@ -10,4 +10,5 @@ Personal finance dashboard for a consultant in India (SBI, Android): earnings fr
 @docs/PRD.md
 @docs/AGENTS.md
 
-Read when relevant: `docs/DESIGN.md` (UI), `docs/ARCHITECTURE.md` (structure, security, deploy), `docs/DATABASE.md` (models), `docs/API.md` (endpoints).
+Read when relevant: `docs/DESIGN.md` (UI), `docs/ARCHITECTURE.md` (structure, security, deploy), `docs/DATABASE.md` (models), `docs/API.md` (endpoints), `docs/DEPLOY.md` (going live, monitoring, maintenance), `SECURITY.md` (policy, accepted risks, incident plan).
+Files in `deploy/projects_cs-root/` are copied to the root of the `projects_cs` GitHub repo on push (CI workflow, Dependabot, Render blueprint).

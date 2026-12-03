@@ -1,0 +1,26 @@
+# Weekly dependency update pull requests for expense-tracker (CI tests each one).
+# Source of truth: expense-tracker/deploy/projects_cs-root/.github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /expense-tracker/backend
+    schedule: { interval: weekly, day: monday, time: '09:00', timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies, backend]
+
+  - package-ecosystem: npm
+    directory: /expense-tracker/frontend
+    schedule: { interval: weekly, day: monday, time: '09:00', timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies, frontend]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    labels: [dependencies, ci]

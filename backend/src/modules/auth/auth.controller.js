@@ -8,7 +8,7 @@ async function register(req, res) {
 
 // The token only travels in the httpOnly cookie — never in the response body.
 async function login(req, res) {
-  const { token, user } = await authService.login(req.valid.body);
+  const { token, user } = await authService.login(req.valid.body, { guard: req.app.locals.loginGuard });
   setAuthCookie(res, token);
   res.json({ data: { user } });
 }
