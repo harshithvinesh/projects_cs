@@ -2,49 +2,40 @@ import { useEffect, useRef } from 'react';
 import './LogoLoader.css';
 
 // The KYM intro, told as water:
-//   a drop falls → splashes into a puddle → the liquid pulls itself up into K Y M →
-//   the letters jiggle and shake the water off as it drains → they turn from water to ink →
-//   the dot lands last → (intro only) the screen drains away from the top to show the page.
-// The liquid look is an SVG "goo" filter (blur + alpha threshold). Driven by one time-based
-// rAF loop so it plays at the same speed on fast and slow phones.
+//   1. a drop falls                         (0–520 ms)
+//   2. it hits and floods the whole screen  (520–1150)
+//   3. the water gathers back in from every edge and forms K Y M   (1150–1950)
+//   4. like a wet dog, KYM shakes itself hard and flings the water off (1950–2750)
+//   5. shaking dry, it turns from water blue to white                  (2000–2600)
+//   6. the dot lands, then (intro only) the screen closes into the dot and the site shows.
+// The liquid look is an SVG "goo" filter (blur + alpha threshold). Everything is drawn in one
+// full-screen svg in screen pixels, driven by a single time-based rAF loop, so it plays at the
+// same speed on slow phones.
 //   default: full-screen intro, calls onDone at the end; click to skip
 //   loop:    in-place loading indicator that replays until unmounted
 
-const W = 640;
-const H = 320;
-const BASE = 214; // letter baseline
-const SIZE = 172;
-const WATER = [127, 151, 168]; // blue-grey "water" the letters are made of before they set
-const LOOP_MS = 2700;
+const WATER = [109, 160, 214]; // blue
+const LOOP_MS = 3100;
+const STREAMS = 18; // blobs that flow back from the edges to form the letters
+const SPRAY = 30; // droplets flung off by the shake
 
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 const seg = (t, a, b) => clamp01((t - a) / (b - a));
 const easeIn = (t) => t * t;
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeOutBack = (t) => {
-  const c = 1.9;
+  const c = 1.6;
   return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
 };
 const rgb = (s) => (s.match(/\d+(\.\d+)?/g) || ['241', '240', '236']).slice(0, 3).map(Number);
 const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
 
-// A wavy water surface across the whole screen, in screen pixels (its own full-screen svg,
-// so it reads as a body of water rather than a box around the logo).
-const WAVE = 90;
-function waterPath(level, phase, vw, vh) {
-  let d = `M0 ${level.toFixed(1)}`;
-  for (let x = 0, i = 0; x < vw; x += WAVE, i += 1) {
-    const amp = 6 * Math.sin(phase + i * 1.3);
-    d += ` Q${(x + WAVE / 2).toFixed(1)} ${(level - amp).toFixed(1)} ${(x + WAVE).toFixed(1)} ${level.toFixed(1)}`;
-  }
-  return `${d} V${vh} H0 Z`;
-}
-
-const SPLASH = Array.from({ length: 7 }, (_, i) => ({
-  angle: -Math.PI / 2 + (i - 3) * 0.38,
-  speed: 0.3 + (i % 3) * 0.07,
-  r: 4 + (i % 3) * 2.2,
-}));
+// Deterministic "random" so every load looks the same and renders are stable.
+const rand = (i, salt) => {
+  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
 
 export default function LogoLoader({ onDone, loop = false, label = 'Loading' }) {
   const rootRef = useRef(null);
@@ -58,158 +49,195 @@ export default function LogoLoader({ onDone, loop = false, label = 'Loading' }) 
     const root = rootRef.current;
     const svg = svgRef.current;
     const q = (s) => svg.querySelector(s);
-    const drop = q('.kl-drop');
-    const puddle = q('.kl-puddle');
+    const all = (s) => [...svg.querySelectorAll(s)];
     const blur = q('.kl-blur');
     const liquid = q('.kl-liquid');
-    const sea = root.querySelector('.kl__sea');
-    const water = sea.querySelector('.kl-water');
-    let box = { top: 0, scale: 1 }; // where the logo svg sits on screen, to line the water up with it
-    let vw = window.innerWidth;
-    let vh = window.innerHeight;
+    const flood = q('.kl-flood');
+    const drop = q('.kl-drop');
+    const word = q('.kl-word');
+    const letters = all('.kl-letter');
+    const streams = all('.kl-stream');
+    const spray = all('.kl-spray');
     const dot = q('.kl-dot');
-    const letters = [...svg.querySelectorAll('.kl-letter')];
-    const splash = [...svg.querySelectorAll('.kl-splash')];
+    const words = q('.kl-words');
     const ink = rgb(getComputedStyle(root).color);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const centers = [];
-    let dotX = W / 2;
-    let raf = 0;
-    let t0 = 0;
-    let cancelled = false;
+
+    // Screen layout, recomputed on resize.
+    let L = { vw: 1, vh: 1, cx: 0, cy: 0, size: 100, base: 0, left: 0, right: 0, dotX: 0, diag: 1 };
+    const targets = []; // points inside the letters the streams flow to
 
     function layout() {
-      const gap = -6;
+      const r = root.getBoundingClientRect();
+      const vw = r.width;
+      const vh = r.height;
+      const size = Math.min(vw * (loop ? 0.16 : 0.24), loop ? 130 : 210);
+      svg.setAttribute('viewBox', `0 0 ${vw.toFixed(0)} ${vh.toFixed(0)}`);
+      letters.forEach((l) => l.setAttribute('font-size', size.toFixed(1)));
+      const gap = -size * 0.035;
       const widths = letters.map((l) => l.getComputedTextLength());
-      const total = widths.reduce((a, b) => a + b, 0) + gap * (letters.length - 1) + 30; // room for the dot
-      let x = (W - total) / 2;
+      const dotGap = size * 0.16;
+      const total = widths.reduce((a, b) => a + b, 0) + gap * 2 + dotGap;
+      const cy = vh / 2;
+      const base = cy + size * 0.36;
+      let x = (vw - total) / 2;
+      const left = x;
       letters.forEach((l, i) => {
         l.setAttribute('x', x.toFixed(1));
-        centers[i] = x + widths[i] / 2;
+        l.setAttribute('y', base.toFixed(1));
         x += widths[i] + gap;
       });
-      dotX = x + 20;
-      measure();
+      L = { vw, vh, cx: vw / 2, cy, size, base, left, right: x, dotX: x + dotGap * 0.55, diag: Math.hypot(vw, vh) };
+      targets.length = 0;
+      for (let i = 0; i < STREAMS; i += 1) {
+        targets.push([left + (x - left) * rand(i, 1), base - size * 0.72 * rand(i, 2)]);
+      }
+      words.setAttribute('x', L.cx.toFixed(1));
+      words.setAttribute('y', (base + size * 0.42).toFixed(1));
     }
 
-    function measure() {
-      const r = svg.getBoundingClientRect();
-      const rr = root.getBoundingClientRect();
-      box = { top: r.top - rr.top, scale: r.height / H };
-      vw = rr.width;
-      vh = rr.height;
-      sea.setAttribute('viewBox', `0 0 ${vw.toFixed(0)} ${vh.toFixed(0)}`);
-    }
+    function frame(now, t) {
+      const { cx, cy, size, base, left, right, dotX, diag } = L;
 
-    function finalState() {
-      letters.forEach((l) => l.removeAttribute('transform'));
-      liquid.removeAttribute('filter');
-      liquid.style.fill = mix(ink, ink, 1);
-      [drop, puddle].forEach((el) => el.setAttribute('rx', 0));
-      water.setAttribute('d', '');
-      dot.setAttribute('cx', dotX);
-      dot.setAttribute('cy', BASE - 10);
-      dot.setAttribute('r', 10);
-    }
+      // 1. the drop falls, stretching as it speeds up
+      const fall = seg(t, 0, 520);
+      drop.setAttribute('cx', cx);
+      drop.setAttribute('cy', (-40 + (cy + 40) * easeIn(fall)).toFixed(1));
+      drop.setAttribute('rx', t < 520 ? 13 : 0);
+      drop.setAttribute('ry', t < 520 ? (16 + 12 * fall).toFixed(1) : 0);
 
-    function frame(now) {
-      if (!t0) t0 = now;
-      let t = now - t0;
-      if (loop) t %= LOOP_MS;
+      // 2. impact: the water floods the whole screen … 3. then pulls back into the letters
+      const fr = t < 520 ? 0 : t < 1150 ? diag * easeOut(seg(t, 520, 1150)) : diag * (1 - easeInOut(seg(t, 1150, 1800)));
+      flood.setAttribute('cx', cx);
+      flood.setAttribute('cy', cy);
+      flood.setAttribute('r', Math.max(0, fr).toFixed(1));
 
-      // 1. the drop falls (0–560 ms), stretching as it speeds up
-      const fall = seg(t, 0, 560);
-      drop.setAttribute('cy', (-50 + (BASE - 14 + 50) * easeIn(fall)).toFixed(1));
-      drop.setAttribute('rx', t < 560 ? 12 : 0);
-      drop.setAttribute('ry', t < 560 ? (15 + 10 * fall).toFixed(1) : 0);
-
-      // 2. it splashes into a puddle (560–860), which is then drawn up into the letters (860–1380)
-      const grow = seg(t, 560, 860);
-      const shrink = seg(t, 860, 1380);
-      const prx = t < 560 ? 0 : t < 860 ? 250 * easeOut(grow) : 250 * (1 - easeOut(shrink));
-      puddle.setAttribute('rx', prx.toFixed(1));
-      puddle.setAttribute('ry', t < 560 ? 0 : (11 * (1 - shrink * 0.7)).toFixed(1));
-      const st = t - 570;
-      SPLASH.forEach((p, i) => {
-        const el = splash[i];
-        if (st < 0 || st > 900) {
+      // streams: blobs left behind at the edges flow in to the letters
+      streams.forEach((el, i) => {
+        const p = seg(t, 1150 + i * 18, 1850 + i * 12);
+        if (t < 1150 || p >= 1) {
           el.setAttribute('r', 0);
           return;
         }
-        const x = W / 2 + Math.cos(p.angle) * p.speed * st;
-        const y = BASE - 4 + Math.sin(p.angle) * p.speed * st + 0.0012 * st * st;
-        el.setAttribute('cx', x.toFixed(1));
-        el.setAttribute('cy', Math.min(y, BASE).toFixed(1));
-        el.setAttribute('r', y > BASE ? 0 : p.r);
+        const a = rand(i, 3) * Math.PI * 2;
+        const sx = cx + Math.cos(a) * (diag * 0.48);
+        const sy = cy + Math.sin(a) * (diag * 0.48);
+        const [tx, ty] = targets[i];
+        const e = easeIn(p);
+        el.setAttribute('cx', (sx + (tx - sx) * e).toFixed(1));
+        el.setAttribute('cy', (sy + (ty - sy) * e).toFixed(1));
+        el.setAttribute('r', (size * (0.16 - 0.08 * p)).toFixed(1));
       });
 
-      // 3. K, Y, M rise out of the water (820–1450), then 4. jiggle like jelly, settling
-      letters.forEach((l, i) => {
-        const rise = easeOutBack(seg(t, 820 + i * 80, 1420 + i * 80));
-        const jt = t - 1380 - i * 70;
-        let sx = 1;
-        let sy = 1;
-        if (jt > 0) {
-          const k = Math.exp(-jt / 280) * 0.1;
-          const w = Math.sin(jt / 48);
-          sx = 1 + k * w;
-          sy = 1 - k * w;
-        }
-        const c = centers[i] ?? W / 2;
-        l.setAttribute(
-          'transform',
-          `translate(${c.toFixed(1)} ${BASE}) scale(${sx.toFixed(3)} ${Math.max(0.001, rise * sy).toFixed(3)}) translate(${(-c).toFixed(1)} ${-BASE})`,
-        );
-      });
+      // the letters swell up out of the gathering water
+      const grow = t < 1150 ? 0 : easeOutBack(seg(t, 1250, 1950));
+      // 4. the wet-dog shake: fast side-to-side twist that dies away
+      const st = t - 1950;
+      let dx = 0;
+      let rot = 0;
+      let sq = 1;
+      if (st > 0) {
+        const k = Math.exp(-st / 320);
+        dx = Math.sin(st / 24) * size * 0.11 * k;
+        rot = Math.sin(st / 24 + 0.9) * 7 * k;
+        sq = 1 + Math.sin(st / 12) * 0.04 * k;
+      }
+      const wc = (left + right) / 2;
+      word.setAttribute(
+        'transform',
+        `translate(${(wc + dx).toFixed(1)} ${base.toFixed(1)}) rotate(${rot.toFixed(2)}) scale(${(grow * sq).toFixed(3)} ${(grow / sq).toFixed(3)}) translate(${(-wc).toFixed(1)} ${(-base).toFixed(1)})`,
+      );
 
-      // the liquid look fades out as the letters set
-      const b = t < 1350 ? 9 : 9 * (1 - seg(t, 1350, 1950));
+      // 5. colour: water blue → white while it shakes dry; edges sharpen as the goo fades
+      word.style.fill = mix(WATER, ink, easeOut(seg(t, 2000, 2600)));
+      const b = t < 1950 ? Math.max(10, size * 0.06) : Math.max(10, size * 0.06) * (1 - seg(t, 1950, 2450));
       blur.setAttribute('stdDeviation', b.toFixed(2));
-      if (b < 0.25) liquid.removeAttribute('filter');
+      if (b < 0.3) liquid.removeAttribute('filter');
       else liquid.setAttribute('filter', 'url(#kl-goo)');
 
-      // 5. colour: water → ink while the water drains away below the letters
-      liquid.style.fill = mix(WATER, ink, easeOut(seg(t, 1400, 2000)));
-      const high = BASE - 58;
-      const low = H + 24;
-      const level = t < 800 ? low : t < 1450 ? low - (low - high) * easeOut(seg(t, 800, 1050)) : high + (low - high) * easeIn(seg(t, 1450, 2100));
-      water.setAttribute('d', level >= low ? '' : waterPath(box.top + level * box.scale, now / 140, vw, vh));
-
-      // 6. the dot lands last, with a little bounce
-      const df = seg(t, 2000, 2280);
-      let dy = -30 + (BASE - 10 + 30) * easeIn(df);
-      if (t > 2280) dy = BASE - 10 - 14 * Math.abs(Math.sin((t - 2280) / 75)) * Math.exp(-(t - 2280) / 130);
-      dot.setAttribute('cx', dotX.toFixed(1));
-      dot.setAttribute('cy', dy.toFixed(1));
-      dot.setAttribute('r', t < 2000 ? 0 : 10);
-
-      // 7. (intro only) the whole screen drains away from the top
-      if (!loop) {
-        const e = seg(t, 2650, 3250);
-        root.style.clipPath = e > 0 ? `inset(${(easeIn(e) * 100).toFixed(2)}% 0 0 0)` : '';
-        if (e >= 1) {
-          done.current?.();
+      // the spray flung off by the shake (mostly sideways, then falling)
+      spray.forEach((el, i) => {
+        const born = 1980 + i * 14;
+        const age = t - born;
+        if (age < 0 || age > 900) {
+          el.setAttribute('r', 0);
           return;
         }
+        const side = i % 2 ? 1 : -1;
+        const x0 = left + (right - left) * rand(i, 5);
+        const y0 = base - size * 0.7 * rand(i, 6);
+        const vx = side * (0.45 + 0.75 * rand(i, 7)) * (size / 160);
+        const vy = -(0.1 + 0.45 * rand(i, 8)) * (size / 160);
+        el.setAttribute('cx', (x0 + vx * age).toFixed(1));
+        el.setAttribute('cy', (y0 + vy * age + 0.0016 * age * age).toFixed(1));
+        el.setAttribute('r', ((2.5 + 4 * rand(i, 9)) * (1 - age / 900)).toFixed(2));
+      });
+
+      // 6. the dot lands last, with a little bounce
+      const df = seg(t, 2550, 2800);
+      let dy = -20 + (base - size * 0.06 + 20) * easeIn(df);
+      if (t > 2800) dy = base - size * 0.06 - size * 0.1 * Math.abs(Math.sin((t - 2800) / 70)) * Math.exp(-(t - 2800) / 120);
+      dot.setAttribute('cx', dotX.toFixed(1));
+      dot.setAttribute('cy', dy.toFixed(1));
+      dot.setAttribute('r', t < 2550 ? 0 : (size * 0.065).toFixed(1));
+      words.style.opacity = easeOut(seg(t, 2500, 2900)).toFixed(2);
+
+      // (intro only) the screen closes into the dot and the site shows through
+      if (!loop) {
+        const e = seg(t, 3150, 3700);
+        root.style.clipPath = e > 0 ? `circle(${(diag * (1 - easeIn(e))).toFixed(1)}px at ${dotX.toFixed(1)}px ${dy.toFixed(1)}px)` : '';
+        return e >= 1;
       }
-      raf = requestAnimationFrame(frame);
+      return false;
     }
 
+    let raf = 0;
+    let t0 = 0;
+    let cancelled = false;
+    function tick(now) {
+      if (!t0) t0 = now;
+      let t = now - t0;
+      if (loop) t %= LOOP_MS;
+      if (frame(now, t)) {
+        done.current?.();
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    }
+
+    function stillFrame() {
+      // reduced motion: just the finished mark
+      liquid.removeAttribute('filter');
+      word.removeAttribute('transform');
+      word.style.fill = mix(ink, ink, 1);
+      [flood, ...streams, ...spray].forEach((el) => el.setAttribute('r', 0));
+      drop.setAttribute('rx', 0);
+      dot.setAttribute('cx', L.dotX);
+      dot.setAttribute('cy', L.base - L.size * 0.06);
+      dot.setAttribute('r', L.size * 0.065);
+      words.style.opacity = 1;
+    }
+
+    const onResize = () => {
+      layout();
+      if (reduce) stillFrame();
+    };
+
     // Letters are measured in Inter, so wait for it (at most 0.8 s).
-    Promise.race([document.fonts?.load(`600 ${SIZE}px Inter`), new Promise((r) => setTimeout(r, 800))])
+    Promise.race([document.fonts?.load('600 160px Inter'), new Promise((r) => setTimeout(r, 800))])
       .catch(() => {})
       .then(() => {
         if (cancelled) return;
         layout();
-        if (reduce) finalState();
-        else raf = requestAnimationFrame(frame);
+        if (reduce) stillFrame();
+        else raf = requestAnimationFrame(tick);
       });
+    window.addEventListener('resize', onResize);
 
-    window.addEventListener('resize', measure);
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', onResize);
     };
   }, [loop]);
 
@@ -221,36 +249,36 @@ export default function LogoLoader({ onDone, loop = false, label = 'Loading' }) 
       aria-label={loop ? label : undefined}
       onClick={loop ? undefined : () => done.current?.()}
     >
-      <svg ref={svgRef} className="kl__svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <svg ref={svgRef} className="kl__svg" aria-hidden="true">
         <defs>
-          <filter id="kl-goo" x="-20%" y="-60%" width="140%" height="220%">
-            <feGaussianBlur className="kl-blur" in="SourceGraphic" stdDeviation="9" result="blur" />
-            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" result="goo" />
+          <filter id="kl-goo" x="-10%" y="-10%" width="120%" height="120%">
+            <feGaussianBlur className="kl-blur" in="SourceGraphic" stdDeviation="12" result="blur" />
+            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" result="goo" />
             <feComposite in="SourceGraphic" in2="goo" operator="atop" />
           </filter>
         </defs>
         <g className="kl-liquid" filter="url(#kl-goo)">
-          {['K', 'Y', 'M'].map((letter) => (
-            <text key={letter} className="kl-letter" y={BASE} fontSize={SIZE} transform={`scale(1 0.001)`}>
-              {letter}
-            </text>
+          <circle className="kl-flood kl-water" r="0" />
+          {Array.from({ length: STREAMS }, (_, i) => (
+            <circle key={i} className="kl-stream kl-water" r="0" />
           ))}
-          <ellipse className="kl-puddle" cx={W / 2} cy={BASE - 4} rx="0" ry="0" />
-          <ellipse className="kl-drop" cx={W / 2} cy="-50" rx="12" ry="15" />
-          {SPLASH.map((_, i) => (
-            <circle key={i} className="kl-splash" r="0" />
-          ))}
+          <g className="kl-word" transform="scale(0)">
+            {['K', 'Y', 'M'].map((letter) => (
+              <text key={letter} className="kl-letter">
+                {letter}
+              </text>
+            ))}
+          </g>
+          <ellipse className="kl-drop kl-water" rx="0" ry="0" />
         </g>
+        {Array.from({ length: SPRAY }, (_, i) => (
+          <circle key={i} className="kl-spray kl-water" r="0" />
+        ))}
         <circle className="kl-dot" r="0" />
+        <text className="kl-words" textAnchor="middle" style={{ opacity: 0 }}>
+          KNOW · YOUR · MONEY
+        </text>
       </svg>
-      <svg className="kl__sea" preserveAspectRatio="none" aria-hidden="true">
-        <path className="kl-water" d="" />
-      </svg>
-      <p className="kl__words" aria-hidden="true">
-        <span>Know</span>
-        <span>Your</span>
-        <span>Money</span>
-      </p>
     </div>
   );
 }
