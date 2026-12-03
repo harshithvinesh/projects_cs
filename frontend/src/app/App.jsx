@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { keys } from '../api';
 import { isUnauthorized } from '../api/client';
 import RequireAuth from './RequireAuth';
-import Welcome from '../components/Welcome';
+import WelcomePage from '../features/welcome/WelcomePage';
 import AuthPage from '../features/auth/AuthPage';
 import AppShell from '../components/layout/AppShell';
 import DashboardPage from '../features/dashboard/DashboardPage';
@@ -52,7 +52,7 @@ export default function App() {
       <BrowserRouter>
         <DocumentTitle />
         <Routes>
-          <Route path="/welcome" element={<Welcome />} />
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route
