@@ -10,6 +10,7 @@ const summaryQuery = z
   .refine((q) => Boolean(q.from) === Boolean(q.to), 'Send both "from" and "to", or neither')
   .refine((q) => !q.from || q.from < q.to, '"from" must be before "to"');
 const trendQuery = z.object({ months: z.coerce.number().int().min(1).max(24).default(12) });
+const categoriesQuery = summaryQuery.and(z.object({ limit: z.coerce.number().int().min(1).max(10).default(5) }));
 const recentQuery = z.object({ limit: z.coerce.number().int().min(1).max(50).default(10) });
 
 const router = express.Router();
@@ -26,6 +27,10 @@ router.get('/latest-purchase', async (req, res) => {
 });
 router.get('/recent-purchases', validate({ query: recentQuery }), async (req, res) => {
   res.json({ data: await service.recentPurchases(req.user.id, req.valid.query) });
+});
+
+router.get('/categories', validate({ query: categoriesQuery }), async (req, res) => {
+  res.json({ data: await service.topCategories(req.user.id, req.valid.query) });
 });
 
 // Each account's Overview layout.

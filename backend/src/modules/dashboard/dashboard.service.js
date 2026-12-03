@@ -145,6 +145,26 @@ async function recentPurchases(userId, { limit }) {
   }));
 }
 
+// Spending per category for a period (default: this IST month), largest first.
+async function topCategories(userId, { from, to, limit }) {
+  const range = from && to ? { from, to } : currentIstMonth();
+  const groups = await prisma.transaction.groupBy({
+    by: ['categoryId'],
+    where: { userId, type: 'EXPENSE', date: inRange(range.from, range.to) },
+    _sum: { amountPaise: true },
+  });
+  const top = groups
+    .map((g) => ({ categoryId: g.categoryId, spentPaise: g._sum.amountPaise ?? 0 }))
+    .sort((a, b) => b.spentPaise - a.spentPaise)
+    .slice(0, limit);
+  const ids = top.map((t) => t.categoryId).filter(Boolean);
+  const categories = ids.length
+    ? await prisma.category.findMany({ where: { userId, id: { in: ids } }, select: { id: true, name: true } })
+    : [];
+  const names = new Map(categories.map((c) => [c.id, c.name]));
+  return top.map((t) => ({ categoryId: t.categoryId, name: names.get(t.categoryId) ?? 'Uncategorized', spentPaise: t.spentPaise }));
+}
+
 // ---------- Overview layout (one per account; null = default) ----------
 function assertNotDemo(user) {
   if (isDemoEmail(user.email)) {
@@ -168,4 +188,4 @@ async function resetLayout(user) {
   await prisma.user.update({ where: { id: user.id }, data: { dashboardLayout: Prisma.DbNull } }); // SQL NULL, not a JSON null
 }
 
-module.exports = { summary, trend, latestPurchase, recentPurchases, getLayout, saveLayout, resetLayout };
+module.exports = { summary, trend, latestPurchase, recentPurchases, topCategories, getLayout, saveLayout, resetLayout };

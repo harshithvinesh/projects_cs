@@ -111,6 +111,26 @@ describe('dashboard', () => {
     expect(JSON.stringify(rows)).not.toContain('Not mine');
   });
 
+  it('lists top spending categories for the period, largest first', async () => {
+    const res = await request(app).get('/api/dashboard/categories').set(me.auth);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([
+      { categoryId: me.categories.Rent.id, name: 'Rent', spentPaise: 120000 },
+      { categoryId: me.categories.Shopping.id, name: 'Shopping', spentPaise: 45000 },
+    ]); // no income, nothing of the other user's
+
+    const one = await request(app).get('/api/dashboard/categories?limit=1').set(me.auth);
+    expect(one.body.data).toHaveLength(1);
+
+    const last = await request(app)
+      .get(`/api/dashboard/categories?from=${lastMonth.toISOString()}&to=${istMonthStart(year, month).toISOString()}`)
+      .set(me.auth);
+    expect(last.body.data).toEqual([{ categoryId: null, name: 'Uncategorized', spentPaise: 100000 }]);
+
+    const half = await request(app).get(`/api/dashboard/categories?from=${lastMonth.toISOString()}`).set(me.auth);
+    expect(half.status).toBe(400);
+  });
+
   it('requires login', async () => {
     expect((await request(app).get('/api/dashboard/summary')).status).toBe(401);
   });

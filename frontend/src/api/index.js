@@ -16,6 +16,7 @@ export const dashboardApi = {
   trend: (months = 12) => get('/dashboard/trend', { months }),
   latestPurchase: () => get('/dashboard/latest-purchase'),
   recentPurchases: (limit = 8) => get('/dashboard/recent-purchases', { limit }),
+  categories: (params) => get('/dashboard/categories', params),
 };
 
 export const transactionsApi = {
