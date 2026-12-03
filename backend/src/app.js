@@ -3,6 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const env = require('./config/env');
 const { createLimiters } = require('./middleware/rateLimit');
+const { createLoginGuard } = require('./lib/loginGuard');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const authRoutes = require('./modules/auth/auth.routes');
 const transactionRoutes = require('./modules/transactions/transactions.routes');
@@ -18,7 +19,10 @@ function createApp() {
   const app = express();
   const limiters = createLimiters();
 
-  app.set('trust proxy', 1); // Render/Vercel sit in front of the API
+  // How many proxies sit in front of the API (Render's load balancer, plus Vercel's /api rewrite
+  // in production), so req.ip is the visitor's real IP for rate limiting. See docs/DEPLOY.md.
+  app.set('trust proxy', env.TRUST_PROXY);
+  app.locals.loginGuard = createLoginGuard(); // per app instance, so tests start fresh
   app.use(helmet());
   app.use(
     cors({

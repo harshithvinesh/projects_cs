@@ -1,0 +1,96 @@
+# CI for the expense-tracker app inside the projects_cs repo.
+# Source of truth: expense-tracker/deploy/projects_cs-root/.github/workflows/ (copied to the repo
+# root on push, because GitHub only runs workflows from the root .github folder).
+#
+# Every push and pull request that touches expense-tracker/ must pass all three jobs.
+# Render deploys the API only after checks pass (render.yaml: autoDeployTrigger: checksPass).
+name: expense-tracker CI
+
+on:
+  push:
+    branches: [main]
+    paths: ['expense-tracker/**', '.github/workflows/expense-tracker-ci.yml']
+  pull_request:
+    paths: ['expense-tracker/**', '.github/workflows/expense-tracker-ci.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expense-tracker-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests + audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: kym
+          POSTGRES_PASSWORD: kym-ci-only
+          POSTGRES_DB: expense_tracker_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U kym -d expense_tracker_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: expense-tracker/backend
+    env:
+      TEST_DATABASE_URL: postgresql://kym:kym-ci-only@localhost:5432/expense_tracker_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: expense-tracker/backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Tests (applies migrations to the CI database first)
+        run: npm test
+      # Critical only for now: the 4 "high" advisories are inside the Prisma CLI (migrations
+      # tooling, not the request path). Accepted and tracked in SECURITY.md until Prisma 7.
+      - name: Dependency audit (runtime packages)
+        run: npm audit --omit=dev --audit-level=critical
+
+  frontend:
+    name: Frontend lint + build + audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: expense-tracker/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: expense-tracker/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - name: No source maps in the production build
+        run: test -z "$(find dist -name '*.map')"
+      - name: Dependency audit (runtime packages)
+        run: npm audit --omit=dev --audit-level=high
+
+  codeql:
+    name: CodeQL security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          source-root: expense-tracker
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3

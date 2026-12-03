@@ -1,0 +1,32 @@
+# Render Blueprint for the expense-tracker API (projects_cs repo root).
+# Source of truth: expense-tracker/deploy/projects_cs-root/render.yaml. See expense-tracker/docs/DEPLOY.md.
+services:
+  - type: web
+    name: kym-api # gives https://kym-api.onrender.com (frontend/vercel.json forwards /api here)
+    runtime: node
+    region: singapore # closest Render region to India; put the database in Singapore/Mumbai too
+    plan: free # sleeps after ~15 min idle; "starter" keeps it awake
+    rootDir: expense-tracker/backend
+    buildFilter:
+      paths: ['expense-tracker/backend/**']
+    # --include=dev: the Prisma CLI (a dev dependency) is needed to build and to run migrations.
+    buildCommand: npm ci --include=dev && npx prisma generate
+    # Apply pending migrations, then start. A failed migration stops the deploy; the old version keeps running.
+    startCommand: npx prisma migrate deploy && node src/server.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass # deploy main only after CI is green
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '20'
+      - key: TRUST_PROXY
+        value: '2' # Vercel's /api rewrite + Render's load balancer (verify after first deploy, DEPLOY.md)
+      - key: JWT_SECRET
+        generateValue: true # random secret made by Render; never stored in git
+      - key: DATABASE_URL
+        sync: false # paste the Neon/Supabase URL (with sslmode=require) in the Render dashboard
+      - key: FRONTEND_URL
+        sync: false # e.g. https://know-your-money.vercel.app
+      - key: GOOGLE_CLIENT_ID
+        sync: false # optional; the same ID as VITE_GOOGLE_CLIENT_ID on Vercel
