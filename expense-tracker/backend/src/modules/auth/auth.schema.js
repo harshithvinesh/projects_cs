@@ -16,4 +16,29 @@ const loginBody = z.object({
   password: z.string().min(1, 'Password is required').max(72),
 });
 
-module.exports = { registerBody, loginBody };
+const googleBody = z.object({
+  credential: z.string().min(20, 'Missing Google credential').max(4096),
+});
+
+// A small image the browser already resized: data:image/...;base64,… up to ~200 KB.
+const AVATAR = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const avatar = z
+  .string()
+  .max(280_000, 'Photo is too large (max 200 KB)')
+  .regex(AVATAR, 'Photo must be a JPEG, PNG or WebP image');
+
+const profileBody = z
+  .object({
+    name: z.string().trim().min(1).max(80).nullable(),
+    username: z.string().trim().min(2).max(40),
+    avatar: avatar.nullable(),
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, 'Nothing to update');
+
+const passwordBody = z.object({
+  currentPassword: z.string().min(1).max(72).optional(),
+  newPassword: password,
+});
+
+module.exports = { registerBody, loginBody, googleBody, profileBody, passwordBody };

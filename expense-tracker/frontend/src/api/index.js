@@ -6,6 +6,9 @@ export const authApi = {
   login: (body) => post('/auth/login', body),
   register: (body) => post('/auth/register', body),
   logout: () => post('/auth/logout'),
+  google: (credential) => post('/auth/google', { credential }),
+  updateProfile: (body) => patch('/auth/profile', body),
+  changePassword: (body) => post('/auth/password', body),
 };
 
 export const dashboardApi = {
@@ -37,6 +40,22 @@ export const consultationsApi = {
   update: (id, body) => patch(`/consultations/${id}`, body),
 };
 
+export const billsApi = {
+  list: () => get('/bills'),
+  create: (body) => post('/bills', body),
+  update: (id, body) => patch(`/bills/${id}`, body),
+  remove: (id) => del(`/bills/${id}`),
+  pay: (id) => post(`/bills/${id}/pay`),
+  unpay: (id) => post(`/bills/${id}/unpay`),
+};
+
+export const tasksApi = {
+  list: (params) => get('/tasks', params),
+  create: (body) => post('/tasks', body),
+  update: (id, body) => patch(`/tasks/${id}`, body),
+  remove: (id) => del(`/tasks/${id}`),
+};
+
 // Query keys in one place so mutations know what to refresh.
 export const keys = {
   me: ['me'],
@@ -45,4 +64,6 @@ export const keys = {
   clients: ['clients'],
   consultations: ['consultations'],
   transactions: ['transactions'],
+  bills: ['bills'],
+  tasks: ['tasks'],
 };

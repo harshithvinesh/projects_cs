@@ -4,7 +4,9 @@ import { useMutation } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { authApi } from '../../api';
 import { errorMessage, fieldErrors } from '../../api/client';
-import { useCurrentUser, useLogin } from '../../app/useAuth';
+import { useCurrentUser, useGoogleSignIn, useLogin } from '../../app/useAuth';
+import GoogleButton from '../../components/GoogleButton';
+import { googleSignInEnabled } from '../../lib/config';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
 import './auth.css';
@@ -16,6 +18,7 @@ export default function AuthPage({ mode }) {
   const location = useLocation();
   const { data: user } = useCurrentUser();
   const login = useLogin();
+  const google = useGoogleSignIn();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
 
@@ -70,6 +73,48 @@ export default function AuthPage({ mode }) {
         <p className="auth__subtitle">
           {isRegister ? 'Track what you earn and what you spend, in one place.' : 'Log in to see your dashboard.'}
         </p>
+
+        {googleSignInEnabled && (
+          <div className="auth__google">
+            <GoogleButton
+              text={isRegister ? 'signup_with' : 'continue_with'}
+              onCredential={(credential) =>
+                google.mutate(credential, { onSuccess: () => navigate(location.state?.from || '/', { replace: true }) })
+              }
+            />
+            {google.isError && (
+              <p className="form-error" role="alert">
+                {errorMessage(google.error, 'Google sign-in did not work. Please try again.')}
+              </p>
+            )}
+            <p className="auth__or">
+              <span>or with email</span>
+            </p>
+          </div>
+        )}
+
+        {/* Local development only: show where the Google button goes and what it needs.
+            Never shown in a production build, where an unconfigured button would only confuse people. */}
+        {!googleSignInEnabled && import.meta.env.DEV && (
+          <div className="auth__google">
+            <button type="button" className="google-placeholder" disabled aria-describedby="google-setup-hint">
+              <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+                <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+                <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+              </svg>
+              Continue with Google
+            </button>
+            <p id="google-setup-hint" className="field__hint">
+              Dev only: set <code>VITE_GOOGLE_CLIENT_ID</code> in <code>frontend/.env</code> and <code>GOOGLE_CLIENT_ID</code> in{' '}
+              <code>backend/.env</code>, then restart, to turn this on.
+            </p>
+            <p className="auth__or">
+              <span>or with email</span>
+            </p>
+          </div>
+        )}
 
         <form className="form" onSubmit={onSubmit} noValidate>
           {isRegister && (

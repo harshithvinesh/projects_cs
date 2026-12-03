@@ -2,17 +2,19 @@
 //
 //   npm run seed
 //
-// Creates (or resets) one demo user with 6 months of clients, consultations and spending.
+// Creates (or resets) one demo user with 6 months of clients, sessions, bills, everyday spending
+// and a few to-dos, shaped like a healthy consultant: ~₹60–85K a month earned, ~25–35% saved.
 // Only the demo user's data is touched. Password: DEMO_PASSWORD env var, or the default below.
 require('../src/config/env');
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/config/prisma');
 const { DEFAULT_CATEGORIES } = require('../src/lib/defaultCategories');
-const { toIstFields, istMonthStart, IST_OFFSET_MS } = require('../src/lib/dates');
+const { toIstFields, istMonthStart, istDayKey, IST_OFFSET_MS } = require('../src/lib/dates');
 
 const DEMO_EMAIL = 'demo@example.com';
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'demo-password-123';
 const MONTHS = 6;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Small deterministic random generator so every seed looks the same.
 let state = 42;
@@ -24,21 +26,30 @@ const pick = (list) => list[Math.floor(rand() * list.length)];
 const between = (min, max) => Math.round(min + rand() * (max - min));
 
 const CLIENTS = ['Ravi Kumar', 'Meena Iyer', 'Arjun Rao', 'Priya Nair', 'Sanjay Gupta', 'Kavya Reddy'];
+const FEES = [3000, 3500, 4000, 5000, 6000]; // ₹ per session
 
-// [title, category, method, minRupees, maxRupees, items?]
+// Regular payments, seeded as bills (F18) with their past monthly payments.
+// [title, category, method, rupees or [min, max], due day of month]
+const RECURRING = [
+  ['Rent', 'Rent', 'NETBANKING', 18000, 5],
+  ['Mobile recharge', 'Bills', 'UPI', 299, 9],
+  ['SIP – index fund', 'Investment', 'NETBANKING', 5000, 10],
+  ['Internet – fibre', 'Bills', 'UPI', 799, 12],
+  ['Electricity bill', 'Bills', 'NETBANKING', [900, 2200], 18],
+];
+
+// Everyday spending. [title, category, method, minRupees, maxRupees, items?]
 const SPENDS = [
   ['Swiggy order', 'Food', 'UPI', 180, 650],
   ['Zomato order', 'Food', 'UPI', 200, 700],
+  ['Chai & samosa', 'Food', 'UPI', 40, 120],
   ['Groceries – BigBasket', 'Food', 'UPI', 900, 2600, [['Rice 5kg', 420], ['Dal 1kg', 160], ['Vegetables', 340]]],
   ['Uber ride', 'Travel', 'UPI', 140, 520],
   ['Metro recharge', 'Travel', 'UPI', 200, 500],
-  ['Electricity bill', 'Bills', 'NETBANKING', 900, 2200],
-  ['Mobile recharge', 'Bills', 'UPI', 299, 699],
   ['Pharmacy', 'Health', 'CARD', 150, 1200],
   ['Amazon – headphones', 'Shopping', 'CARD', 1499, 3499, [['Wireless headphones', 1999]]],
   ['Decathlon – cricket kit', 'Shopping', 'CARD', 2500, 6500, [['Cricket bat', 2899], ['Batting gloves', 1199]]],
   ['Flipkart – keyboard', 'Shopping', 'UPI', 1800, 4200, [['Mechanical keyboard', 3299]]],
-  ['SIP – index fund', 'Investment', 'NETBANKING', 5000, 5000],
 ];
 
 function istDate(year, month, day, hour) {
@@ -63,75 +74,101 @@ async function seed() {
     },
     include: { categories: true },
   });
+  const userId = user.id;
   const category = Object.fromEntries(user.categories.map((c) => [c.name, c.id]));
 
   const clients = [];
-  for (const name of CLIENTS) {
-    clients.push(await prisma.client.create({ data: { userId: user.id, name } }));
+  for (const name of CLIENTS) clients.push(await prisma.client.create({ data: { userId, name } }));
+
+  // Bills first, so their past payments can use the bill fingerprint.
+  const bills = [];
+  for (const [title, cat, method, rupees, dueDay] of RECURRING) {
+    const typical = Array.isArray(rupees) ? Math.round((rupees[0] + rupees[1]) / 2) : rupees;
+    const bill = await prisma.bill.create({
+      data: { userId, title, amountPaise: typical * 100, dueDate: new Date(), repeat: 'MONTHLY', categoryId: category[cat], method },
+    });
+    bills.push({ bill, cat, method, rupees, dueDay, lastPaid: null });
   }
 
   const now = new Date();
   const { year, month, day: today } = toIstFields(now);
-  let consultations = 0;
+  let sessionsMade = 0;
   let spends = 0;
+
+  const addSession = async ({ client, date, feePaise, status }) => {
+    const c = await prisma.consultation.create({ data: { userId, clientId: client.id, date, feePaise, status } });
+    if (status === 'PAID') {
+      const income = await prisma.transaction.create({
+        data: {
+          userId,
+          type: 'INCOME',
+          amountPaise: feePaise,
+          date,
+          title: `Consultation – ${client.name}`,
+          categoryId: category.Consulting,
+          method: 'UPI',
+          source: 'MANUAL',
+          fingerprint: `consultation:${c.id}`,
+        },
+      });
+      await prisma.consultation.update({ where: { id: c.id }, data: { transactionId: income.id } });
+    }
+    sessionsMade += 1;
+  };
 
   for (let m = MONTHS - 1; m >= 0; m -= 1) {
     const start = istMonthStart(year, month - m);
     const { year: y, month: mo } = toIstFields(start);
-    const lastDay = m === 0 ? today : new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
-
-    // Business grows over time: more sessions in recent months.
-    // The current month is only partly over, so it gets a matching share of activity.
     const daysInMonth = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    const lastDay = m === 0 ? today : daysInMonth;
+    // The current month is only partly over, so it gets a matching share of activity.
     const share = lastDay / daysInMonth;
-    const sessions = Math.max(1, Math.round((between(6, 9) + (MONTHS - m)) * share));
+
+    // Sessions: business grows over time. A few recent ones are still unpaid (for "You're owed").
+    const sessions = Math.max(m === 0 ? 2 : 1, Math.round((between(10, 14) + (MONTHS - m)) * share));
     for (let i = 0; i < sessions; i += 1) {
-      const date = istDate(y, mo, between(1, lastDay), between(10, 18));
+      // In the current month, the first two land on the first days so "Earned" isn't empty early on.
+      const day = m === 0 && i < 2 ? Math.min(i + 1, lastDay) : between(1, lastDay);
+      const date = istDate(y, mo, day, between(10, 18));
       if (date > now) continue;
-      const client = pick(clients);
-      const feePaise = pick([1500, 2000, 2500, 3000, 4000]) * 100;
-      const status = m === 0 && rand() < 0.25 ? 'UNPAID' : 'PAID';
-      const c = await prisma.consultation.create({
-        data: { userId: user.id, clientId: client.id, date, feePaise, status },
-      });
-      if (status === 'PAID') {
-        const income = await prisma.transaction.create({
-          data: {
-            userId: user.id,
-            type: 'INCOME',
-            amountPaise: feePaise,
-            date,
-            title: `Consultation – ${client.name}`,
-            categoryId: category.Consulting,
-            method: 'UPI',
-            source: 'MANUAL',
-            fingerprint: `consultation:${c.id}`,
-          },
-        });
-        await prisma.consultation.update({ where: { id: c.id }, data: { transactionId: income.id } });
-      }
-      consultations += 1;
+      const unpaid = (m === 0 && i >= 2 && rand() < 0.35) || (m === 1 && i === sessions - 1);
+      await addSession({ client: pick(clients), date, feePaise: pick(FEES) * 100, status: unpaid ? 'UNPAID' : 'PAID' });
     }
 
-    // Rent on the 1st, then everyday spending.
-    const rentDate = istDate(y, mo, 1, 9);
-    const daily = [['Rent', 'Rent', 'NETBANKING', 18000, 18000], ...Array.from({ length: Math.max(1, Math.round(between(14, 22) * share)) }, () => pick(SPENDS))];
-    for (let i = 0; i < daily.length; i += 1) {
-      const [title, cat, method, min, max, items] = daily[i];
-      const date = i === 0 ? rentDate : istDate(y, mo, between(1, lastDay), between(8, 22));
+    // Bills paid on their due day.
+    for (const b of bills) {
+      if (b.dueDay > lastDay) continue;
+      const date = istDate(y, mo, b.dueDay, 9);
       if (date > now) continue;
-      const lineItems = (items || []).map(([name, rupees]) => ({
-        userId: user.id,
-        name,
-        unitPricePaise: rupees * 100,
-        categoryId: category[cat],
-      }));
-      const amountPaise = lineItems.length
-        ? lineItems.reduce((sum, item) => sum + item.unitPricePaise, 0)
-        : between(min, max) * 100;
+      const rupees = Array.isArray(b.rupees) ? between(b.rupees[0], b.rupees[1]) : b.rupees;
+      const tx = await prisma.transaction.create({
+        data: {
+          userId,
+          type: 'EXPENSE',
+          amountPaise: rupees * 100,
+          date,
+          title: b.bill.title,
+          categoryId: category[b.cat],
+          method: b.method,
+          source: 'MANUAL',
+          fingerprint: `bill:${b.bill.id}:${istDayKey(date)}`,
+        },
+      });
+      b.lastPaid = { date, tx };
+      spends += 1;
+    }
+
+    // Everyday spending.
+    const count = Math.max(1, Math.round(between(14, 20) * share));
+    for (let i = 0; i < count; i += 1) {
+      const [title, cat, method, min, max, items] = pick(SPENDS);
+      const date = istDate(y, mo, between(1, lastDay), between(8, 22));
+      if (date > now) continue;
+      const lineItems = (items || []).map(([name, rupees]) => ({ userId, name, unitPricePaise: rupees * 100, categoryId: category[cat] }));
+      const amountPaise = lineItems.length ? lineItems.reduce((sum, it) => sum + it.unitPricePaise, 0) : between(min, max) * 100;
       await prisma.transaction.create({
         data: {
-          userId: user.id,
+          userId,
           type: 'EXPENSE',
           amountPaise,
           date,
@@ -147,10 +184,23 @@ async function seed() {
     }
   }
 
-  // A purchase today so the "Latest purchase" card is fresh.
+  // Each bill: remember its latest payment, and point it at the next due date.
+  for (const b of bills) {
+    const { year: ny, month: nm, day: nd } = toIstFields(now);
+    const nextDue = b.dueDay > nd ? istDate(ny, nm, b.dueDay, 9) : istDate(ny, nm + 1, b.dueDay, 9);
+    await prisma.bill.update({
+      where: { id: b.bill.id },
+      data: {
+        dueDate: nextDue,
+        ...(b.lastPaid && { lastPaidAt: b.lastPaid.date, lastPaidDue: b.lastPaid.date, lastTransactionId: b.lastPaid.tx.id }),
+      },
+    });
+  }
+
+  // A purchase just now so the "Latest purchase" card is fresh.
   await prisma.transaction.create({
     data: {
-      userId: user.id,
+      userId,
       type: 'EXPENSE',
       amountPaise: 189900,
       date: new Date(now.getTime() - 60 * 1000),
@@ -159,11 +209,25 @@ async function seed() {
       method: 'CARD',
       source: 'MANUAL',
       fingerprint: 'seed:latest',
-      items: { create: [{ userId: user.id, name: 'Laptop backpack', unitPricePaise: 189900, categoryId: category.Shopping }] },
+      items: { create: [{ userId, name: 'Laptop backpack', unitPricePaise: 189900, categoryId: category.Shopping }] },
     },
   });
+  spends += 1;
 
-  return { email: DEMO_EMAIL, clients: clients.length, consultations, expenses: spends + 1 };
+  // A few to-dos (F19), one already ticked off.
+  const byName = Object.fromEntries(clients.map((c) => [c.name, c]));
+  const inDays = (n) => new Date(now.getTime() + n * DAY_MS);
+  await prisma.task.createMany({
+    data: [
+      { userId, title: 'Send invoice to Meena Iyer', clientId: byName['Meena Iyer'].id, dueDate: inDays(0) },
+      { userId, title: 'Prepare Q4 strategy deck', clientId: byName['Kavya Reddy'].id, dueDate: inDays(3) },
+      { userId, title: 'Upload last month’s SBI statement', dueDate: inDays(4) },
+      { userId, title: 'Renew website domain' },
+      { userId, title: 'Write up notes from the pricing call', clientId: byName['Arjun Rao'].id, done: true, doneAt: inDays(-0.5) },
+    ],
+  });
+
+  return { email: DEMO_EMAIL, clients: clients.length, sessions: sessionsMade, expenses: spends, bills: bills.length, tasks: 5 };
 }
 
 seed()
