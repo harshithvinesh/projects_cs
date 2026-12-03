@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router';
-import { BriefcaseBusiness, Check, LayoutGrid, Plus, RotateCcw } from 'lucide-react';
+import { BriefcaseBusiness, Check, LayoutGrid, Plus, RotateCcw, X } from 'lucide-react';
 import { periodRange } from '../../lib/dates';
 import OverviewTop from './OverviewTop';
 import { useSummary } from './useDashboard';
@@ -70,19 +70,19 @@ export default function DashboardPage() {
         <span className="overview__spacer" />
         {editing ? (
           <>
-            <Button variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={saved.saving}>
+            <Button variant="ghost" size="sm" icon={X} aria-label="Cancel" onClick={() => setDraft(null)} disabled={saved.saving}>
               Cancel
             </Button>
-            <Button variant="secondary" size="sm" icon={RotateCcw} onClick={resetDraft} disabled={saved.saving}>
+            <Button variant="secondary" size="sm" icon={RotateCcw} aria-label="Reset to default" onClick={resetDraft} disabled={saved.saving}>
               Reset to default
             </Button>
-            <Button size="sm" icon={Check} onClick={done} loading={saved.saving}>
+            <Button size="sm" icon={Check} aria-label={saved.error ? 'Try again' : 'Done'} onClick={done} loading={saved.saving}>
               {saved.error ? 'Try again' : 'Done'}
             </Button>
           </>
         ) : (
           <>
-            <Button variant="secondary" size="sm" icon={LayoutGrid} onClick={startEditing} disabled={saved.isPending}>
+            <Button variant="secondary" size="sm" icon={LayoutGrid} aria-label="Edit layout" onClick={startEditing} disabled={saved.isPending}>
               Edit layout
             </Button>
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => openQuickAdd('CONSULTATION')} aria-label="Log a session">
@@ -107,7 +107,8 @@ export default function DashboardPage() {
           {saved.isDemo
             ? 'This is the shared demo, so your layout resets when you close the tab. '
             : ''}
-          Drag a card to move it, pull its corner to resize, or use the arrow keys (Shift + arrows to resize).
+          <span className="edit-note--wide">Drag a card to move it, pull its corner to resize, or use the arrow keys (Shift + arrows to resize).</span>
+          <span className="edit-note--narrow">Press and hold a card, then drag it to reorder, or use the ↑ ↓ buttons.</span>
         </p>
       )}
       <Board layout={draft ?? saved.layout} editing={editing} onChange={change} ctx={{ summary, range, period, openQuickAdd }} />
