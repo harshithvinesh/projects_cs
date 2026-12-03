@@ -16,11 +16,12 @@
 | Transactions with search and filters; hide-all-amounts; light/dark | Installable app with Android share target |
 | Email + password or **Sign in with Google**; profile with photo | Categories and SMS setup in Settings |
 | Settings: download your data as CSV, delete your account | |
+| **Edit layout:** drag, resize, add or remove Overview widgets, saved to your account (with an intro-water effect while editing) | |
 
 ## Stack
 - **Frontend:** React 19, Vite, React Router, TanStack Query; plain CSS design tokens ("Lab notebook" style); hand-made SVG charts and a canvas landing page.
 - **Backend:** Node 20, Express 5, Prisma 6, **PostgreSQL 16**, zod validation.
-- **Tests:** Vitest + Supertest against a real PostgreSQL (88 tests: auth, user isolation, money rules, bills, Google sign-in tokens, lockout, demo account, export and account deletion).
+- **Tests:** Vitest + Supertest against a real PostgreSQL (96 tests: auth, user isolation, money rules, bills, Google sign-in tokens, lockout, demo account, export and account deletion, Overview layouts).
 - **Hosting:** Vercel (website) · Render (API, Singapore) · Neon (PostgreSQL, Singapore) · GitHub Actions CI · UptimeRobot.
 
 ```mermaid

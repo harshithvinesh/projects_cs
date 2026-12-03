@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import './LogoLoader.css';
+import { WATER_RGB } from '../lib/brand';
 
 // The KYM intro, told as water:
 //   1. a drop falls                         (0–520 ms)
@@ -14,7 +15,7 @@ import './LogoLoader.css';
 //   default: full-screen intro, calls onDone at the end; click to skip
 //   loop:    in-place loading indicator that replays until unmounted
 
-const WATER = [109, 160, 214]; // blue
+const WATER = WATER_RGB; // blue, shared with the Overview's edit-mode water
 // Playback speed: every time below is in "story" ms; real time = story time × PACE.
 // 1 = the original ~3.7 s; 1.6 ≈ 5.9 s.
 const PACE = 1.6;

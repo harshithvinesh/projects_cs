@@ -1,0 +1,37 @@
+const { z } = require('zod');
+
+// Widgets the Overview board knows. Keep in sync with frontend/src/features/dashboard/board/layout.js.
+const WIDGET_IDS = ['earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy'];
+const COLS = 12;
+
+const widgetId = z.enum(WIDGET_IDS);
+const int = (min, max) => z.number().int().min(min).max(max);
+
+const layoutItem = z
+  .object({ id: widgetId, x: int(0, COLS - 1), y: int(0, 500), w: int(1, COLS), h: int(1, 12) })
+  .strict()
+  .refine((i) => i.x + i.w <= COLS, { message: `x + w must be at most ${COLS}`, path: ['w'] });
+
+// { v: 1, desktop: [{ id, x, y, w, h }], phone: [id] | null } — see the editable Overview spec §5.5.
+const layoutBody = z
+  .object({
+    v: z.literal(1),
+    desktop: z.array(layoutItem).max(30),
+    phone: z.array(widgetId).max(30).nullable(),
+  })
+  .strict()
+  .superRefine((layout, ctx) => {
+    const ids = layout.desktop.map((i) => i.id);
+    if (new Set(ids).size !== ids.length) {
+      ctx.addIssue({ code: 'custom', path: ['desktop'], message: 'Each widget can appear only once' });
+    }
+    if (layout.phone) {
+      const phone = [...layout.phone].sort();
+      const desktop = [...new Set(ids)].sort();
+      if (phone.length !== desktop.length || phone.some((id, i) => id !== desktop[i])) {
+        ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Phone order must list the same widgets as the desktop layout' });
+      }
+    }
+  });
+
+module.exports = { WIDGET_IDS, layoutBody };

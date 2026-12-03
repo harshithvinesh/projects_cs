@@ -12,6 +12,14 @@ export const useSummary = (params = {}) =>
 export const useTrend = (months = 12) =>
   useQuery({ queryKey: [...keys.dashboard, 'trend', months], queryFn: async () => (await dashboardApi.trend(months)).data });
 
+// Spending per category for a period ({} = this month), largest first.
+export const useTopCategories = (params = {}, limit = 5) =>
+  useQuery({
+    queryKey: [...keys.dashboard, 'categories', params.from ?? 'month', limit],
+    queryFn: async () => (await dashboardApi.categories({ ...params, limit })).data,
+    placeholderData: (previous) => previous,
+  });
+
 export const useLatestPurchase = () =>
   useQuery({ queryKey: [...keys.dashboard, 'latest'], queryFn: async () => (await dashboardApi.latestPurchase()).data });
 

@@ -54,6 +54,7 @@ erDiagram
 | googleId? | String, unique | Google's stable `sub` id, set on first Google sign-in |
 | ingestTokenHash? | String, unique | sha256 of the SMS ingest token |
 | timezone | String, default `Asia/Kolkata` | |
+| dashboardLayout? | Json | The Overview layout `{v, desktop, phone}` chosen in edit mode; null = default layout. Removed with the account |
 | createdAt, updatedAt | DateTime | |
 
 ### Client

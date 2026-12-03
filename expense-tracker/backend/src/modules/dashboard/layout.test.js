@@ -1,0 +1,86 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import request from 'supertest';
+import { createApp, prisma, resetDb, signup } from '../../../tests/helpers.js';
+
+const item = (id, x, y, w, h) => ({ id, x, y, w, h });
+const LAYOUT = { v: 1, desktop: [item('earned', 0, 0, 4, 2), item('bars', 4, 0, 8, 4)], phone: null };
+
+// Each account keeps its own Overview layout (spec: docs/superpowers/specs/2026-12-04-editable-overview-design.md §5.5).
+describe('dashboard layout', () => {
+  let app;
+  let me;
+  let other;
+
+  beforeAll(async () => {
+    await resetDb();
+    app = createApp();
+    me = await signup(request, app, 'me@example.com');
+    other = await signup(request, app, 'other@example.com');
+  });
+  afterAll(() => prisma.$disconnect());
+
+  it('returns null when nothing is saved', async () => {
+    const res = await request(app).get('/api/dashboard/layout').set(me.auth);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toBeNull();
+  });
+
+  it('saves and returns the layout', async () => {
+    const put = await request(app).put('/api/dashboard/layout').set(me.auth).send(LAYOUT);
+    expect(put.status).toBe(200);
+    expect(put.body.data).toEqual(LAYOUT);
+    const get = await request(app).get('/api/dashboard/layout').set(me.auth);
+    expect(get.body.data).toEqual(LAYOUT);
+  });
+
+  it('rejects bad layouts', async () => {
+    const bad = [
+      { ...LAYOUT, desktop: [item('runway', 0, 0, 4, 2)] },
+      { ...LAYOUT, desktop: [item('earned', 0, 0, 4, 2), item('earned', 4, 0, 4, 2)] },
+      { ...LAYOUT, desktop: [item('earned', 10, 0, 4, 2)] },
+      { ...LAYOUT, desktop: [item('earned', 0, 0, 4, 13)] },
+      { ...LAYOUT, v: 2 },
+      { ...LAYOUT, phone: ['earned'] },
+      { ...LAYOUT, desktop: Array.from({ length: 31 }, (_, i) => item('earned', 0, i, 4, 1)) },
+    ];
+    for (const body of bad) {
+      const res = await request(app).put('/api/dashboard/layout').set(me.auth).send(body);
+      expect(res.status, JSON.stringify(body).slice(0, 80)).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    }
+  });
+
+  it('keeps layouts per user', async () => {
+    await request(app).put('/api/dashboard/layout').set(me.auth).send(LAYOUT);
+    expect((await request(app).get('/api/dashboard/layout').set(other.auth)).body.data).toBeNull();
+
+    const theirs = { v: 1, desktop: [item('todo', 0, 0, 6, 3)], phone: ['todo'] };
+    await request(app).put('/api/dashboard/layout').set(other.auth).send(theirs);
+    expect((await request(app).get('/api/dashboard/layout').set(me.auth)).body.data).toEqual(LAYOUT);
+    expect((await request(app).get('/api/dashboard/layout').set(other.auth)).body.data).toEqual(theirs);
+  });
+
+  it('resets to default', async () => {
+    await request(app).put('/api/dashboard/layout').set(me.auth).send(LAYOUT);
+    const del = await request(app).delete('/api/dashboard/layout').set(me.auth);
+    expect(del.status).toBe(204);
+    expect((await request(app).get('/api/dashboard/layout').set(me.auth)).body.data).toBeNull();
+  });
+
+  it('needs a login', async () => {
+    expect((await request(app).get('/api/dashboard/layout')).status).toBe(401);
+  });
+
+  it("demo account can't save", async () => {
+    const demo = await signup(request, app, 'demo@example.com');
+    const put = await request(app).put('/api/dashboard/layout').set(demo.auth).send(LAYOUT);
+    expect(put.status).toBe(403);
+    expect(put.body.error.code).toBe('DEMO_READ_ONLY');
+    const del = await request(app).delete('/api/dashboard/layout').set(demo.auth);
+    expect(del.status).toBe(403);
+    expect(del.body.error.code).toBe('DEMO_READ_ONLY');
+    const get = await request(app).get('/api/dashboard/layout').set(demo.auth);
+    expect(get.status).toBe(200);
+    expect(get.body.data).toBeNull();
+  });
+});

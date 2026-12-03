@@ -1,5 +1,8 @@
 // Numbers for the dashboard (docs/PRD.md §7, docs/DATABASE.md §5). All periods are IST.
+const { Prisma } = require('@prisma/client');
 const prisma = require('../../config/prisma');
+const AppError = require('../../lib/AppError');
+const { isDemoEmail } = require('../../lib/demo');
 const {
   toIstFields,
   istMonthStart,
@@ -142,4 +145,47 @@ async function recentPurchases(userId, { limit }) {
   }));
 }
 
-module.exports = { summary, trend, latestPurchase, recentPurchases };
+// Spending per category for a period (default: this IST month), largest first.
+async function topCategories(userId, { from, to, limit }) {
+  const range = from && to ? { from, to } : currentIstMonth();
+  const groups = await prisma.transaction.groupBy({
+    by: ['categoryId'],
+    where: { userId, type: 'EXPENSE', date: inRange(range.from, range.to) },
+    _sum: { amountPaise: true },
+  });
+  const top = groups
+    .map((g) => ({ categoryId: g.categoryId, spentPaise: g._sum.amountPaise ?? 0 }))
+    .sort((a, b) => b.spentPaise - a.spentPaise)
+    .slice(0, limit);
+  const ids = top.map((t) => t.categoryId).filter(Boolean);
+  const categories = ids.length
+    ? await prisma.category.findMany({ where: { userId, id: { in: ids } }, select: { id: true, name: true } })
+    : [];
+  const names = new Map(categories.map((c) => [c.id, c.name]));
+  return top.map((t) => ({ categoryId: t.categoryId, name: names.get(t.categoryId) ?? 'Uncategorized', spentPaise: t.spentPaise }));
+}
+
+// ---------- Overview layout (one per account; null = default) ----------
+function assertNotDemo(user) {
+  if (isDemoEmail(user.email)) {
+    throw new AppError('DEMO_READ_ONLY', 403, "The demo account's layout can't be saved.");
+  }
+}
+
+async function getLayout(userId) {
+  const row = await prisma.user.findUnique({ where: { id: userId }, select: { dashboardLayout: true } });
+  return row?.dashboardLayout ?? null;
+}
+
+async function saveLayout(user, layout) {
+  assertNotDemo(user);
+  const row = await prisma.user.update({ where: { id: user.id }, data: { dashboardLayout: layout }, select: { dashboardLayout: true } });
+  return row.dashboardLayout;
+}
+
+async function resetLayout(user) {
+  assertNotDemo(user);
+  await prisma.user.update({ where: { id: user.id }, data: { dashboardLayout: Prisma.DbNull } }); // SQL NULL, not a JSON null
+}
+
+module.exports = { summary, trend, latestPurchase, recentPurchases, topCategories, getLayout, saveLayout, resetLayout };
