@@ -10,6 +10,7 @@ import {
   SIZES,
   WIDE_MIN_PX,
   addWidget,
+  compact,
   moveInStack,
   placeWidget,
   removeWidget,
@@ -86,9 +87,13 @@ export default function Board({ layout, editing, onChange, ctx }) {
     setAnnounce(`${title(id)} added at the top`);
     focusRef.current = id;
   };
+  // Removing a card (× or Delete) moves focus to the next card, or the one before it.
   const remove = (id) => {
+    const order = stackedOrder(layoutRef.current);
+    const next = order[order.indexOf(id) + 1] || order[order.indexOf(id) - 1];
     onChange(removeWidget(layoutRef.current, id));
     setAnnounce(`${title(id)} removed`);
+    if (next) focusRef.current = next;
   };
   const describe = (id, l, resized) => {
     const i = itemOf(l, id);
@@ -143,7 +148,9 @@ export default function Board({ layout, editing, onChange, ctx }) {
         onChange(d.before);
         setAnnounce(`${title(id)} put back`);
       } else if (d.last) {
-        setAnnounce(describe(id, layoutRef.current, mode === 'resize'));
+        const settled = compact(layoutRef.current); // close the gap the drop left
+        onChange(settled);
+        setAnnounce(describe(id, settled, mode === 'resize'));
       }
     };
     const up = () => end(false);
@@ -265,10 +272,7 @@ export default function Board({ layout, editing, onChange, ctx }) {
     const l = layoutRef.current;
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
-      const order = stackedOrder(l);
-      const next = order[order.indexOf(id) + 1] || order[order.indexOf(id) - 1];
       remove(id);
-      if (next) focusRef.current = next;
       return;
     }
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -291,12 +295,13 @@ export default function Board({ layout, editing, onChange, ctx }) {
   // ---------- edit-mode water (spec §5.6) ----------
   // One water system per edit session; each card gets its own water as it appears.
   const fxRef = useRef(null);
-  const wiredRef = useRef(new Map()); // card element → { water, off }
+  const wiredRef = useRef(new Map()); // this edit session's card element → { water, off }
   const cardIds = (wide ? layout.desktop.map((i) => i.id) : stackedOrder(layout)).join(',');
   useEffect(() => {
     if (!editing) return undefined;
     const fx = createWaterFx();
-    const wired = wiredRef.current;
+    const wired = new Map(); // its own map, so a late cleanup never touches the next session's cards
+    wiredRef.current = wired;
     fxRef.current = fx;
     return () => {
       const { x, y } = fx.pointer();
@@ -340,6 +345,11 @@ export default function Board({ layout, editing, onChange, ctx }) {
           water.endMove();
           if (!isMouse(e)) water.leave(e.clientX, e.clientY, false);
           else setTimeout(() => !el.matches(':hover') && water.leave(fx.pointer().x, fx.pointer().y), 300); // after it snaps
+        },
+        // a touch turned into a scroll, or the browser took the pointer: dry off
+        pointercancel: (e) => {
+          water.endMove();
+          water.leave(e.clientX, e.clientY, false);
         },
         focus: (e) => {
           if (e.target !== el || !el.matches(':focus-visible')) return;

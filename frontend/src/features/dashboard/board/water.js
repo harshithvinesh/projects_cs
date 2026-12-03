@@ -170,6 +170,7 @@ export function createWaterFx() {
     let mt = 0;
     let hx = null;
     let hy = 0;
+    let dead = false; // destroyed: a drop still falling must not bring it back
 
     function fit() {
       const w = host.clientWidth;
@@ -386,6 +387,7 @@ export function createWaterFx() {
         draw();
       },
       enter(x, y) {
+        if (dead) return;
         fit();
         active.add(api);
         kick();
@@ -412,7 +414,7 @@ export function createWaterFx() {
           y: r.top + ly,
           t0: performance.now(),
           onLand() {
-            if (mode !== 'fall') return;
+            if (dead || mode !== 'fall') return;
             cx = lx;
             cy = ly;
             p = 0;
@@ -474,6 +476,8 @@ export function createWaterFx() {
         return mode !== 'dry';
       },
       destroy() {
+        dead = true;
+        mode = 'dry';
         active.delete(api);
         el.classList.remove('wet');
         canvas.remove();

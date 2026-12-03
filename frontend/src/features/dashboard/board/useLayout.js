@@ -20,7 +20,8 @@ export function useLayout() {
   const { data: user } = useCurrentUser();
   const isDemo = Boolean(user?.isDemo);
   const queryClient = useQueryClient();
-  const queryKey = [...keys.dashboard, 'layout', isDemo ? 'demo' : 'account'];
+  // Keyed by account, so a second sign-in in the same tab never sees (or saves over) the first one's layout.
+  const queryKey = [...keys.dashboard, 'layout', user?.id ?? 'none'];
 
   const query = useQuery({
     queryKey,
@@ -37,6 +38,7 @@ export function useLayout() {
       }
       return repair((await dashboardApi.saveLayout(layout)).data);
     },
+    networkMode: 'always', // offline: fail with an error instead of waiting forever
     onSuccess: (layout) => queryClient.setQueryData(queryKey, layout),
   });
 
@@ -46,12 +48,16 @@ export function useLayout() {
       else await dashboardApi.resetLayout();
       return repair(null);
     },
+    networkMode: 'always',
     onSuccess: (layout) => queryClient.setQueryData(queryKey, layout),
   });
 
   return {
     layout: query.data ?? DEFAULT_LAYOUT,
     isPending: query.isPending,
+    // The saved layout couldn't be loaded: editing would save the default over it, so it's blocked.
+    loadError: query.isError ? query.error : null,
+    retryLoad: query.refetch,
     save: save.mutateAsync,
     reset: reset.mutateAsync,
     saving: save.isPending || reset.isPending,
