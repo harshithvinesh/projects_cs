@@ -4,7 +4,7 @@ const AppError = require('./AppError');
 // --- shared zod pieces ---
 const id = z.uuid('Invalid id');
 const idParams = z.object({ id });
-// Int32 limit in MongoDB; ₹2 crore per transaction is plenty.
+// PostgreSQL integer (int4) limit; ₹2 crore per transaction is plenty.
 const paise = z.coerce.number().int('Amount must be whole paise').positive().max(2_000_000_000);
 const pageQuery = {
   limit: z.coerce.number().int().min(1).max(100).default(20),
