@@ -625,4 +625,12 @@
     width: 40px;
     padding: 0;
   }
+  /* Edit layout keeps its label: a bare grid icon wasn't recognisable */
+  .overview__filters .overview__edit-btn {
+    width: auto;
+    padding: 0 var(--sp-4);
+  }
+  .overview__filters .overview__edit-btn span {
+    display: inline;
+  }
 }

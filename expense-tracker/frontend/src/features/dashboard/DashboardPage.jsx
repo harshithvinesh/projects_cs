@@ -82,7 +82,7 @@ export default function DashboardPage() {
           </>
         ) : (
           <>
-            <Button variant="secondary" size="sm" icon={LayoutGrid} aria-label="Edit layout" onClick={startEditing} disabled={saved.isPending || Boolean(saved.loadError)}>
+            <Button variant="secondary" size="sm" icon={LayoutGrid} className="overview__edit-btn" aria-label="Edit layout" onClick={startEditing} disabled={saved.isPending || Boolean(saved.loadError)}>
               Edit layout
             </Button>
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => openQuickAdd('CONSULTATION')} aria-label="Log a session">
