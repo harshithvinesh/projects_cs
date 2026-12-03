@@ -226,13 +226,19 @@ export default function ProfilePage() {
           <span>Log out</span>
         </button>
       </header>
-      <div className="profile__grid">
+      {user.isDemo && (
+        <p className="profile-demo" role="note">
+          This is the shared demo account, so its details, photo and password can’t be changed. Everything else is yours to try.
+        </p>
+      )}
+      {/* A disabled fieldset turns off every input and button inside it in one place. */}
+      <fieldset className="profile__grid profile__lock" disabled={user.isDemo}>
         <DetailsCard key={user.id} user={user} />
         <div className="profile__side">
           <SignInCard user={user} />
           <PasswordCard user={user} />
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

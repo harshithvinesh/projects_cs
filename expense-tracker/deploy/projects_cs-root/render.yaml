@@ -27,6 +27,6 @@ services:
       - key: DATABASE_URL
         sync: false # paste the Neon/Supabase URL (with sslmode=require) in the Render dashboard
       - key: FRONTEND_URL
-        sync: false # e.g. https://know-your-money.vercel.app
+        sync: false # e.g. https://know-your-money-iota.vercel.app
       - key: GOOGLE_CLIENT_ID
         sync: false # optional; the same ID as VITE_GOOGLE_CLIENT_ID on Vercel

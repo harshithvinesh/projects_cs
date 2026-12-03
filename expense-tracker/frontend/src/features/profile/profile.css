@@ -8,6 +8,19 @@
   gap: 12px;
   align-items: start;
 }
+.profile__lock {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.profile-demo {
+  margin: 0 0 12px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--text-muted);
+}
 .profile__side {
   display: grid;
   gap: 12px;
