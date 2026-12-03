@@ -3,13 +3,9 @@ import { useOutletContext } from 'react-router';
 import { BriefcaseBusiness, Plus } from 'lucide-react';
 import { periodRange } from '../../lib/dates';
 import OverviewTop from './OverviewTop';
-import EarnedSpentCard from './EarnedSpentCard';
-import SpendHeatCard from './SpendHeatCard';
-import DuesCard from './DuesCard';
-import TodoCard from './TodoCard';
-import LatestPurchaseCard from './LatestPurchaseCard';
-import RecentPurchases from './RecentPurchases';
 import { useSummary } from './useDashboard';
+import { WIDGETS } from './board/widgets';
+import { WIDGET_IDS } from './board/layout';
 import './dashboard.css';
 
 const PERIODS = [
@@ -30,7 +26,7 @@ export default function DashboardPage() {
       <p className="mono overview__crumb">
         Overview / <b>{range.label}</b>
       </p>
-      <OverviewTop summary={summary} period={range} />
+      <OverviewTop summary={summary} />
 
       <div className="overview__filters">
         <div className="chips" role="group" aria-label="Period for the totals">
@@ -52,12 +48,11 @@ export default function DashboardPage() {
       </div>
 
       <div className="overview__grid">
-        <EarnedSpentCard />
-        <SpendHeatCard />
-        <DuesCard onLogSession={() => openQuickAdd('CONSULTATION')} />
-        <TodoCard />
-        <LatestPurchaseCard onAdd={() => openQuickAdd('EXPENSE')} />
-        <RecentPurchases onAdd={() => openQuickAdd('EXPENSE')} />
+        {WIDGET_IDS.map((id) => (
+          <div key={id} className="widget">
+            {WIDGETS[id].render({ summary, range, period, openQuickAdd })}
+          </div>
+        ))}
       </div>
     </div>
   );

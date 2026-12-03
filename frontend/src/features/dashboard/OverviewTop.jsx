@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
-import { ArrowDownLeft, ArrowUpRight, PiggyBank } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useCurrentUser } from '../../app/useAuth';
 import { formatINR } from '../../lib/money';
-import { ErrorState, Skeleton } from '../../components/ui/States';
+import { Skeleton } from '../../components/ui/States';
 
-function Change({ value, invert = false, vs }) {
+export function Change({ value, invert = false, vs }) {
   if (value === null || value === undefined) return <p className="stat-card__delta">No data to compare yet</p>;
   const good = value === 0 ? null : invert ? value < 0 : value > 0;
   const sign = value > 0 ? '+' : value < 0 ? '−' : '';
@@ -19,7 +19,7 @@ function Change({ value, invert = false, vs }) {
   );
 }
 
-function StatCard({ icon: Icon, label, paise, delta, to, highlight = false, loading }) {
+export function StatCard({ icon: Icon, label, paise, delta, to, highlight = false, loading }) {
   return (
     <article className={`card stat-card ${highlight ? 'stat-card--ink' : ''}`}>
       <div className="card__header">
@@ -62,14 +62,12 @@ function Name({ user }) {
   );
 }
 
-export default function OverviewTop({ summary, period }) {
+export default function OverviewTop({ summary }) {
   const { data: user } = useCurrentUser();
   const s = summary.data;
-  const loading = summary.isPending;
-  const savedShare = s && s.earnedPaise > 0 ? Math.round((s.savedPaise / s.earnedPaise) * 100) : null;
 
   return (
-    <section className="ov-top" aria-label="This period">
+    <section className="ov-top" aria-label="Welcome">
       <div className="ov-hello">
         <p className="mono">Welcome back,</p>
         <h1 className="ov-hello__name">
@@ -84,55 +82,6 @@ export default function OverviewTop({ summary, period }) {
           )}
         </div>
       </div>
-
-      {summary.isError ? (
-        <div className="card ov-top__error">
-          <ErrorState compact error={summary.error} onRetry={summary.refetch} />
-        </div>
-      ) : (
-        <>
-          <StatCard
-            icon={ArrowDownLeft}
-            label="Earned"
-            paise={s?.earnedPaise}
-            loading={loading}
-            to="/transactions?type=INCOME"
-            delta={s && <Change value={s.change.earned} vs={period.vs} />}
-          />
-          <StatCard
-            icon={ArrowUpRight}
-            label="Spent"
-            paise={s?.spentPaise}
-            loading={loading}
-            to="/transactions?type=EXPENSE"
-            delta={s && <Change value={s.change.spent} invert vs={period.vs} />}
-          />
-          <StatCard
-            icon={PiggyBank}
-            label="Saved"
-            paise={s?.savedPaise}
-            loading={loading}
-            highlight
-            delta={
-              s && (
-                <p className="stat-card__delta">
-                  {s.savedPaise < 0 ? (
-                    <>
-                      Spent <strong className="num">{formatINR(-s.savedPaise)}</strong> more than you earned
-                    </>
-                  ) : savedShare === null ? (
-                    'Nothing earned yet'
-                  ) : (
-                    <>
-                      <strong>{savedShare}%</strong> of what you earned
-                    </>
-                  )}
-                </p>
-              )
-            }
-          />
-        </>
-      )}
     </section>
   );
 }
