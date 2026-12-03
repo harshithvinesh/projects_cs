@@ -138,18 +138,20 @@ REST + JSON under `/api`. Success: `{ data, meta? }`. Error: `{ error: { code, m
 - Structured logs (pino) with a request id. **Never log** request bodies on ingest or auth routes, tokens, or SMS text.
 
 ## 9. Security checklist
-- [ ] `JWT_SECRET` is required, with no fallback; docker-compose reads it from `.env`
-- [ ] CORS allow-list = `FRONTEND_URL`
-- [ ] helmet; HTTPS only; secure cookie in production
-- [ ] zod validation on every body, query and param
-- [ ] Rate limits: auth 10/min per IP, AI 30/day per user, SMS ingest 120/hour per token
-- [ ] Every query filtered by user, plus an automated test that user B can't read user A's data
+Full policy, accepted risks and the incident plan: `SECURITY.md`. Operations: `docs/DEPLOY.md`.
+- [x] `JWT_SECRET` is required, with no fallback; docker-compose reads it from `.env`
+- [x] CORS allow-list = `FRONTEND_URL`
+- [x] helmet (API) + strict CSP, HSTS, frame-ancestors, nosniff, Referrer/Permissions-Policy (website, `frontend/vercel.json`); secure cookie in production; no source maps
+- [x] zod validation on every body, query and param
+- [x] Rate limits: auth 10/min per IP; general 300/15 min per user (or IP); per-email lockout after 5 wrong passwords
+- [ ] Rate limits still to add: AI 30/day per user, SMS ingest 120/hour per token
+- [x] Every query filtered by user, plus an automated test that user B can't read user A's data
 - [ ] Uploads: type and size checks, memory only, discarded after parsing
 - [ ] Data export and account deletion (cascade)
-- [ ] `npm audit` in CI; Dependabot
+- [x] CI: tests, `npm audit`, CodeQL; Dependabot weekly
 
 ## 10. Environment variables (names only)
-Backend: `NODE_ENV`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `GOOGLE_CLIENT_ID` (optional; enables Google sign-in), `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `COOKIE_DOMAIN` (optional).
+Backend: `NODE_ENV`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `TRUST_PROXY` (proxies in front of the API; 1 locally/Render only, 2 in production behind the Vercel rewrite), `GOOGLE_CLIENT_ID` (optional; enables Google sign-in), `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `COOKIE_DOMAIN` (optional).
 Frontend: `VITE_GOOGLE_CLIENT_ID` (optional; the same OAuth client ID, shows the Google button), `VITE_PROXY_TARGET` (dev only: where Vite forwards `/api`, default `http://localhost:4000`; production uses the Vercel `/api` rewrite). The browser always calls same-origin `/api`, so the httpOnly cookie works in both.
 Seed: `DEMO_PASSWORD` (optional; password for the made-up demo account created by `npm run seed`).
 
@@ -157,7 +159,7 @@ Seed: `DEMO_PASSWORD` (optional; password for the made-up demo account created b
 - **Unit:** money/date helpers, SMS parser (one test per SBI message format, using **fake** sample texts), fingerprinting, categorization rules.
 - **API:** Supertest against `app.js` with a test database: auth, user isolation, transaction CRUD, ingest skipping duplicates.
 - **E2E:** one Playwright smoke test: register → quick-add → appears on the dashboard.
-- **CI:** GitHub Actions on each PR: lint, tests, build.
+- **CI:** GitHub Actions on every push/PR touching `expense-tracker/`: backend tests on a real PostgreSQL, frontend lint + build, `npm audit`, CodeQL (`deploy/projects_cs-root/.github/workflows/`).
 
 ## 12. Deploy
 
@@ -169,9 +171,10 @@ flowchart LR
   R --> A[(Neon / Supabase Postgres)]
   R --> C[Claude API]
 ```
-- **Render:** Node web service, `npm ci && npx prisma generate && npx prisma migrate deploy`, start `node src/server.js`, health check `/api/health`. The free tier sleeps after inactivity (first request takes about 30–50 s). ASSUMPTION: acceptable for MVP.
+- **Render (Singapore):** Blueprint `render.yaml`. Build `npm ci --include=dev && npx prisma generate`; start `npx prisma migrate deploy && node src/server.js`; health check `/api/health`; deploys only after CI passes. The free tier sleeps after inactivity (first request takes about 30–50 s). ASSUMPTION: acceptable for MVP.
+- Step-by-step setup, checks after the first deploy, monitoring and maintenance: `docs/DEPLOY.md`.
 - **Database:** a free Neon or Supabase PostgreSQL project; `DATABASE_URL` with `sslmode=require`; backups as the plan allows.
-- **Vercel:** Vite build, with a `vercel.json` rewrite `/api/(.*)` → Render URL.
+- **Vercel:** root `expense-tracker/frontend`; `vercel.json` forwards `/api/*` to Render, serves the SPA, and sets the security headers (`npm run preview` applies the same headers locally).
 
 ## How it works, explained simply
 1. You open the website. Vercel sends your browser the React app.

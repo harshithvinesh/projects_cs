@@ -24,6 +24,7 @@ function clearAuthCookie(res) {
 }
 
 function readCookie(req, name) {
+  // (exported for the rate limiter, which counts per user when logged in)
   const header = req.headers.cookie;
   if (!header) return undefined;
   for (const part of header.split(';')) {
@@ -51,4 +52,4 @@ function protect(req, res, next) {
   }
 }
 
-module.exports = { protect, setAuthCookie, clearAuthCookie };
+module.exports = { protect, setAuthCookie, clearAuthCookie, readCookie, COOKIE_NAME };
