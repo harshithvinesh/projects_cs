@@ -30,6 +30,8 @@ function createApp() {
       credentials: true,
     }),
   );
+  // The profile photo arrives as a small data URL, so that one route gets a bigger body limit.
+  app.use('/api/auth/profile', express.json({ limit: '300kb' }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (req, res) => res.json({ data: { ok: true } }));

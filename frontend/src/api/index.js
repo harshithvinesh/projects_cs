@@ -6,6 +6,9 @@ export const authApi = {
   login: (body) => post('/auth/login', body),
   register: (body) => post('/auth/register', body),
   logout: () => post('/auth/logout'),
+  google: (credential) => post('/auth/google', { credential }),
+  updateProfile: (body) => patch('/auth/profile', body),
+  changePassword: (body) => post('/auth/password', body),
 };
 
 export const dashboardApi = {

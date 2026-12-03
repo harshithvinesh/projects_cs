@@ -93,31 +93,6 @@
   letter-spacing: -0.04em;
 }
 
-/* Notion-like status pill */
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px 3px 8px;
-  border-radius: var(--r-pill);
-  background: var(--chip);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.status i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid var(--text-muted);
-}
-.status--paid i {
-  background: var(--text);
-  border-color: var(--text);
-}
-.status--cancelled {
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
 
 @media (max-width: 767px) {
   .clients__grid {

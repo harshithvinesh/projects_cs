@@ -19,7 +19,12 @@ describe('auth', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.data.user.email).toBe('asha@example.com');
-    expect(JSON.stringify(res.body)).not.toMatch(/password/i);
+    // Only a yes/no flag about the password is public: never the hash or the password itself.
+    expect(res.body.data.user).not.toHaveProperty('passwordHash');
+    expect(res.body.data.user).not.toHaveProperty('password');
+    expect(JSON.stringify(res.body)).not.toMatch(/\$2[aby]\$/); // bcrypt hash prefix
+    expect(JSON.stringify(res.body)).not.toContain(user.password);
+    expect(res.body.data.user.hasPassword).toBe(true);
 
     const saved = await prisma.user.findUnique({ where: { email: 'asha@example.com' } });
     expect(saved.passwordHash).not.toBe(user.password);
