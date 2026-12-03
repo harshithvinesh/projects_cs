@@ -134,6 +134,12 @@ export function placeWidget(layout, id, rect) {
   return { v: 1, desktop: settle(desktop, id), phone: layout.phone ? [...layout.phone] : null };
 }
 
+// Float every card up as far as it goes. Used when a drag or keyboard move ends, so what is saved
+// is exactly what repair() will show after a reload.
+export function compact(layout) {
+  return { v: 1, desktop: settle(layout.desktop), phone: layout.phone ? [...layout.phone] : null };
+}
+
 // Swap a card with its neighbour in the stacked order (delta -1 = up, +1 = down).
 export function moveInStack(layout, id, delta) {
   const order = stackedOrder(layout);

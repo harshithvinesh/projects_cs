@@ -6,7 +6,7 @@ import OverviewTop from './OverviewTop';
 import { useSummary } from './useDashboard';
 import Board from './board/Board';
 import { useLayout } from './board/useLayout';
-import { DEFAULT_LAYOUT, repair } from './board/layout';
+import { DEFAULT_LAYOUT, compact, repair } from './board/layout';
 import Button from '../../components/ui/Button';
 import { errorMessage } from '../../api/client';
 import './dashboard.css';
@@ -45,7 +45,7 @@ export default function DashboardPage() {
   const done = async () => {
     try {
       if (wantsReset) await saved.reset();
-      else await saved.save(draft);
+      else await saved.save(compact(draft)); // saved exactly as a reload will show it
       setDraft(null);
     } catch {
       // The error shows next to the buttons; the draft stays so nothing is lost.
@@ -82,7 +82,7 @@ export default function DashboardPage() {
           </>
         ) : (
           <>
-            <Button variant="secondary" size="sm" icon={LayoutGrid} aria-label="Edit layout" onClick={startEditing} disabled={saved.isPending}>
+            <Button variant="secondary" size="sm" icon={LayoutGrid} aria-label="Edit layout" onClick={startEditing} disabled={saved.isPending || Boolean(saved.loadError)}>
               Edit layout
             </Button>
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => openQuickAdd('CONSULTATION')} aria-label="Log a session">
@@ -97,6 +97,14 @@ export default function DashboardPage() {
         )}
       </div>
 
+      {!editing && saved.loadError && (
+        <p className="form-error" role="alert">
+          Couldn’t load your saved layout, so editing is off for now. {errorMessage(saved.loadError)}{' '}
+          <button type="button" className="link-btn" onClick={() => saved.retryLoad()}>
+            Try again
+          </button>
+        </p>
+      )}
       {editing && saved.error && (
         <p className="form-error" role="alert">
           Couldn’t save your layout. {errorMessage(saved.error)} Your changes are kept.
