@@ -11,7 +11,7 @@ const prisma = require('../src/config/prisma');
 const { DEFAULT_CATEGORIES } = require('../src/lib/defaultCategories');
 const { toIstFields, istMonthStart, istDayKey, IST_OFFSET_MS } = require('../src/lib/dates');
 
-const DEMO_EMAIL = 'demo@example.com';
+const { DEMO_EMAIL } = require('../src/lib/demo');
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'demo-password-123';
 const MONTHS = 6;
 const DAY_MS = 24 * 60 * 60 * 1000;
