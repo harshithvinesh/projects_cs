@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import BoardCard from './BoardCard';
 import WidgetLibrary from './WidgetLibrary';
+import { createWaterFx } from './water';
 import { WIDGETS } from './widgets';
 import {
   COLS,
@@ -286,6 +287,78 @@ export default function Board({ layout, editing, onChange, ctx }) {
     onChange(next);
     setAnnounce(describe(id, next, resized));
   }
+
+  // ---------- edit-mode water (spec §5.6) ----------
+  // One water system per edit session; each card gets its own water as it appears.
+  const fxRef = useRef(null);
+  const wiredRef = useRef(new Map()); // card element → { water, off }
+  const cardIds = (wide ? layout.desktop.map((i) => i.id) : stackedOrder(layout)).join(',');
+  useEffect(() => {
+    if (!editing) return undefined;
+    const fx = createWaterFx();
+    const wired = wiredRef.current;
+    fxRef.current = fx;
+    return () => {
+      const { x, y } = fx.pointer();
+      for (const { water, off } of wired.values()) {
+        off();
+        water.leave(x, y, false);
+      }
+      fxRef.current = null;
+      setTimeout(() => {
+        for (const { water } of wired.values()) water.destroy();
+        wired.clear();
+        fx.destroy();
+      }, 500); // let the water drain before it's removed
+    };
+  }, [editing]);
+  useEffect(() => {
+    const fx = fxRef.current;
+    if (!editing || !fx) return;
+    const wired = wiredRef.current;
+    const present = new Set(cardIds.split(',').filter(Boolean).map((id) => cardRefs.current[id]).filter(Boolean));
+    for (const [el, { water, off }] of wired) {
+      if (!present.has(el) || !el.isConnected) {
+        off();
+        water.destroy();
+        wired.delete(el);
+      }
+    }
+    for (const el of present) {
+      if (wired.has(el)) continue;
+      const water = fx.attach(el);
+      const isMouse = (e) => e.pointerType !== 'touch';
+      const handlers = {
+        pointerenter: (e) => isMouse(e) && water.enter(e.clientX, e.clientY),
+        pointerleave: (e) => isMouse(e) && !dragRef.current && water.leave(e.clientX, e.clientY),
+        pointermove: (e) => (dragRef.current ? water.move(e.clientX, e.clientY) : water.stir(e.clientX, e.clientY)),
+        pointerdown: (e) => {
+          water.enter(e.clientX, e.clientY);
+          water.move(e.clientX, e.clientY);
+        },
+        pointerup: (e) => {
+          water.endMove();
+          if (!isMouse(e)) water.leave(e.clientX, e.clientY, false);
+          else setTimeout(() => !el.matches(':hover') && water.leave(fx.pointer().x, fx.pointer().y), 300); // after it snaps
+        },
+        focus: (e) => {
+          if (e.target !== el || !el.matches(':focus-visible')) return;
+          const r = el.getBoundingClientRect();
+          water.enter(r.left + r.width / 2, r.top + r.height / 2);
+        },
+        blur: (e) => {
+          if (e.target !== el || el.matches(':hover')) return;
+          const r = el.getBoundingClientRect();
+          water.leave(r.left + r.width / 2, r.top + r.height / 2, false);
+        },
+      };
+      for (const [type, fn] of Object.entries(handlers)) el.addEventListener(type, fn);
+      const off = () => {
+        for (const [type, fn] of Object.entries(handlers)) el.removeEventListener(type, fn);
+      };
+      wired.set(el, { water, off });
+    }
+  }, [editing, cardIds, wide]);
 
   // ---------- render ----------
   const live = editing ? dragging : null;
