@@ -35,6 +35,10 @@ erDiagram
   Transaction ||--o{ PurchaseItem : contains
   ImportJob ||--o{ ImportItem : produces
   ImportItem |o--o| Transaction : "becomes"
+  User ||--o{ Bill : pays
+  Bill |o--o| Transaction : "last paid by"
+  User ||--o{ Task : "to do"
+  Client |o--o{ Task : "about"
 ```
 
 ## 3. Models
@@ -127,6 +131,39 @@ erDiagram
 | fingerprint | String | Same formula as Transaction |
 | transactionId? | String | Set once confirmed |
 | createdAt | DateTime | |
+
+### Bill (F18 "You pay")
+A payment you make on a date, once or every month (rent, recharge, a subscription).
+
+| Field | Type | Notes |
+|---|---|---|
+| id, userId | uuid | Owned by the user (cascade) |
+| title | String (1–80) | "Rent", "Phone recharge" |
+| amountPaise | Int > 0 | CHECK in the database |
+| dueDate | timestamptz | The **next unpaid** due date |
+| repeat | enum `NONE` · `MONTHLY` | Monthly bills roll forward when paid |
+| categoryId | uuid? → Category | SET NULL; defaults to "Bills" |
+| method | PaymentMethod? | How it is usually paid |
+| lastPaidAt | timestamptz? | When the switch was last turned on |
+| lastPaidDue | timestamptz? | The due date that payment covered (used to undo) |
+| lastTransactionId | uuid? unique → Transaction | The EXPENSE created by paying; SET NULL if deleted |
+| note, createdAt, updatedAt | | |
+
+**Paying** creates an EXPENSE transaction (fingerprint `bill:<id>:<due yyyy-mm-dd IST>`, so paying the same due twice is impossible), stores it in `lastTransactionId`, and either rolls `dueDate` forward one month (MONTHLY) or leaves it (NONE, now paid). **Undo** deletes that transaction and puts `dueDate` back. Index: `(userId, dueDate)`.
+
+### Task (F19 "To do")
+Deliberately small: no statuses, tags or boards.
+
+| Field | Type | Notes |
+|---|---|---|
+| id, userId | uuid | Owned by the user (cascade) |
+| title | String (1–120) | |
+| clientId | uuid? → Client | SET NULL if the client is deleted |
+| dueDate | timestamptz? | Optional |
+| done, doneAt | Boolean, timestamptz? | `doneAt` set when ticked |
+| createdAt, updatedAt | | |
+
+Index: `(userId, done, dueDate)`.
 
 ## 4. Indexes (based on the real queries)
 | Index | Serves |

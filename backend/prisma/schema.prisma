@@ -46,6 +46,11 @@ enum ConsultationStatus {
   CANCELLED
 }
 
+enum BillRepeat {
+  NONE
+  MONTHLY
+}
+
 enum ImportSource {
   SMS
   STATEMENT
@@ -86,6 +91,8 @@ model User {
   purchaseItems PurchaseItem[]
   importJobs    ImportJob[]
   importItems   ImportItem[]
+  bills         Bill[]
+  tasks         Task[]
 }
 
 // Legacy — migrated into Transaction by prisma/migrate-expenses.js, removed after the frontend switches.
@@ -113,6 +120,7 @@ model Client {
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
   consultations Consultation[]
+  tasks         Task[]
 
   @@unique([userId, name])
 }
@@ -149,6 +157,7 @@ model Category {
 
   transactions  Transaction[]
   purchaseItems PurchaseItem[]
+  bills         Bill[]
 
   @@unique([userId, name])
 }
@@ -178,6 +187,7 @@ model Transaction {
   items        PurchaseItem[]
   consultation Consultation? // set when this is a session's income
   importItem   ImportItem? // set when this came from an import
+  paidBill     Bill? // set when this is the latest payment of a bill
 
   @@unique([userId, fingerprint])
   @@index([userId, date])
@@ -237,4 +247,44 @@ model ImportItem {
   @@index([userId, status, createdAt])
   @@index([userId, fingerprint])
   @@index([createdAt])
+}
+
+// F18 "You pay": a payment made once or every month. See docs/DATABASE.md.
+model Bill {
+  id                String         @id @default(uuid())
+  userId            String
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title             String
+  amountPaise       Int
+  dueDate           DateTime       @db.Timestamptz(3) // the next unpaid due date
+  repeat            BillRepeat     @default(MONTHLY)
+  categoryId        String?
+  category          Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  method            PaymentMethod?
+  note              String?
+  lastPaidAt        DateTime?      @db.Timestamptz(3)
+  lastPaidDue       DateTime?      @db.Timestamptz(3) // the due date the last payment covered (for undo)
+  lastTransactionId String?        @unique
+  lastTransaction   Transaction?   @relation(fields: [lastTransactionId], references: [id], onDelete: SetNull)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, dueDate])
+}
+
+// F19 "To do": a small checklist, nothing more.
+model Task {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  clientId  String?
+  client    Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  dueDate   DateTime? @db.Timestamptz(3)
+  done      Boolean   @default(false)
+  doneAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, done, dueDate])
 }
