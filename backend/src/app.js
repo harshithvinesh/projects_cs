@@ -9,6 +9,8 @@ const transactionRoutes = require('./modules/transactions/transactions.routes');
 const categoryRoutes = require('./modules/categories/categories.routes');
 const { clientRoutes, consultationRoutes } = require('./modules/clients/clients.routes');
 const dashboardRoutes = require('./modules/dashboard/dashboard.routes');
+const billRoutes = require('./modules/bills/bills.routes');
+const taskRoutes = require('./modules/tasks/tasks.routes');
 const expenseRoutes = require('../routes/expenseRoutes');
 
 // Builds the Express app without listening, so tests can use it directly.
@@ -39,6 +41,8 @@ function createApp() {
   app.use('/api/clients', clientRoutes);
   app.use('/api/consultations', consultationRoutes);
   app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/bills', billRoutes);
+  app.use('/api/tasks', taskRoutes);
   app.use('/api/expenses', expenseRoutes); // legacy, removed once the frontend switches
 
   app.use(notFound);

@@ -58,6 +58,26 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 
 Deleting a consultation's income transaction directly sets that consultation back to `UNPAID`. Deleting a client deletes its consultations but keeps income already received.
 
+### Bills (F18 "You pay")
+| Method | Path | Request / Query | Response |
+|---|---|---|---|
+| GET | `/bills` | — | `{data:[bill]}`: unpaid first by `dueDate`, then the rest; each with `category` and `paidRecently` (paid in the last 7 days) |
+| POST | `/bills` | `{title, amountPaise, dueDate, repeat?: NONE\|MONTHLY, categoryId?, method?, note?}` | 201 `{data:bill}` |
+| PATCH | `/bills/:id` | any of the above | `{data:bill}` |
+| DELETE | `/bills/:id` | — | 204 (an expense already created by paying is kept) |
+| POST | `/bills/:id/pay` | — | `{data:bill}`: creates the EXPENSE; MONTHLY rolls `dueDate` one month; 409 `ALREADY_PAID` for a paid one-off bill |
+| POST | `/bills/:id/unpay` | — | `{data:bill}`: deletes that expense and restores `dueDate`; 409 `NOT_PAID` if there is nothing to undo |
+
+### Tasks (F19 "To do")
+| Method | Path | Request / Query | Response |
+|---|---|---|---|
+| GET | `/tasks` | `done=false\|true\|all` (default `all`) | `{data:[task]}`: open first (by `dueDate`, then newest), with `client {id,name}` |
+| POST | `/tasks` | `{title, clientId?, dueDate?}` | 201 `{data:task}` |
+| PATCH | `/tasks/:id` | `{title?, clientId?, dueDate?, done?}` | `{data:task}`; `done` sets or clears `doneAt` |
+| DELETE | `/tasks/:id` | — | 204 |
+
+Another user's bill, task or client always gives 404.
+
 ### Categories
 | Method | Path | Notes |
 |---|---|---|

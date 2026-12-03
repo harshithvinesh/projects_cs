@@ -5,7 +5,8 @@ import { periodRange } from '../../lib/dates';
 import OverviewTop from './OverviewTop';
 import EarnedSpentCard from './EarnedSpentCard';
 import SpendHeatCard from './SpendHeatCard';
-import OwedCard from './OwedCard';
+import DuesCard from './DuesCard';
+import TodoCard from './TodoCard';
 import LatestPurchaseCard from './LatestPurchaseCard';
 import RecentPurchases from './RecentPurchases';
 import { useSummary } from './useDashboard';
@@ -53,7 +54,8 @@ export default function DashboardPage() {
       <div className="overview__grid">
         <EarnedSpentCard />
         <SpendHeatCard />
-        <OwedCard onLogSession={() => openQuickAdd('CONSULTATION')} />
+        <DuesCard onLogSession={() => openQuickAdd('CONSULTATION')} />
+        <TodoCard />
         <LatestPurchaseCard onAdd={() => openQuickAdd('EXPENSE')} />
         <RecentPurchases onAdd={() => openQuickAdd('EXPENSE')} />
       </div>

@@ -29,11 +29,12 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user | `backend/src/modules/transactions/`, `categories/` |
 | Clients and consultations | CRUD; a PAID session creates its linked income transaction | `backend/src/modules/clients/` |
 | Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
+| Bills and to-dos (F18, F19) | Bills with a paid switch (paying creates the expense; monthly bills roll forward; undo), a small to-do list; both on the Overview | `backend/src/modules/bills/`, `tasks/` |
 | Frontend | Welcome, Login, Register, Dashboard on real data, Quick add (expense / session) | `frontend/src/features/*` |
 | Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
 | Local run | Docker Compose: PostgreSQL 16, backend on :4000, frontend on :5173 | `docker-compose.yml` |
 
-**Gaps:** no data import (statement, SMS, receipt), no AI, no profile editing, no export or account deletion, no Transactions / Clients / Inbox / Settings screens, and none of F13–F28 below. The `transfer` type exists but nothing detects self-transfers yet.
+**Gaps:** no data import (statement, SMS, receipt), no AI, no profile editing, no export or account deletion, no Inbox / Settings screens (Overview, Transactions and Clients are built), and F13–F17, F20–F28 below (F18 and F19 are built). The `transfer` type exists but nothing detects self-transfers yet.
 
 ## 4. Main user journeys
 
