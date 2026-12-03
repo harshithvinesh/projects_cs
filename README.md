@@ -74,10 +74,15 @@ cd frontend && npm run lint && npm run build
 1. Work and commit here; run the checks above.
 2. Push to `main` of `projects_cs` (this app lives in its `expense-tracker/` folder). From a clone of `projects_cs`:
    ```bash
-   git fetch <path to this repo> main && git subtree merge --prefix=expense-tracker FETCH_HEAD && git push origin main
+   git fetch <path to this repo> main && git subtree merge --prefix=expense-tracker FETCH_HEAD
    ```
-   If `deploy/projects_cs-root/` changed, copy those files to the `projects_cs` root in the same push.
-3. CI runs. When it's green, Render redeploys the API (migrations run first; a failed migration keeps the old version running) and Vercel redeploys the website if `frontend/` changed.
+   If `deploy/projects_cs-root/` changed, copy those files to the `projects_cs` root and **fold them into that merge commit**, not a separate commit after it:
+   ```bash
+   cp -R expense-tracker/deploy/projects_cs-root/. . && git add .github render.yaml && git commit --amend --no-edit
+   ```
+   Then `git push origin main`.
+   *Why:* Render redeploys only when the **newest** commit of a push changes `expense-tracker/backend/`. A root-only commit at the end makes it skip the whole push.
+3. CI runs. When it's green, Render redeploys the API (migrations run first; a failed migration keeps the old version running) and Vercel redeploys the website if `frontend/` changed. If a backend change didn't deploy (Render → kym-api → **Events** shows nothing new), use **Manual Deploy → Deploy latest commit**.
 4. Check https://kym-api-pppn.onrender.com/api/health and the site. To undo: Render → Deploys → **Rollback**; Vercel → Deployments → **Promote** an older one.
 
 ## Running the live app
