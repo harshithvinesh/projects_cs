@@ -15,6 +15,7 @@ flowchart LR
 
 The repo is a monorepo (`projects_cs`), so three files live at **its root**. Their source is in `deploy/projects_cs-root/` here and they are copied on push:
 `.github/workflows/expense-tracker-ci.yml`, `.github/dependabot.yml`, `render.yaml`.
+Copy them into the same commit as the change they go with (amend the subtree merge commit). Render's `buildFilter` only looks at the newest commit of a push, so a root-only commit pushed last means the API is not redeployed.
 
 ---
 
