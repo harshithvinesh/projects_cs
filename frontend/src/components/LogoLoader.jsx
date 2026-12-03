@@ -15,6 +15,9 @@ import './LogoLoader.css';
 //   loop:    in-place loading indicator that replays until unmounted
 
 const WATER = [109, 160, 214]; // blue
+// Playback speed: every time below is in "story" ms; real time = story time × PACE.
+// 1 = the original ~3.7 s; 1.6 ≈ 5.9 s.
+const PACE = 1.6;
 const LOOP_MS = 3100;
 const STREAMS = 18; // blobs that flow back from the edges to form the letters
 const SPRAY = 30; // droplets flung off by the shake
@@ -196,7 +199,7 @@ export default function LogoLoader({ onDone, loop = false, label = 'Loading' }) 
     let cancelled = false;
     function tick(now) {
       if (!t0) t0 = now;
-      let t = now - t0;
+      let t = (now - t0) / PACE;
       if (loop) t %= LOOP_MS;
       if (frame(now, t)) {
         done.current?.();
