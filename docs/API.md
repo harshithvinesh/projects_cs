@@ -97,6 +97,7 @@ Another user's bill, task or client always gives 404.
 | GET | `/dashboard/trend` | `months=12` (1–24) | `[{month:"2026-12", clients, consultations, earnedPaise, spentPaise}]`, oldest first |
 | GET | `/dashboard/latest-purchase` | — | Latest EXPENSE transaction with `category` and `items[]`, or `null` |
 | GET | `/dashboard/recent-purchases` | `limit=10` (1–50) | Latest EXPENSE transactions with `category`, `items[]` and `spark`: 30 daily totals (paise) for that category, oldest first; `null` if uncategorised |
+| GET | `/dashboard/categories` | `from, to` (as summary), `limit=5` (1–10) | `[{categoryId, name, spentPaise}]`: EXPENSE totals per category, largest first; uncategorised spend is `{categoryId:null, name:"Uncategorized"}` |
 | GET | `/dashboard/layout` | — | The account's Overview layout `{v:1, desktop:[{id,x,y,w,h}], phone:[id]\|null}`, or `null` (= default layout) |
 | PUT | `/dashboard/layout` | body: the layout | Saves it and returns it. 12 columns: `x+w ≤ 12`, `w` 1–12, `h` 1–12, `y` 0–500, ≤ 30 widgets, no duplicates, `phone` lists the same ids as `desktop`. Ids: `earned, spent, saved, bars, heat, dues, todo, latest, recent, topcats, yoy`. Errors: 400 `VALIDATION_ERROR`, 403 `DEMO_READ_ONLY` (shared demo account) |
 | DELETE | `/dashboard/layout` | — | Back to the default layout, `204`. 403 `DEMO_READ_ONLY` for the demo account |
