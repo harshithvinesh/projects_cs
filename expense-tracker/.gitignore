@@ -1,0 +1,19 @@
+# Secrets (keep the .env.example files)
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Logs and OS / editor clutter
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+# Serena MCP cache
+.serena/

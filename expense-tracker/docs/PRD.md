@@ -1,0 +1,181 @@
+# PRD: Personal Finance Dashboard (expense-tracker)
+
+> Status: **Draft v1, waiting for approval.** DESIGN, ARCHITECTURE, DATABASE, API and AGENTS docs follow after this is approved.
+
+## 1. Problem
+
+I work as a consultant and get paid per client. My money is spread across SBI (UPI and card), cash, and a trading account. Right now I can't easily answer:
+
+- How much did I earn today, this week or this month, and from how many clients?
+- How much of that did I spend, and on what?
+- What did I actually buy recently?
+- Am I up or down on trading?
+
+Typing every transaction by hand doesn't last, so the app has to **pull data in automatically** (SBI SMS alerts, statements, receipt photos) and let AI do the sorting.
+
+## 2. Users and roles
+
+| Role | Who | Notes |
+|---|---|---|
+| **Owner (MVP)** | Me | One account, all features |
+| **User (Later)** | Other freelancers and consultants who sign up | Same features. Each person sees **only their own data** |
+| Admin | None | Not needed. ASSUMPTION: no admin panel in year one |
+
+## 3. As built (verified from code, Dec 2026)
+
+| Area | What exists | Where |
+|---|---|---|
+| Auth | Register, log in, log out, me. bcrypt, JWT in an httpOnly cookie (1 day), required `JWT_SECRET`, rate-limited | `backend/src/modules/auth/` |
+| Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user | `backend/src/modules/transactions/`, `categories/` |
+| Clients and consultations | CRUD; a PAID session creates its linked income transaction | `backend/src/modules/clients/` |
+| Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
+| Frontend | Welcome, Login, Register, Dashboard on real data, Quick add (expense / session) | `frontend/src/features/*` |
+| Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
+| Local run | Docker Compose: Mongo replica set, backend on :4000, frontend on :5173 | `docker-compose.yml` |
+
+**Gaps:** no data import (statement, SMS, receipt), no AI, no profile editing, no export or account deletion, no Transactions / Clients / Inbox / Settings screens, and none of F13–F28 below. The `transfer` type exists but nothing detects self-transfers yet.
+
+## 4. Main user journeys
+
+```mermaid
+flowchart LR
+  A[Sign up / log in] --> B[Dashboard]
+  S[SBI SMS on Android] -->|auto-forward| I[Import inbox]
+  U[Upload SBI statement] --> I
+  R[Snap receipt] --> I
+  Q[Type: spent 250 lunch] --> I
+  I -->|AI suggests category| C{Looks right?}
+  C -->|Confirm / edit| T[(Transactions)]
+  C -->|Duplicate| X[Skip]
+  T --> B
+  B --> D[Drill into clients / purchases / trading]
+```
+
+1. **Daily check:** open the dashboard → see today's earnings, spending and the latest purchase.
+2. **Log a consultation:** add a client and session → amount paid → it shows in the earnings chart.
+3. **Auto-capture spending:** an SBI debit SMS arrives → it's forwarded to the app → AI turns it into a transaction → it waits in the **Import inbox** until I confirm it.
+4. **Monthly catch-up:** upload the SBI statement → AI sorts every line → I check the ones it wasn't sure about → anything already imported is skipped.
+5. **What did I buy:** photograph a receipt → AI pulls out each item and price → they appear under "Recent purchases".
+
+## 5. User stories (MVP)
+
+- As the owner, I record **income from a client consultation** (client, date, amount, paid/unpaid) so I can track what I earn.
+- As the owner, I record **expenses** with a category, and see **% of today's earnings spent**.
+- As the owner, I see a **dashboard** with profile, 4 headline stats, a clients-vs-earnings chart, my latest purchase and recent purchases.
+- As the owner, I **type a sentence** ("paid 1200 rent", "got 3000 from Ravi for consult") and AI fills in the transaction for me to confirm.
+- As the owner, I **upload a receipt photo** and get the items saved.
+- As the owner, I **upload an SBI statement** (CSV/XLS/PDF) and get its transactions imported without duplicates.
+- As the owner, my **SBI SMS alerts** are imported automatically from my Android phone.
+- As any user, my data is private to me, and I can **export or delete** it.
+
+## 6. Requirements
+
+### Functional
+| # | Requirement | MVP |
+|---|---|---|
+| F1 | Auth: register, log in, log out, edit profile with avatar | ✅ |
+| F2 | Transactions: income / expense / transfer, amount in **₹ (stored in paise)**, category, date, note, source | ✅ |
+| F3 | Clients and consultations: name, session date, fee, paid status | ✅ |
+| F4 | Categories: defaults (Food, Rent, Travel, Bills, Shopping, Health, Investment…) plus your own | ✅ |
+| F5 | Dashboard (layout in §7) with a date-range filter: today / week / month / custom | ✅ |
+| F6 | AI quick-add from text, always confirmed by me before saving | ✅ |
+| F7 | Receipt photo → list of items | ✅ |
+| F8 | SBI statement upload → transactions, with duplicates removed | ✅ |
+| F9 | SBI SMS auto-import through an Android forwarder → Import inbox | ✅ (after F8) |
+| F10 | Trading: import a broker statement (P/L per trade, realized only) | Later |
+| F11 | Budgets and alerts ("food is over budget") | Later |
+| F12 | Data export as CSV, and account deletion | ✅ (before public launch) |
+
+#### Added Dec 2026: consultant and India features
+
+*Getting the numbers right*
+| # | Requirement | MVP |
+|---|---|---|
+| F13 | **TDS on income:** a consultation records fee, TDS deducted (default 10%, section 194J, editable per client) and amount received. Year-end view to check against Form 26AS / AIS | ✅ |
+| F14 | **Indian financial year:** yearly views and totals run April–March (FY 2026–27), not calendar years | ✅ |
+| F15 | **Self-transfers and refunds:** moving money between my own accounts is a `TRANSFER` and never counts as earned or spent; refunds reduce spending instead of counting as income. Detected on import, editable | ✅ (with F8/F9) |
+| F16 | **Business vs personal:** every expense is tagged business or personal (category gives the default). Profit = earned − business spend | ✅ |
+
+*Consultant workflow*
+| # | Requirement | MVP |
+|---|---|---|
+| F17 | **Auto-match payments:** an incoming credit (SMS or statement) that fits an unpaid consultation by amount (fee or fee − TDS) and client name is suggested as "Mark this session paid?" in the Import inbox | ✅ (with F9) |
+| F18 | **Due & owed:** *You pay*: bills with a due date or monthly repeat (rent, recharge), marked paid by a switch. *You're owed*: unpaid consultations with days late and a Remind action (copies a ready message for WhatsApp) | ✅ |
+| F19 | **To do:** a small checklist on the dashboard (title, optional client, optional due date, done). Deliberately small: no boards, statuses or tags | ✅ |
+| F20 | **Invoices:** create a PDF invoice from consultations, with a UPI QR code (`upi://pay` link), share on WhatsApp | After MVP |
+| F21 | **Advance tax helper:** reminders for 15 Jun / 15 Sep / 15 Dec / 15 Mar and an estimate under section 44ADA (50% of receipts as income). An estimate only, not tax advice | After MVP |
+
+*Insight and safety*
+| # | Requirement | MVP |
+|---|---|---|
+| F22 | **When you spend:** heatmap of spending by time of day × weekday, filterable by category, with a one-line insight | ✅ |
+| F23 | **Months of runway:** savings ÷ average monthly spend over the last 3 months | ✅ |
+| F24 | **Installable app (PWA) + Android share target:** add to home screen; share an SMS text or a receipt photo from any app straight into the Import inbox | ✅ (with F7/F9) |
+| F25 | **Hide amounts:** one tap blurs all ₹ values (remembered on the device) | ✅ |
+| F26 | Recurring payment detection (suggests bills for F18 from past transactions) | Later |
+| F27 | Push notifications for bills due, late clients and tax dates; app lock (PIN / fingerprint) | Later |
+| F28 | Cash wallet (ATM withdrawals → cash balance) and reimbursable client expenses added to invoices | Later |
+
+### Non-functional
+- **Privacy:** every query is filtered by the logged-in user. No bank login or credentials are ever stored. Uploaded files are deleted once they've been processed.
+- **Security:** a strong JWT secret, CORS limited to the frontend's address, input checked on every route, rate limits on login and AI routes, HTTPS only.
+- **Reliability:** every import step can be re-run safely (each transaction gets a fingerprint for duplicate checks). AI never saves anything without my confirmation.
+- **Cost:** AI is used only for importing and parsing, never on page load. Target: under ₹500 a month for personal use.
+- **Performance:** the dashboard loads in under 1.5 s on 4G with about 5,000 transactions.
+- **Mobile first:** usable on an Android phone browser, since most capture happens there.
+
+## 7. Screens
+
+Visual style: **Lab notebook** (dark editorial; see `docs/design/style-directions.html`, plates 01 and 02, and DESIGN.md).
+
+| Screen | Contents |
+|---|---|
+| **Overview (dashboard)** | **Top:** welcome + name + clients/sessions count, then 3 stat cards *Earned · Spent · Saved* (Saved highlighted, with runway). **Filters:** All / Earnings / Spending / Clients, period, download. **Row:** *Earned vs spent* bars (monthly / FY), *When you spend* heatmap (F22), *Due & owed* (F18). **Below:** small *To do* list (F19), *Latest purchase* and *Recent purchases* |
+| Transactions | Filterable list with add, edit and delete |
+| Clients | Client list → sessions and earnings for each |
+| Import inbox | Items waiting for review from SMS, statements and receipts, with a confidence badge; confirm, edit or skip |
+| Add (quick) | Text box + receipt upload + manual form |
+| Settings | Profile, categories, SMS forwarding setup and token, export, delete account |
+| Auth | Welcome, Login, Register (already exist) |
+
+**States every screen needs:** loading (skeletons), empty (first-run hint), error (retry), and offline (shows the last loaded data, read-only).
+
+## 8. Data (summary; details in DATABASE.md)
+
+User · Client · Consultation · Transaction · Category · PurchaseItem · ImportJob · ImportItem, plus **Bill** (F18) and **Task** (F19), and **Invoice** later (F20).
+New fields: Consultation `tdsPaise`, `receivedPaise`; Client `tdsRate`; Transaction `scope` (BUSINESS / PERSONAL, F16) and `isRefund` (F15).
+**Sensitive:** amounts, merchant names, last 4 digits of the account number (from SMS), receipt images. The full account number, OTPs and balances are **never** stored.
+
+## 9. Integrations
+
+| Integration | How | Notes |
+|---|---|---|
+| **SBI SMS** | Android forwarding app (e.g. an open-source SMS forwarder, or MacroDroid/Tasker) filtered to SBI sender IDs → `POST /ingest/sms` with a personal ingest token | DECISION NEEDED: which forwarder app. Building our own Android app is "Later" (Google Play restricts SMS-reading permissions) |
+| **SBI statement** | Upload from YONO or net banking export | ASSUMPTION: CSV/XLS first; password-protected PDF later |
+| **Claude API** | Text → transaction; receipt image → items; categorizing unclear statement lines | Structured JSON output. Low-cost model by default |
+| Account Aggregator (RBI AA) | Not used | Needs a regulated partner; out of scope |
+| Broker (Zerodha etc.) | Statement upload | Later. Tracking only, no trading or advice |
+
+## 10. MVP vs later
+
+**MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, security fixes, the dashboard on real data, deployed (Vercel + Render + MongoDB Atlas), basic tests.
+**After MVP:** F20 invoices with UPI QR, F21 advance tax helper.
+**Later:** trading, budgets and alerts, F26–F28, savings goals, a monthly recap, GST threshold meter (registration above ₹20L of services), more bank or card accounts, a native Android app, Account Aggregator, multiple currencies, shared or family accounts.
+**Out of scope:** making payments, giving investment advice, storing bank logins.
+
+## 11. Success criteria
+
+- I use it daily for 30 days, and at least 80% of my spending arrives through SMS or statements without me typing it.
+- AI picks the right category at least 85% of the time (measured on my confirms vs. edits).
+- Zero cross-user data leaks (an automated test checks it).
+- Live public URL, a README with architecture diagrams, and a demo account with seed data for recruiters.
+
+## 12. Open items
+
+- **DECISION NEEDED:** which Android SMS forwarder (tested on your phone) or a small custom app later. The PWA share target (F24) covers manual sharing either way, so automatic forwarding can wait if no forwarder works well.
+- **ASSUMPTION:** default TDS rate 10% (194J) for business clients, 0% for individuals; set per client.
+- **ASSUMPTION:** F21 shows estimates only and links to the official income-tax portal; it never files or pays anything.
+- **DECISION NEEDED:** stay on MongoDB, or move to PostgreSQL? Money and reporting data fits Postgres well, but Mongo already works here. Default: **stay on Mongo** for MVP.
+- **DECISION NEEDED:** should the public demo let real users sign up, or only use a read-only demo account at first?
+- **ASSUMPTION:** single currency (INR); timezone Asia/Kolkata.
+- **ASSUMPTION:** a "consultation" is billed per session (not hourly or retainer).

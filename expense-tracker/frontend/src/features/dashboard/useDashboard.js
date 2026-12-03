@@ -1,0 +1,67 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { consultationsApi, dashboardApi, keys, transactionsApi } from '../../api';
+
+// Each card loads (and fails) on its own, so one slow query never blanks the page.
+export const useSummary = (params = {}) =>
+  useQuery({
+    queryKey: [...keys.dashboard, 'summary', params.from ?? 'month'],
+    queryFn: async () => (await dashboardApi.summary(params)).data,
+    placeholderData: (previous) => previous, // keep the old numbers on screen while a new period loads
+  });
+
+export const useTrend = (months = 12) =>
+  useQuery({ queryKey: [...keys.dashboard, 'trend', months], queryFn: async () => (await dashboardApi.trend(months)).data });
+
+export const useLatestPurchase = () =>
+  useQuery({ queryKey: [...keys.dashboard, 'latest'], queryFn: async () => (await dashboardApi.latestPurchase()).data });
+
+export const useRecentPurchases = (limit = 8) =>
+  useQuery({
+    queryKey: [...keys.dashboard, 'recent', limit],
+    queryFn: async () => (await dashboardApi.recentPurchases(limit)).data,
+  });
+
+// F22: expenses from the last 90 days, for the "When you spend" heatmap. Up to 500 rows (5 pages);
+// the heatmap only needs date, amount and category.
+const SPEND_DAYS = 90;
+const MAX_PAGES = 5;
+export const useSpendTimes = () =>
+  useQuery({
+    queryKey: [...keys.transactions, 'spend-times', SPEND_DAYS],
+    queryFn: async () => {
+      const from = new Date(Date.now() - SPEND_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      const rows = [];
+      let cursor;
+      for (let page = 0; page < MAX_PAGES; page += 1) {
+        const body = await transactionsApi.list({ type: 'EXPENSE', from, limit: 100, ...(cursor && { cursor }) });
+        rows.push(...body.data.map((t) => ({ date: t.date, amountPaise: t.amountPaise, categoryId: t.categoryId })));
+        cursor = body.meta?.nextCursor;
+        if (!cursor) break;
+      }
+      return rows;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+// F18 (owed part): sessions not paid yet, oldest first.
+export const useOwed = () =>
+  useQuery({
+    queryKey: [...keys.consultations, 'unpaid'],
+    queryFn: async () => {
+      const rows = (await consultationsApi.list({ status: 'UNPAID', limit: 50 })).data;
+      return rows.sort((a, b) => new Date(a.date) - new Date(b.date));
+    },
+  });
+
+// Marking a session paid creates its income (backend), so every money view refreshes.
+export function useSetConsultationStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }) => consultationsApi.update(id, { status }),
+    onSuccess: () => {
+      for (const key of [keys.consultations, keys.dashboard, keys.transactions, keys.clients]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
+    },
+  });
+}

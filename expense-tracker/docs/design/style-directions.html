@@ -1,0 +1,1027 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Style Directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;600&family=Inter+Tight:wght@400;600;800&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Source+Sans+3:wght@400;600&family=Manrope:wght@400;600;800&family=Fredoka:wght@400;500;600&family=Nunito:wght@400;700&family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Rajdhani:wght@500;700&family=Share+Tech+Mono&family=Audiowide&family=Chakra+Petch:wght@400;600&family=Unbounded:wght@500;800&family=DM+Sans:wght@400;600&family=Press+Start+2P&family=VT323&family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500&family=Caveat:wght@500;700&family=Special+Elite&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Playfair+Display:ital,wght@1,700&family=Architects+Daughter&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a single reading column of six full-width style plates, each a self-contained mini dashboard with identical data. */
+:root {
+  --page: #f6f6f4; --ink: #18181a; --muted: #5d5d63; --rule: #dcdcd8; --chip: #ebebe7;
+  --f-ui: 'Inter Tight', system-ui, sans-serif; --f-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #121214; --ink: #ededee; --muted: #a0a0a7; --rule: #2c2c31; --chip: #222226; color-scheme: dark } }
+:root[data-theme="dark"] { --page: #121214; --ink: #ededee; --muted: #a0a0a7; --rule: #2c2c31; --chip: #222226; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--page); color: var(--ink); font: 15px/1.55 var(--f-ui); }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+.intro h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 10px; text-wrap: balance }
+.intro p { margin: 0; max-width: 62ch; color: var(--muted) }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px }
+.legend a { font: 600 13px var(--f-ui); color: var(--ink); text-decoration: none; padding: 6px 12px; border-radius: 999px; background: var(--chip) }
+.legend a:hover, .legend a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px }
+
+.plate { display: grid; gap: 16px; scroll-margin-top: 16px }
+.plate__head { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: baseline }
+.plate__num { font: 600 13px var(--f-mono); color: var(--muted) }
+.plate__name { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; margin: 0 }
+.plate__meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted) }
+.plate__meta b { color: var(--ink); font-weight: 600 }
+.frame { border-radius: 14px; overflow: hidden; border: 1px solid var(--rule) }
+.note { font-size: 13px; color: var(--muted); margin: 0 }
+
+/* ---------- shared mini-dashboard skeleton (each style restyles it) ---------- */
+.m { padding: 22px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-areas: "hero chart" "hero latest" "table table"; background: var(--m-bg); color: var(--m-ink); font-family: var(--m-body); }
+.m * { min-width: 0 }
+.m .hero { grid-area: hero } .m .chart { grid-area: chart } .m .latest { grid-area: latest } .m .table { grid-area: table }
+.m .card { background: var(--m-card); padding: 18px; display: flex; flex-direction: column; gap: 10px }
+.m h3 { margin: 0; font: var(--m-h3) }
+.m .eyebrow { font: var(--m-eyebrow); color: var(--m-muted); margin: 0 }
+.m .greet { margin: 0; font: var(--m-display); line-height: 1.02; letter-spacing: var(--m-track, -0.02em) }
+.m .sub { margin: 0; color: var(--m-muted); font-size: 14px }
+.m .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: auto }
+.m .stat { display: flex; flex-direction: column; gap: 2px }
+.m .stat .v { font: var(--m-num); font-variant-numeric: tabular-nums; white-space: nowrap }
+.m .stat .l { font-size: 12px; color: var(--m-muted) }
+.m .stat .d { font-size: 12px; font-weight: 600 }
+.m .up { color: var(--m-good) } .m .down { color: var(--m-bad) }
+.m svg { display: block; width: 100%; height: auto; overflow: visible }
+.m .amt { font: var(--m-num); font-size: 30px; color: var(--m-hi); margin: 0; font-variant-numeric: tabular-nums }
+.m .row-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--m-muted) }
+.m .tag { font-size: 12px; padding: 2px 10px; border: var(--m-tag-border, 1px solid currentColor); border-radius: var(--m-tag-r, 999px); background: var(--m-tag-bg, transparent); color: var(--m-tag-ink, var(--m-muted)) }
+.m table { width: 100%; border-collapse: collapse; font-size: 14px }
+.m th { text-align: left; font: var(--m-eyebrow); color: var(--m-muted); padding: 0 8px 8px; border-bottom: var(--m-rule) }
+.m td { padding: 10px 8px; border-bottom: var(--m-rule); vertical-align: middle }
+.m td.r, .m th.r { text-align: right } .m td.n { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap }
+.m .tbl { overflow-x: auto }
+@media (max-width: 720px) {
+  .m { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "chart" "latest" "table"; padding: 14px }
+  .m .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .m .hide-sm { display: none }
+}
+
+/* 01 Neo-Brutalism */
+.s-brutal { --m-bg: #fff4dc; --m-ink: #111; --m-card: #fff; --m-muted: #3a3a3a; --m-hi: #111; --m-good: #0a7d3b; --m-bad: #c4122f;
+  --m-body: 'IBM Plex Mono', monospace; --m-display: 400 44px 'Archivo Black', sans-serif; --m-h3: 400 18px 'Archivo Black', sans-serif;
+  --m-eyebrow: 600 12px 'IBM Plex Mono', monospace; --m-num: 400 26px 'Archivo Black', sans-serif; --m-rule: 2px solid #111;
+  --m-tag-bg: #ffd23f; --m-tag-ink: #111; --m-tag-border: 2px solid #111; --m-tag-r: 0; --l1: #111; --l2: #ff5c8a; }
+.s-brutal .card { border: 3px solid #111; box-shadow: 6px 6px 0 #111 }
+.s-brutal .hero { background: #ffd23f }
+.s-brutal .stat { background: #fff; border: 2px solid #111; padding: 8px 10px }
+.s-brutal .latest { background: #b8f2e6 }
+
+/* 02 Swiss */
+.s-swiss { --m-bg: #fff; --m-ink: #0b0b0b; --m-card: #fff; --m-muted: #6b6b6b; --m-hi: #e30613; --m-good: #0b0b0b; --m-bad: #e30613;
+  --m-body: 'Inter Tight', sans-serif; --m-display: 800 52px 'Inter Tight', sans-serif; --m-track: -0.045em; --m-h3: 600 13px 'Inter Tight', sans-serif;
+  --m-eyebrow: 600 11px 'Inter Tight', sans-serif; --m-num: 800 30px 'Inter Tight', sans-serif; --m-rule: 1px solid #0b0b0b; --l1: #e30613; --l2: #0b0b0b; }
+.s-swiss { gap: 0; padding: 0; border-top: 10px solid #e30613 }
+.s-swiss .card { border-right: 1px solid #0b0b0b; border-bottom: 1px solid #0b0b0b; padding: 20px }
+.s-swiss .chart, .s-swiss .latest { border-right: 0 } .s-swiss .table { border-right: 0; border-bottom: 0 }
+.s-swiss h3 { text-transform: uppercase; letter-spacing: 0.08em }
+.s-swiss .eyebrow { text-transform: uppercase; letter-spacing: 0.1em }
+.s-swiss .stat { border-top: 3px solid #0b0b0b; padding-top: 6px }
+.s-swiss .stat .d { font-weight: 600 }
+@media (max-width: 720px) { .s-swiss .card { border-right: 0 } }
+
+/* 03 Editorial */
+.s-edit { --m-bg: #fbfaf7; --m-ink: #1a2238; --m-card: transparent; --m-muted: #59617a; --m-hi: #1a2238; --m-good: #1d6b4a; --m-bad: #9c2a2a;
+  --m-body: 'Source Sans 3', sans-serif; --m-display: 400 50px 'Newsreader', serif; --m-track: -0.01em; --m-h3: 600 20px 'Newsreader', serif;
+  --m-eyebrow: 600 11px 'Source Sans 3', sans-serif; --m-num: 400 34px 'Newsreader', serif; --m-rule: 1px solid #c9ccd6; --l1: #1a2238; --l2: #b08a3e; }
+.s-edit .card { padding: 4px 0 0; border-top: 2px solid #1a2238 }
+.s-edit .eyebrow { text-transform: uppercase; letter-spacing: 0.14em }
+.s-edit .greet em { font-style: italic; color: #b08a3e }
+.s-edit .stat { border-left: 1px solid #c9ccd6; padding-left: 10px }
+.s-edit .stat:first-child { border-left: 0; padding-left: 0 }
+.s-edit .tag { border: 0; padding: 0; text-transform: uppercase; letter-spacing: 0.1em; font-size: 11px; color: #b08a3e }
+.s-edit { column-gap: 32px; row-gap: 26px; padding: 28px }
+
+/* 04 Bento Grid */
+.s-bento { --m-bg: #eceef2; --m-ink: #14161b; --m-card: #fff; --m-muted: #6a707d; --m-hi: #14161b; --m-good: #127a52; --m-bad: #c23b3b;
+  --m-body: 'Manrope', sans-serif; --m-display: 800 40px 'Manrope', sans-serif; --m-h3: 700 15px 'Manrope', sans-serif;
+  --m-eyebrow: 600 12px 'Manrope', sans-serif; --m-num: 800 26px 'Manrope', sans-serif; --m-rule: 1px solid #e6e8ee;
+  --m-tag-bg: #eef1f6; --m-tag-border: 0; --l1: #2f6bff; --l2: #ff8a3d; gap: 12px; }
+.s-bento .card { border-radius: 22px }
+.s-bento .hero { background: #14161b; color: #fff; --m-muted: #a5abb8 }
+.s-bento .stats { gap: 8px }
+.s-bento .stat { background: #23262e; border-radius: 16px; padding: 12px }
+.s-bento .stat:nth-child(2) { background: #2f6bff } .s-bento .stat:nth-child(2) .l { color: #dbe6ff }
+.s-bento .hero .up { color: #7ee2b5 } .s-bento .hero .down { color: #ff9b9b }
+.s-bento .latest { background: #ffe9d6 }
+
+/* 05 Claymorphism */
+.s-clay { --m-bg: #dfe9f5; --m-ink: #23304a; --m-card: #f1f6fc; --m-muted: #637191; --m-hi: #23304a; --m-good: #1c8a5a; --m-bad: #c0475a;
+  --m-body: 'Nunito', sans-serif; --m-display: 600 40px 'Fredoka', sans-serif; --m-h3: 600 17px 'Fredoka', sans-serif;
+  --m-eyebrow: 700 12px 'Nunito', sans-serif; --m-num: 600 26px 'Fredoka', sans-serif; --m-rule: 1px solid #d3deec;
+  --m-tag-bg: #ffe2c7; --m-tag-ink: #8a4a12; --m-tag-border: 0; --l1: #ff8f4d; --l2: #6f8de8; gap: 18px; }
+.s-clay .card { border-radius: 28px; box-shadow: 10px 10px 22px #bccbe0, -8px -8px 18px #ffffff, inset 2px 2px 4px #fff }
+.s-clay .hero { background: #ffd9b8 } .s-clay .hero .eyebrow, .s-clay .hero .sub, .s-clay .hero .l { color: #7a4b23 }
+.s-clay .stat { background: #fff3e8; border-radius: 20px; padding: 10px 12px; box-shadow: inset 3px 3px 6px #f2c9a3, inset -3px -3px 6px #fff }
+
+/* 06 Luxury Typography */
+.s-lux { --m-bg: #0e0d0b; --m-ink: #efe7d8; --m-card: transparent; --m-muted: #9b927f; --m-hi: #d6b46a; --m-good: #b9c48f; --m-bad: #d9917e;
+  --m-body: 'Jost', sans-serif; --m-display: 500 56px 'Cormorant Garamond', serif; --m-track: -0.01em; --m-h3: 400 12px 'Jost', sans-serif;
+  --m-eyebrow: 400 11px 'Jost', sans-serif; --m-num: 500 36px 'Cormorant Garamond', serif; --m-rule: 1px solid #2c2923; --l1: #d6b46a; --l2: #6e6758; }
+.s-lux { padding: 30px; column-gap: 34px; row-gap: 28px }
+.s-lux .card { padding: 0; border-top: 1px solid #d6b46a55; padding-top: 14px }
+.s-lux h3, .s-lux .eyebrow, .s-lux th { text-transform: uppercase; letter-spacing: 0.32em }
+.s-lux .greet em { font-style: italic; color: #d6b46a }
+.s-lux .tag { border: 0; padding: 0; text-transform: uppercase; letter-spacing: 0.24em; font-size: 10px; color: #d6b46a }
+.s-lux .stat .l { text-transform: uppercase; letter-spacing: 0.2em; font-size: 10px }
+
+/* 07 Minimalism */
+.s-min { --m-bg: #fafaf9; --m-ink: #171717; --m-card: transparent; --m-muted: #8b8b8b; --m-hi: #171717; --m-good: #171717; --m-bad: #171717;
+  --m-body: 'Inter Tight', sans-serif; --m-display: 300 48px 'Inter Tight', sans-serif; --m-track: -0.04em; --m-h3: 400 13px 'Inter Tight', sans-serif;
+  --m-eyebrow: 400 12px 'Inter Tight', sans-serif; --m-num: 300 34px 'Inter Tight', sans-serif; --m-rule: 1px solid #ececea;
+  --m-tag-border: 0; --l1: #171717; --l2: #c9c9c6; padding: 40px; column-gap: 48px; row-gap: 40px }
+.s-min .card { padding: 0 }
+.s-min .tag { padding: 0 }
+
+/* 08 Glassmorphism (done properly) */
+.s-glass { --m-ink: #fff; --m-card: rgba(255,255,255,0.13); --m-muted: rgba(255,255,255,0.72); --m-hi: #fff; --m-good: #a7f3d0; --m-bad: #fecaca;
+  --m-body: 'Outfit', sans-serif; --m-display: 600 42px 'Outfit', sans-serif; --m-h3: 600 15px 'Outfit', sans-serif;
+  --m-eyebrow: 400 12px 'Outfit', sans-serif; --m-num: 600 26px 'Outfit', sans-serif; --m-rule: 1px solid rgba(255,255,255,0.18);
+  --m-tag-bg: rgba(255,255,255,0.18); --m-tag-border: 0; --m-tag-ink: #fff; --l1: #fff; --l2: #ffd166;
+  background: radial-gradient(circle at 12% 18%, #ff7a59 0, transparent 38%), radial-gradient(circle at 88% 22%, #12c2b5 0, transparent 40%), radial-gradient(circle at 55% 105%, #f7b733 0, transparent 45%), #13233a }
+.s-glass .card { border-radius: 24px; border: 1px solid rgba(255,255,255,0.32); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px) }
+.s-glass .stat { background: rgba(255,255,255,0.12); border-radius: 16px; padding: 10px 12px }
+
+/* 09 Neumorphism */
+.s-neu { --m-bg: #e4e8ee; --m-ink: #39425a; --m-card: #e4e8ee; --m-muted: #7d869b; --m-hi: #3c6df0; --m-good: #1f8a5d; --m-bad: #c6475b;
+  --m-body: 'Outfit', sans-serif; --m-display: 600 40px 'Outfit', sans-serif; --m-h3: 600 15px 'Outfit', sans-serif;
+  --m-eyebrow: 400 12px 'Outfit', sans-serif; --m-num: 600 26px 'Outfit', sans-serif; --m-rule: 1px solid #d3d9e2;
+  --m-tag-border: 0; --m-tag-bg: #dbe1ea; --l1: #3c6df0; --l2: #a3acc0; gap: 22px; padding: 28px }
+.s-neu .card { border-radius: 24px; box-shadow: 9px 9px 18px #c2c8d2, -9px -9px 18px #ffffff }
+.s-neu .stat { border-radius: 16px; padding: 10px 12px; box-shadow: inset 5px 5px 10px #c8ced8, inset -5px -5px 10px #ffffff }
+
+/* 10 Cyberpunk */
+.s-cyber { --m-bg: #08080f; --m-ink: #e6f1ff; --m-card: #11111d; --m-muted: #8a94b3; --m-hi: #fcee0a; --m-good: #00f0ff; --m-bad: #ff3864;
+  --m-body: 'Share Tech Mono', monospace; --m-display: 700 46px 'Rajdhani', sans-serif; --m-track: 0.01em; --m-h3: 700 16px 'Rajdhani', sans-serif;
+  --m-eyebrow: 400 12px 'Share Tech Mono', monospace; --m-num: 700 30px 'Rajdhani', sans-serif; --m-rule: 1px solid #23233a;
+  --m-tag-ink: #00f0ff; --m-tag-r: 0; --l1: #fcee0a; --l2: #00f0ff }
+.s-cyber .card { clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); border-left: 3px solid #00f0ff }
+.s-cyber h3, .s-cyber .eyebrow { text-transform: uppercase; letter-spacing: 0.14em }
+.s-cyber .hero { background: #fcee0a; color: #08080f; --m-muted: #3c3a00; --m-good: #005e66; --m-bad: #a3002a; border-left-color: #08080f }
+.s-cyber .stat { border-top: 2px solid #08080f; padding-top: 6px }
+
+/* 11 Synthwave */
+.s-synth { --m-bg: #150826; --m-ink: #fdeaff; --m-card: #22103d; --m-muted: #b597d6; --m-hi: #ff4fb0; --m-good: #5ff2ff; --m-bad: #ff8a65;
+  --m-body: 'Chakra Petch', sans-serif; --m-display: 400 38px 'Audiowide', sans-serif; --m-track: 0; --m-h3: 600 15px 'Chakra Petch', sans-serif;
+  --m-eyebrow: 400 12px 'Chakra Petch', sans-serif; --m-num: 400 24px 'Audiowide', sans-serif; --m-rule: 1px solid #3b1f63;
+  --m-tag-ink: #5ff2ff; --l1: #ff4fb0; --l2: #5ff2ff }
+.s-synth .card { border: 1px solid #ff4fb066; border-radius: 6px }
+.s-synth .hero { background: linear-gradient(180deg, #22103d 0%, #4d1463 55%, #b0247a 100%); position: relative; overflow: hidden }
+.s-synth .hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 46%; background: repeating-linear-gradient(0deg, transparent 0 18px, #ff4fb044 18px 19px), repeating-linear-gradient(90deg, transparent 0 34px, #ff4fb033 34px 35px); pointer-events: none }
+.s-synth .hero > * { position: relative; z-index: 1 }
+.s-synth .greet, .s-synth .amt { text-shadow: 0 0 14px #ff4fb0 }
+.s-synth .stat .v { text-shadow: 0 0 10px #5ff2ff88 }
+
+/* 12 Y2K */
+.s-y2k { --m-bg: #dfe4ff; --m-ink: #12124a; --m-card: #f7f8ff; --m-muted: #5a5a95; --m-hi: #2b2bff; --m-good: #0a8f6a; --m-bad: #d6249a;
+  --m-body: 'DM Sans', sans-serif; --m-display: 800 38px 'Unbounded', sans-serif; --m-track: -0.03em; --m-h3: 500 14px 'Unbounded', sans-serif;
+  --m-eyebrow: 600 12px 'DM Sans', sans-serif; --m-num: 800 22px 'Unbounded', sans-serif; --m-rule: 1px dashed #b8bff5;
+  --m-tag-bg: #ff7ee2; --m-tag-ink: #4a0b3c; --m-tag-border: 2px solid #12124a; --l1: #2b2bff; --l2: #ff4fd8 }
+.s-y2k .card { border: 2px solid #12124a; border-radius: 26px; box-shadow: 0 4px 0 #12124a }
+.s-y2k .hero { background: linear-gradient(135deg, #c9d2ff 0%, #ffd6f7 50%, #c9fff3 100%) }
+.s-y2k .stat { background: #ffffffb3; border: 2px solid #12124a; border-radius: 999px; padding: 8px 14px; align-items: center; text-align: center }
+
+/* 13 Pixel Art */
+.s-pixel { --m-bg: #0f380f; --m-ink: #0f380f; --m-card: #9bbc0f; --m-muted: #306230; --m-hi: #0f380f; --m-good: #0f380f; --m-bad: #0f380f;
+  --m-body: 'VT323', monospace; --m-display: 400 22px 'Press Start 2P', monospace; --m-track: 0; --m-h3: 400 11px 'Press Start 2P', monospace;
+  --m-eyebrow: 400 16px 'VT323', monospace; --m-num: 400 15px 'Press Start 2P', monospace; --m-rule: 2px dotted #306230;
+  --m-tag-bg: #8bac0f; --m-tag-ink: #0f380f; --m-tag-border: 2px solid #0f380f; --m-tag-r: 0; --l1: #0f380f; --l2: #306230; font-size: 18px; gap: 20px; padding: 26px }
+.s-pixel .card { box-shadow: 0 -4px 0 0 #0f380f, 0 4px 0 0 #0f380f, -4px 0 0 0 #0f380f, 4px 0 0 0 #0f380f, inset -4px -4px 0 0 #8bac0f }
+.s-pixel .greet { line-height: 1.5 }
+.s-pixel .stat { background: #8bac0f; padding: 8px; gap: 6px }
+.s-pixel .amt { font-size: 18px }
+.s-pixel table { font-size: 18px }
+.s-pixel svg path { stroke-linejoin: miter !important }
+
+/* 14 Wabi-Sabi */
+.s-wabi { --m-bg: #e6e2d6; --m-ink: #38372f; --m-card: #efece4; --m-muted: #7a776a; --m-hi: #5f6e44; --m-good: #5f6e44; --m-bad: #9a5a3c;
+  --m-body: 'Zen Kaku Gothic New', sans-serif; --m-display: 500 40px 'Shippori Mincho', serif; --m-track: 0; --m-h3: 700 16px 'Shippori Mincho', serif;
+  --m-eyebrow: 400 12px 'Zen Kaku Gothic New', sans-serif; --m-num: 500 26px 'Shippori Mincho', serif; --m-rule: 1px solid #d6d0c1;
+  --m-tag-border: 1px solid #b9b19c; --m-tag-ink: #5f6e44; --l1: #5f6e44; --l2: #b08d6a; gap: 22px; padding: 30px }
+.s-wabi .card { border: 1px solid #cfc8b6; border-radius: 26px 12px 30px 14px }
+.s-wabi .hero { border-radius: 14px 34px 18px 40px; background: #dcd6c6 }
+.s-wabi .eyebrow { letter-spacing: 0.2em }
+
+/* 15 Scrapbook */
+.s-scrap { --m-bg: #cfb48a; --m-ink: #2b2620; --m-card: #fffdf6; --m-muted: #6b6255; --m-hi: #c0392b; --m-good: #2e7d32; --m-bad: #c0392b;
+  --m-body: 'Special Elite', monospace; --m-display: 700 46px 'Caveat', cursive; --m-track: 0; --m-h3: 700 24px 'Caveat', cursive;
+  --m-eyebrow: 400 12px 'Special Elite', monospace; --m-num: 700 34px 'Caveat', cursive; --m-rule: 1px dashed #c9bfa8;
+  --m-tag-bg: #ffe066; --m-tag-ink: #2b2620; --m-tag-border: 0; --m-tag-r: 2px; --l1: #c0392b; --l2: #2f6fb3; gap: 26px; padding: 34px 28px;
+  background-image: radial-gradient(#00000014 1px, transparent 1px); background-size: 6px 6px }
+.s-scrap .card { position: relative; box-shadow: 2px 3px 0 #00000026 }
+.s-scrap .card::before { content: ""; position: absolute; top: -10px; left: 50%; width: 76px; height: 20px; background: #fff4b8cc; transform: translateX(-50%) rotate(-3deg) }
+.s-scrap .hero { transform: rotate(-0.8deg) } .s-scrap .chart { transform: rotate(1deg) } .s-scrap .latest { transform: rotate(-1.2deg); background: #fef3f0 } .s-scrap .table { transform: rotate(0.3deg) }
+
+/* 16 Maximalism */
+.s-max { --m-ink: #111; --m-card: #fff; --m-muted: #2d2d2d; --m-hi: #111; --m-good: #006b3c; --m-bad: #b3001b;
+  --m-body: 'Bricolage Grotesque', sans-serif; --m-display: 800 44px 'Bricolage Grotesque', sans-serif; --m-track: -0.03em; --m-h3: 700 22px 'Playfair Display', serif;
+  --m-eyebrow: 500 12px 'Bricolage Grotesque', sans-serif; --m-num: 800 28px 'Bricolage Grotesque', sans-serif; --m-rule: 2px solid #111;
+  --m-tag-bg: #ff3d7f; --m-tag-ink: #fff; --m-tag-border: 0; --l1: #111; --l2: #ff3d7f;
+  background: repeating-linear-gradient(45deg, #ff3d7f 0 14px, #ff6b9b 14px 28px) }
+.s-max h3 { font-style: italic }
+.s-max .card { border: 3px solid #111; border-radius: 18px }
+.s-max .hero { background-color: #1f3cff; background-image: radial-gradient(#ffffff40 2px, transparent 2px); background-size: 14px 14px; color: #fff; --m-muted: #dfe5ff; --m-good: #9dffcb; --m-bad: #ffb3c1 }
+.s-max .greet em { font: italic 700 1em 'Playfair Display', serif; color: #ffd400 }
+.s-max .chart { background: #ffd400 } .s-max .latest { background: #00a676; color: #fff; --m-muted: #e3fff2; --m-hi: #fff }
+.s-max .stat { background: #ffd400; color: #111; border: 2px solid #111; border-radius: 12px; padding: 8px 10px; --m-muted: #333 }
+.s-max .stat .up { color: #006b3c } .s-max .stat .down { color: #b3001b } .s-max .stat .l { color: #333 }
+
+/* 17 Conceptual Sketch */
+.s-sketch { --m-bg: #fdfdfb; --m-ink: #262626; --m-card: #fff; --m-muted: #6a6a6a; --m-hi: #2453d6; --m-good: #2453d6; --m-bad: #d23a2a;
+  --m-body: 'Architects Daughter', cursive; --m-display: 700 46px 'Caveat', cursive; --m-track: 0; --m-h3: 700 22px 'Caveat', cursive;
+  --m-eyebrow: 400 13px 'Architects Daughter', cursive; --m-num: 700 30px 'Caveat', cursive; --m-rule: 1.5px dashed #9a9a9a;
+  --m-tag-bg: #fff27a; --m-tag-ink: #262626; --m-tag-border: 0; --l1: #2453d6; --l2: #9a9a9a; gap: 22px;
+  background-image: linear-gradient(#e8eef6 1px, transparent 1px), linear-gradient(90deg, #e8eef6 1px, transparent 1px); background-size: 22px 22px }
+.s-sketch .card { border: 2px solid #262626; border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px }
+.s-sketch .stat { border: 1.5px solid #262626; border-radius: 12px 40px 14px 30px / 30px 12px 40px 14px; padding: 6px 10px }
+.s-sketch .amt { text-decoration: underline wavy #fff27a; text-underline-offset: 6px }
+
+/* 01 Lab notebook (dark editorial, after the Neuron reference). Own layout, not the shared skeleton. */
+.lab { --bg: #0a0a0a; --ink: #f1f0ec; --mute: #908f8a; --faint: #3a3936; --line: #262624; --chip: #1f1f1d;
+  --serif: 'Instrument Serif', serif; --sans: 'Inter', sans-serif; --mono: 'JetBrains Mono', monospace; --l1: var(--ink);
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font: 14px/1.55 var(--sans); }
+.lab[data-mode="light"] { --bg: #f4f3ef; --ink: #0d0d0c; --mute: #63625c; --faint: #c9c7bf; --line: #dcdad3; --chip: #e6e4de }
+.lab * { min-width: 0 }
+.lab button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer }
+.lab button:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px }
+.lab .mono { margin: 0; font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute) }
+.lab .mono b { color: var(--ink); font-weight: 500 }
+.lab em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -.01em }
+
+.lab__bar { display: flex; align-items: center; gap: 10px; padding: 16px 24px }
+.lab__logo { display: flex; align-items: center; gap: 3px; font: 600 15px var(--sans); letter-spacing: -.02em }
+.lab__logo i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink) }
+.lab__nav { display: flex; gap: 2px; margin-inline: auto; padding: 4px; border: 1px solid var(--line); border-radius: 999px }
+.lab__nav button { padding: 6px 14px; border-radius: 999px; color: var(--mute); font-size: 13px }
+.lab__nav button.on { background: var(--chip); color: var(--ink) }
+.lab__nav sup, .lab__tabs sup { font: 500 9px var(--mono); color: var(--mute); margin-left: 4px }
+.lab__live { display: flex; align-items: center; gap: 6px; font: 500 10px var(--mono); letter-spacing: .08em; color: var(--mute) }
+.lab__live i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink) }
+.lab__k { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border: 1px solid var(--line) !important; border-radius: 999px; color: var(--mute) !important; font-size: 13px !important }
+.lab__k kbd { font: 500 10px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px }
+.lab__mode { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line) !important; border-radius: 50% }
+
+.lab__head { position: relative; display: grid; gap: 18px; padding: 36px 24px 28px }
+.lab__title { margin: 0; font: 400 clamp(42px, 7.4vw, 78px)/.98 var(--sans); letter-spacing: -.045em }
+.lab__title em { font-size: 1.07em; letter-spacing: -.02em }
+.lab__ghost { position: absolute; top: 14px; right: 22px; display: grid; justify-items: end; pointer-events: none }
+.lab__ghost span { font: italic 400 clamp(92px, 15vw, 156px)/.9 var(--serif); color: transparent; -webkit-text-stroke: 1px var(--mute) }
+.lab__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px }
+.lab__lede { margin: 0; max-width: 46ch; color: var(--mute); font-size: 16px }
+.lab__lede b { color: var(--ink); font-weight: 500 }
+.lab__meta { display: grid; justify-items: end; gap: 10px }
+.lab__pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px }
+.lab__pill { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px }
+.lab__dots { letter-spacing: .2em; color: var(--ink) }
+
+.lab__tabs { display: flex; align-items: center; gap: 28px; padding: 0 24px; border-block: 1px solid var(--line); overflow-x: auto; scrollbar-width: none }
+.lab__tabs button { padding: 16px 0 15px; color: var(--mute); border-bottom: 1px solid transparent !important; white-space: nowrap }
+.lab__tabs button sup { margin: 0 6px 0 0 }
+.lab__tabs button.on { color: var(--ink); border-bottom-color: var(--ink) !important }
+.lab__prog { display: flex; align-items: center; gap: 10px; margin-left: auto }
+.lab__prog i { position: relative; width: 72px; height: 1px; background: var(--line) }
+.lab__prog i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p, 25%); background: var(--ink) }
+
+.lab__sec { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 24px; padding: 32px 24px; border-bottom: 1px solid var(--line); scroll-margin-top: 12px }
+.lab__sec:last-child { border-bottom: 0 }
+.lab__h { margin: 0 0 18px; font: 400 30px/1.1 var(--sans); letter-spacing: -.03em }
+
+.lab__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line) }
+.lab__stat { display: grid; gap: 4px; padding: 16px 14px 0 0 }
+.lab__stat + .lab__stat { padding-left: 16px; border-left: 1px solid var(--line) }
+.lab__stat b { font: 400 clamp(26px, 3.4vw, 36px)/1 var(--sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap }
+.lab__stat .d { font: 500 11px var(--mono); color: var(--ink) }
+.lab__stat .d.meh { color: var(--mute) }
+.lab__sessions { display: grid; gap: 8px; margin-top: 22px }
+.lab__session { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px }
+.lab__session span:first-child { flex: 1 }
+.lab__session .n { font-variant-numeric: tabular-nums; font-weight: 500 }
+.lab__stamp { display: inline-block; padding: 3px 8px; font: 600 11px var(--mono); letter-spacing: .16em; border: 1.5px solid currentColor; border-radius: 4px; transform: rotate(-7deg) }
+.lab__stamp--due { color: var(--mute); border-style: dashed; transform: rotate(3deg) }
+
+.lab__charts { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px }
+.lab__panel { display: grid; align-content: start; gap: 12px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 16px }
+.lab__panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px }
+.lab__seg { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px }
+.lab__seg button { padding: 5px 11px; border-radius: 999px; font: 500 10px var(--mono); letter-spacing: .08em; color: var(--mute) }
+.lab__seg button.on { background: var(--ink); color: var(--bg) }
+.lab svg { display: block; width: 100%; height: auto; overflow: visible }
+.lab svg text { font: 500 9px var(--mono); letter-spacing: .06em; fill: var(--mute) }
+.lab svg .note { font: italic 400 15px var(--serif); letter-spacing: 0; fill: var(--ink) }
+.lab .grid line { stroke: var(--line) }
+.lab .l-earned, .lab .l-clients { transition: opacity .25s }
+.lab [data-show="earned"] .l-clients, .lab [data-show="clients"] .l-earned { opacity: .08 }
+.lab__key { display: flex; gap: 16px }
+.lab__key i { display: inline-block; width: 16px; vertical-align: middle; margin-right: 6px; border-top: 1.5px solid var(--ink) }
+.lab__key i.dash { border-top: 1.5px dashed var(--mute) }
+
+.lab__latest { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start }
+.lab__circled { position: relative; display: inline-block; margin: 20px 0 16px 14px; font: 400 clamp(44px, 6vw, 64px)/1 var(--sans); letter-spacing: -.045em; font-variant-numeric: tabular-nums }
+.lab__circled svg { position: absolute; inset: -18px -26px -16px -22px; width: calc(100% + 48px); height: calc(100% + 34px) }
+.lab__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px }
+.lab__quote { position: relative; padding: 18px 20px 20px; border: 1px solid var(--line); border-radius: 16px }
+.lab__quote::after { content: '“'; position: absolute; top: 2px; right: 16px; font: 400 64px/1 var(--serif); color: var(--mute) }
+.lab__quote p:last-child { margin: 10px 0 0; padding-right: 36px; font-size: 16px; line-height: 1.5 }
+
+.lab table { width: 100%; border-collapse: collapse }
+.lab th { padding: 0 8px 10px 0; text-align: left; font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); border-bottom: 1px solid var(--line) }
+.lab td { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--line); vertical-align: middle }
+.lab .r { text-align: right } .lab td.n { font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap }
+.lab td .lab__pill { font-size: 9.5px; padding: 3px 9px }
+
+/* Drawn-on effects: lines and the hand circles sketch in once the plate scrolls into view */
+.lab .draw { stroke-dasharray: 1; stroke-dashoffset: 0 }
+.lab__cursor { display: none }
+@media (prefers-reduced-motion: no-preference) {
+  .lab .draw { stroke-dashoffset: 1 }
+  .lab.is-in .draw { animation: lab-draw 1.1s cubic-bezier(.6, 0, .2, 1) forwards }
+  .lab.is-in .draw--late { animation-delay: .7s; animation-duration: .8s }
+  .lab .lab__stamp { opacity: 0 }
+  .lab.is-in .lab__stamp { animation: lab-stamp .35s cubic-bezier(.3, 1.6, .5, 1) 1s forwards }
+  .lab.is-in .lab__stamp--due { animation-delay: 1.15s }
+  .lab__live i { animation: lab-pulse 2s ease-in-out infinite }
+  .lab__nav button, .lab__seg button, .lab__tabs button { transition: background .2s, color .2s, border-color .2s }
+}
+@keyframes lab-draw { to { stroke-dashoffset: 0 } }
+@keyframes lab-stamp { from { opacity: 0; transform: scale(1.8) rotate(-14deg) } to { opacity: 1 } }
+@keyframes lab-pulse { 50% { opacity: .25 } }
+/* Ring cursor: desktop mouse only, the normal cursor stays visible */
+@media (pointer: fine) {
+  .lab__cursor { display: block; position: absolute; z-index: 2; top: 0; left: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 1px solid var(--ink); border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .2s, scale .2s }
+  .lab:hover .lab__cursor { opacity: .55 }
+  .lab__cursor.hot { scale: 1.7; opacity: .3 !important }
+}
+
+@media (max-width: 720px) {
+  .lab__bar { padding: 14px 16px }
+  .lab__nav, .lab__k { display: none }
+  .lab__live { margin-left: auto }
+  .lab__head { padding: 28px 16px 24px }
+  .lab__ghost { top: auto; bottom: 14px; right: 14px }
+  .lab__ghost span { font-size: 76px }
+  .lab__ghost .mono { display: none }
+  .lab__meta { justify-items: start } .lab__pills { justify-content: flex-start }
+  .lab__tabs { gap: 20px; padding: 0 16px } .lab__prog { display: none }
+  .lab__sec { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 24px 16px }
+  .lab__stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .lab__stat:nth-child(3) { padding-left: 0; border-left: 0 }
+  .lab__stat:nth-child(n+3) { margin-top: 16px; border-top: 1px solid var(--line) }
+  .lab__charts, .lab__latest { grid-template-columns: minmax(0, 1fr) }
+  .lab .hide-sm { display: none }
+}
+
+/* 02 Lab notebook, Overview v2: the bento layout from the dashboard reference, in Lab notebook type */
+.lab--ov { --card: #131312 }
+.lab--ov[data-mode="light"] { --card: #fbfaf7 }
+.lab--ov .lab__nav button.on { background: var(--ink); color: var(--bg) }
+.lab .ov__icon { width: 16px; height: 16px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+.ov { display: grid; gap: 14px; padding: 4px 24px 24px }
+.ov__btn { display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px !important; border: 1px solid var(--line) !important; border-radius: 999px; font-size: 13px !important; white-space: nowrap }
+.ov__btn--icon { width: 36px; padding: 0 !important }
+.ov__card { position: relative; display: grid; align-content: start; gap: 12px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 20px }
+.ov__card-head { display: flex; align-items: center; gap: 10px; min-height: 36px }
+.ov__card-head h4 { flex: 1; margin: 0; font: 500 14px var(--sans) }
+.ov__badge { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid var(--line); border-radius: 50% }
+
+.ov__top { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); gap: 12px }
+.ov__hello { display: grid; align-content: end; gap: 12px; padding: 8px 4px }
+.ov__name { margin: 0; font: 400 clamp(38px, 5vw, 54px)/1 var(--sans); letter-spacing: -.04em }
+.ov__name em { display: block }
+.ov__hello-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.ov__stat { min-height: 150px; align-content: space-between }
+.ov__stat b { display: block; margin-top: 18px; font: 400 clamp(28px, 3.1vw, 38px)/1 var(--sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap }
+.ov__stat .d { margin: 6px 0 0; font: 500 11px var(--mono); color: var(--mute) }
+.ov__stat .d strong { color: var(--ink); font-weight: 600 }
+.ov__stat--ink { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+.ov__stat--ink .mono, .ov__stat--ink .d, .ov__stat--ink .d strong { color: var(--bg) }
+.ov__stat--ink .d { opacity: .72 }
+.ov__stat--ink .ov__badge { border-color: color-mix(in srgb, var(--bg) 30%, transparent) }
+.ov__go { position: absolute; top: 14px; right: 14px; display: grid !important; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ink) !important; color: var(--bg) !important }
+.ov__stat--ink .ov__go { background: var(--bg) !important; color: var(--ink) !important }
+
+.ov__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.ov__chip { height: 36px; padding: 0 18px !important; border: 1px solid var(--line) !important; border-radius: 999px; font-size: 13px !important; color: var(--mute) !important }
+.ov__chip.on { background: var(--ink) !important; color: var(--bg) !important; border-color: var(--ink) !important }
+.ov__spacer { flex: 1 }
+
+.ov__grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, .95fr); grid-template-areas: "bars heat dues" "tasks tasks dues"; gap: 12px; align-items: start }
+.ov__tasks-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px }.ov__todo { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line) }
+.ov__todo .ov__check { margin-top: 2px }
+.ov__todo p { margin: 2px 0 0 }
+.ov__todo.is-done .ov__task-title { text-decoration: line-through; color: var(--mute) }
+.ov__tasks .ov__tasks-count { margin-right: 4px }
+.ov__grid > .ov__bars-card { grid-area: bars } .ov__grid > .ov__heat-card { grid-area: heat } .ov__grid > .ov__dues { grid-area: dues } .ov__grid > .ov__tasks { grid-area: tasks }
+.ov__bars-card, .ov__heat-card { align-self: stretch }.ov__bars [data-i] { cursor: pointer; outline: none }
+.ov__bars [data-i]:focus-visible .track { stroke: var(--ink); stroke-width: 1.5 }
+
+.ov__heat { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); gap: 4px; align-items: center }
+.ov__heat .mono { font-size: 9px; letter-spacing: .04em }
+.ov__heat .col { text-align: center }
+.ov__cell { height: 22px; border-radius: 6px }
+.ov__cell.h0 { border: 1px dashed var(--line) }
+.ov__cell.h1 { border: 1px solid var(--line); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--mute) 55%, transparent) 0 1px, transparent 1px 5px) }
+.ov__cell.h2 { background: repeating-linear-gradient(135deg, var(--mute) 0 1.5px, transparent 1.5px 4px) }
+.ov__cell.h3 { background: var(--mute) }
+.ov__cell.h4 { background: var(--ink) }
+.ov__legend { display: flex; flex-wrap: wrap; gap: 4px 10px }
+.ov__legend span { display: inline-flex; align-items: center; gap: 5px }
+.ov__legend .ov__cell { width: 12px; height: 12px; border-radius: 3px }
+.ov__selectwrap { position: relative; display: inline-flex; align-items: center }
+.ov__selectwrap select { appearance: none; height: 34px; padding: 0 32px 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--ink); color: var(--bg); font: 500 13px var(--sans); cursor: pointer }
+.ov__selectwrap .ov__icon { position: absolute; right: 11px; color: var(--bg); pointer-events: none }
+.ov__insight { margin: 0; font-size: 14px; color: var(--mute) }
+.ov__insight em { color: var(--ink); font-size: 1.08em }
+
+.ov__due { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.ov__due:last-of-type { border-bottom: 0 }
+.ov__avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--chip); font: 500 11px var(--mono) }
+.ov__due p { margin: 0 }
+.ov__due .t { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ov__due .n { font-variant-numeric: tabular-nums; font-weight: 500; text-align: right; white-space: nowrap }
+.ov__due.is-paid .t, .ov__due.is-paid .n { text-decoration: line-through; color: var(--mute) }
+.ov__switch { position: relative; width: 42px; height: 24px; border: 1px solid var(--line) !important; border-radius: 999px; background: var(--chip) !important }
+.ov__switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--mute) }
+.ov__switch[aria-checked="true"] { background: var(--ink) !important; border-color: var(--ink) !important }
+.ov__switch[aria-checked="true"]::after { translate: 18px 0; background: var(--bg) }
+.ov__remind { height: 28px; padding: 0 12px !important; border: 1px solid var(--line) !important; border-radius: 999px; font: 500 10px var(--mono) !important; letter-spacing: .08em; white-space: nowrap }
+.ov__remind[aria-pressed="true"] { color: var(--mute) !important }
+.ov__tag-late { font: 600 10px var(--mono); letter-spacing: .06em; color: var(--ink) }
+.ov__net { display: flex; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line) }
+
+.ov__tasks-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px }
+.ov__tasks-head h4 { margin: 0; font: 400 26px/1.1 var(--sans); letter-spacing: -.03em }
+.ov__views { display: flex; gap: 2px }
+.ov__views button { display: flex; align-items: center; gap: 6px; padding: 6px 10px !important; border-radius: 8px; color: var(--mute) !important; font-size: 13px !important }
+.ov__views button.on { background: var(--chip) !important; color: var(--ink) !important }
+.ov__tbl { overflow-x: auto }
+.ov__tbl table { min-width: 600px }
+.ov__tbl th { white-space: nowrap }
+.ov__tbl td { padding-block: 9px; white-space: nowrap }
+.ov__tbl td:nth-child(2) { white-space: normal }
+.ov__tbl tr:hover .ov__grip { opacity: 1 }
+.ov__grip { opacity: 0; color: var(--mute); font-size: 11px; letter-spacing: -2px; width: 12px }
+.ov__task-name { display: flex; align-items: center; gap: 10px }
+.ov__check { display: grid !important; place-items: center; flex: none; width: 18px; height: 18px; border: 1.5px solid var(--mute) !important; border-radius: 5px }
+.ov__check .ov__icon { width: 12px; height: 12px; stroke-width: 2.4 }
+.ov__check[aria-checked="true"] { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--bg) !important }
+.ov__task-title { padding: 1px 2px; border-radius: 4px; outline: none }
+.ov__task-title:focus { background: var(--chip) }
+tr.is-done .ov__task-title, .ov__tcard.is-done .ov__task-title { text-decoration: line-through; color: var(--mute) }
+.ov__status { display: inline-flex !important; align-items: center; gap: 6px; padding: 3px 10px 3px 8px !important; border-radius: 999px; background: var(--chip) !important; font-size: 12px !important; white-space: nowrap }
+.ov__status i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--mute) }
+.ov__status--doing i { border-color: var(--ink); background: linear-gradient(90deg, var(--ink) 50%, transparent 50%) }
+.ov__status--done i { border-color: var(--ink); background: var(--ink) }
+.ov__today { padding: 2px 6px; border-radius: 4px; background: var(--ink); color: var(--bg); font: 600 10px var(--mono); letter-spacing: .08em }
+.ov__new { display: flex !important; align-items: center; gap: 8px; padding: 8px 0 0 !important; color: var(--mute) !important; font-size: 13px !important }
+.ov__board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.ov__col { display: grid; align-content: start; gap: 8px; padding: 10px; border-radius: 14px; background: var(--chip) }
+.ov__col-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px }
+.ov__tcard { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 14px }
+.ov__tcard .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px }
+@media (prefers-reduced-motion: no-preference) {
+  .ov__switch::after { transition: translate .2s }
+  .ov__chip, .ov__views button, .ov__switch { transition: background .2s, color .2s }
+}
+@media (max-width: 720px) {
+  .ov { padding: 4px 16px 16px }
+  .ov__top, .ov__grid, .ov__board { grid-template-columns: minmax(0, 1fr) }
+  .ov__grid { grid-template-areas: "bars" "heat" "dues" "tasks" }
+  .ov__tasks-body { grid-template-columns: minmax(0, 1fr) }
+  .ov__name em { display: inline }
+  .ov__stat { min-height: 0 }
+  .ov__btn .lbl { display: none }
+  .ov__btn:has(.lbl) { width: 36px; padding: 0 !important }
+  .ov__tbl table { min-width: 560px }
+}
+
+@media (prefers-reduced-motion: no-preference) { .legend a { transition: background .15s } }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Style directions for Know Your Money</h1>
+    <p>Every plate below is the same dashboard with the same numbers: your profile and this month's stats, clients against earnings, the latest purchase, and recent purchases. Only the style changes, so you can judge the look on its own. Pick one, or name two and say what you like from each.</p>
+    <p style="margin-top:10px">New: <b>01 Lab notebook</b> is a fuller, working mockup based on the Neuron reference. Try the tabs, the Earned / Clients toggle on the chart, and the ◐ button for light mode. <b>02 Overview v2</b> takes the bento layout from your dashboard reference: click the bars, change the category on “When you spend”, mark bills paid, and tick off or rename items in the small To do list.</p>
+    <nav class="legend" aria-label="Jump to a style" id="legend"></nav>
+  </header>
+  <main id="plates" style="display:grid;gap:56px"></main>
+  <p class="note">The numbers are the made-up demo account. The fonts are real Google Fonts, so each style can be built exactly as shown.</p>
+</div>
+
+<script>
+const STYLES = [
+  { id: 'lab', name: 'Lab notebook', feel: 'A research paper read at night: calm, exact, a little literary', fit: 'Distinctive but easy on the eyes every day; the numbers stay the hero', effort: 'Medium',
+    render: () => labDashboard() },
+  { id: 'lab-ov', name: 'Lab notebook · Overview v2', feel: 'The bento layout from your reference, in Lab notebook type', fit: 'Answers “what came in, what went out, what’s due, what’s left” on one screen', effort: 'High',
+    render: () => labOverview() },
+  { id: 'brutal', cls: 's-brutal', name: 'Neo-Brutalism', feel: 'Loud, honest, a bit playful', fit: 'Stands out in a portfolio; can tire the eyes in daily use', effort: 'Low',
+    greet: 'Hey Demo,<br>you’re up.' },
+  { id: 'swiss', cls: 's-swiss', name: 'Swiss Design', feel: 'Precise, confident, grid-first', fit: 'Numbers read fastest of all six; looks serious to recruiters', effort: 'Low',
+    greet: 'December.<br>₹30,040 in.' },
+  { id: 'edit', cls: 's-edit', name: 'Editorial', feel: 'Like a personal finance column', fit: 'Calm and readable; feels like a report, less like an app', effort: 'Medium',
+    greet: 'A <em>good</em> month,<br>so far.' },
+  { id: 'bento', cls: 's-bento', name: 'Bento Grid', feel: 'Modern product, Apple-like tiles', fit: 'Familiar and clean; scales well as screens are added', effort: 'Low',
+    greet: 'Good evening,<br>Demo' },
+  { id: 'clay', cls: 's-clay', name: 'Claymorphism', feel: 'Soft, friendly, touchable', fit: 'Warm and approachable; weaker contrast for dense tables', effort: 'Medium',
+    greet: 'Hi Demo!<br>Nice week.' },
+  { id: 'lux', cls: 's-lux', name: 'Luxury Typography', feel: 'Private banking, quiet wealth', fit: 'Most distinctive; big serif numbers need care on phones', effort: 'Medium',
+    greet: 'Your <em>December</em><br>ledger' },
+  { id: 'min', cls: 's-min', name: 'Minimalism', feel: 'Silent, airy, nothing extra', fit: 'Very readable; can look unfinished if spacing isn’t perfect', effort: 'Low',
+    greet: 'December<br>₹12,340 saved' },
+  { id: 'glass', cls: 's-glass', name: 'Glassmorphism', feel: 'Frosted panels over colour', fit: 'What you have now, done properly; still a common look', effort: 'Low',
+    greet: 'Good evening,<br>Demo' },
+  { id: 'neu', cls: 's-neu', name: 'Neumorphism', feel: 'Soft pressed plastic', fit: 'Pleasant but low contrast; hard to make accessible', effort: 'Medium',
+    greet: 'Hello Demo,<br>all calm.' },
+  { id: 'cyber', cls: 's-cyber', name: 'Cyberpunk', feel: 'Hacker terminal, night city', fit: 'Fun and bold; matches your light-tunnel welcome screen', effort: 'Medium',
+    greet: 'SYS.LEDGER<br>// DEC_2026' },
+  { id: 'synth', cls: 's-synth', name: 'Synthwave', feel: '80s neon sunset', fit: 'Very fun in a demo; glow effects get heavy on dense data', effort: 'Medium',
+    greet: 'Night drive,<br>Demo' },
+  { id: 'y2k', cls: 's-y2k', name: 'Y2K Aesthetic', feel: 'Chrome, bubbles, early web', fit: 'Playful and trendy; may date quickly', effort: 'Medium',
+    greet: 'hey demo ✦<br>u r up' },
+  { id: 'pixel', cls: 's-pixel', name: 'Pixel Art', feel: 'Retro handheld game', fit: 'Great as a novelty theme; too tiring for a main look', effort: 'High',
+    greet: 'LVL 12<br>SAVER' },
+  { id: 'wabi', cls: 's-wabi', name: 'Wabi-Sabi', feel: 'Earthy, imperfect, unhurried', fit: 'Calm and unusual for finance; feels mindful about money', effort: 'Medium',
+    greet: 'A quiet<br>December' },
+  { id: 'scrap', cls: 's-scrap', name: 'Scrapbook', feel: 'Taped notes on kraft paper', fit: 'Charming and personal; messy for real daily tracking', effort: 'High',
+    greet: 'Demo’s money<br>diary' },
+  { id: 'max', cls: 's-max', name: 'Maximalism', feel: 'Loud colour, pattern, mixed type', fit: 'Unforgettable portfolio piece; hardest to keep readable', effort: 'High',
+    greet: 'Big <em>December</em><br>energy' },
+  { id: 'sketch', cls: 's-sketch', name: 'Conceptual Sketch', feel: 'Hand-drawn wireframe', fit: 'Charming for a prototype or case study, not a real app', effort: 'Medium',
+    greet: 'Demo’s<br>money map' },
+];
+
+const DATA = {
+  stats: [['5', 'Clients', '−16.7%', 'down'], ['₹30K', 'Earned', '+5.3%', 'up'], ['₹17.7K', 'Spent', '−7.8%', 'up'], ['₹12.3K', 'Saved', '+23.8%', 'up']],
+  months: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  earned: [24.1, 23.2, 31.5, 26.4, 28.6, 30.0],
+  clients: [6, 5, 7, 5, 6, 5],
+  rows: [
+    ['Amazon – laptop backpack', 'Shopping', '2 Dec', '₹1,899', [0,0,3,0,0,4,0,0,0,2,0,0,5,0,0,0,3,0,0,0,0,4,0,0,0,0,2,0,0,6]],
+    ['Electricity bill', 'Bills', '1 Dec', '₹2,151', [0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,5]],
+    ['Pharmacy', 'Health', '30 Nov', '₹494', [0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0]],
+  ],
+};
+
+function smooth(points) {
+  return points.map((p, i, a) => {
+    if (i === 0) return `M${p[0]},${p[1]}`;
+    const p0 = a[i - 2] || a[i - 1], p1 = a[i - 1], p2 = p, p3 = a[i + 1] || p;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    return `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0]},${p2[1].toFixed(1)}`;
+  }).join(' ');
+}
+
+function trendSvg(curved) {
+  const W = 300, H = 120, L = 6, R = 294, T = 10, B = 96;
+  const x = (i) => L + (i * (R - L)) / 5;
+  const yE = (v) => B - ((v - 20) / 14) * (B - T);
+  const yC = (v) => B - ((v - 3) / 5) * (B - T);
+  const pe = DATA.earned.map((v, i) => [x(i), yE(v)]);
+  const pc = DATA.clients.map((v, i) => [x(i), yC(v)]);
+  const path = (p) => (curved ? smooth(p) : 'M' + p.map((q) => q.join(',')).join(' L'));
+  const labels = DATA.months.map((m, i) => `<text x="${x(i)}" y="114" text-anchor="middle" style="fill:var(--m-muted);font-size:10px">${m}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Earnings rose from about ₹24K in July to ₹30K in December; clients stayed between 5 and 7 a month.">
+    <line x1="${L}" x2="${R}" y1="${B}" y2="${B}" style="stroke:var(--m-muted);stroke-opacity:.35"/>
+    <rect x="${x(5) - 9}" y="${T - 4}" width="18" height="${B - T + 4}" rx="${curved ? 9 : 0}" style="fill:var(--m-muted);fill-opacity:.14"/>
+    <path d="${path(pc)}" style="fill:none;stroke:var(--l2);stroke-width:2;stroke-linejoin:round"/>
+    <path d="${path(pe)}" style="fill:none;stroke:var(--l1);stroke-width:3;stroke-linejoin:round"/>
+    <circle cx="${pe[5][0]}" cy="${pe[5][1]}" r="4.5" style="fill:var(--l1)"/>
+    ${labels}</svg>`;
+}
+
+function spark(values) {
+  const W = 90, H = 24, max = Math.max(...values, 1);
+  const pts = values.map((v, i) => `${((i * W) / (values.length - 1)).toFixed(1)},${(H - 2 - (v / max) * (H - 4)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:90px" aria-hidden="true"><polyline points="${pts}" style="fill:none;stroke:var(--l1);stroke-width:1.75;stroke-linejoin:round"/></svg>`;
+}
+
+function dashboard(s) {
+  const curved = ['bento', 'clay', 'lux', 'edit', 'min', 'glass', 'neu', 'synth', 'y2k', 'wabi', 'max'].includes(s.id);
+  const stats = DATA.stats.map(([v, l, d, dir]) => `<div class="stat"><span class="v">${v}</span><span class="l">${l}</span><span class="d ${dir}">${d}</span></div>`).join('');
+  const rows = DATA.rows.map(([t, c, d, a, sp]) => `<tr><td>${t}</td><td><span class="tag">${c}</span></td><td class="hide-sm">${d}</td><td class="r n">${a}</td><td class="r hide-sm">${spark(sp)}</td></tr>`).join('');
+  return `<div class="m ${s.cls}">
+    <section class="card hero" aria-label="This month">
+      <p class="eyebrow">This month · December 2026</p>
+      <p class="greet">${s.greet}</p>
+      <p class="sub">14 sessions with 5 clients so far.</p>
+      <div class="stats">${stats}</div>
+    </section>
+    <section class="card chart" aria-label="Clients vs earnings">
+      <h3>Clients vs earnings</h3>${trendSvg(curved)}
+    </section>
+    <section class="card latest" aria-label="Latest purchase">
+      <h3>Latest purchase</h3>
+      <p class="amt">₹1,899</p>
+      <div class="row-meta"><span>Laptop backpack</span><span class="tag">Shopping</span><span>2 Dec · Card</span></div>
+    </section>
+    <section class="card table" aria-label="Recent purchases">
+      <h3>Recent purchases</h3>
+      <div class="tbl"><table><thead><tr><th>Purchase</th><th>Category</th><th class="hide-sm">Date</th><th class="r">Amount</th><th class="r hide-sm">30 days</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </section>
+  </div>`;
+}
+
+/* ---------- 01 Lab notebook ---------- */
+// A loose, slightly overshooting loop, like a pen circling a number.
+function handCircle(cx, cy, rx, ry) {
+  const pts = [];
+  for (let k = 0; k <= 44; k++) {
+    const t = -0.5 + (k / 44) * (Math.PI * 2 + 0.85);
+    const wob = 1 + 0.05 * Math.sin(3 * t + 1) + (k / 44) * 0.07;
+    pts.push(`${(cx + Math.cos(t) * rx * wob).toFixed(1)},${(cy + Math.sin(t) * ry * wob - (k / 44) * 4).toFixed(1)}`);
+  }
+  return 'M' + pts.join(' L');
+}
+
+function labTrend() {
+  const W = 520, H = 228, L = 34, R = 492, T = 14, B = 192;
+  const x = (i) => L + (i * (R - L)) / 5;
+  const yE = (v) => B - ((v - 20) / 14) * (B - T);
+  const yC = (v) => B - ((v - 3) / 5) * (B - T);
+  const pe = DATA.earned.map((v, i) => [x(i), yE(v)]);
+  const pc = DATA.clients.map((v, i) => [x(i), yC(v)]);
+  const line = (p) => 'M' + p.map((q) => q.map((n) => n.toFixed(1)).join(',')).join(' L');
+  const grid = [20, 24, 28, 32].map((v) => `<line x1="${L}" x2="${R}" y1="${yE(v)}" y2="${yE(v)}"/><text x="${L - 8}" y="${yE(v) + 3}" text-anchor="end">₹${v}K</text>`).join('')
+    + [4, 6, 8].map((v) => `<text x="${R + 8}" y="${yC(v) + 3}">${v}</text>`).join('')
+    + DATA.months.map((m, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${B}"/><text x="${x(i)}" y="${B + 18}" text-anchor="middle">${m.toUpperCase()}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Earnings rose from about ₹24K in July to ₹30K in December; clients stayed between 5 and 7 a month.">
+    <g class="grid">${grid}</g>
+    <g class="l-clients"><path pathLength="1" d="${line(pc)}" style="fill:none;stroke:var(--mute);stroke-width:1.25;stroke-dasharray:.008 .008"/>
+      ${pc.map(([a, b]) => `<circle cx="${a}" cy="${b.toFixed(1)}" r="3" style="fill:var(--bg);stroke:var(--mute);stroke-width:1.25"/>`).join('')}</g>
+    <g class="l-earned"><path class="draw" pathLength="1" d="${line(pe)}" style="fill:none;stroke:var(--ink);stroke-width:1.5"/>
+      ${pe.map(([a, b]) => `<circle cx="${a}" cy="${b.toFixed(1)}" r="3.2" style="fill:var(--ink)"/>`).join('')}
+      <text x="${pe[5][0] - 8}" y="${pe[5][1] - 10}" text-anchor="end" style="fill:var(--ink)">₹30.0K · NOW</text></g>
+  </svg>`;
+}
+
+// Spent vs budget per category: dashed tick = budget, dot = spent, the line between = how far off.
+const BUDGET = [['FOOD', 4.0, 4.3], ['RENT', 6.0, 6.0], ['TRVL', 2.0, 1.1], ['BILLS', 2.5, 2.2], ['SHOP', 2.0, 3.6], ['HLTH', 1.0, 0.5]];
+function labBudget() {
+  const W = 320, H = 228, L = 30, R = 312, T = 14, B = 192;
+  const x = (i) => L + ((i + 0.5) * (R - L)) / BUDGET.length;
+  const y = (v) => B - (v / 7) * (B - T);
+  const grid = [0, 2, 4, 6].map((v) => `<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 3}" text-anchor="end">${v ? `₹${v}K` : '0'}</text>`).join('');
+  const marks = BUDGET.map(([c, bud, spent], i) => {
+    const over = spent > bud;
+    return `<line x1="${x(i) - 13}" x2="${x(i) + 13}" y1="${y(bud)}" y2="${y(bud)}" style="stroke:var(--mute);stroke-width:1.25;stroke-dasharray:3 3"/>
+      <line x1="${x(i)}" x2="${x(i)}" y1="${y(bud)}" y2="${y(spent)}" style="stroke:${over ? 'var(--ink)' : 'var(--mute)'};stroke-width:1"/>
+      <circle cx="${x(i)}" cy="${y(spent).toFixed(1)}" r="3.6" style="fill:${over ? 'var(--ink)' : 'var(--bg)'};stroke:var(--ink);stroke-width:1.25"/>
+      <text x="${x(i)}" y="${B + 18}" text-anchor="middle">${c}</text>`;
+  }).join('');
+  const sx = x(4), sy = (y(2.0) + y(3.6)) / 2, sr = (y(2.0) - y(3.6)) / 2 + 14;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending against budget this month. Shopping is ₹1.6K over, food slightly over; rent on budget; travel, bills and health under.">
+    <g class="grid">${grid}</g>${marks}
+    <path class="draw draw--late" pathLength="1" d="${handCircle(sx, sy, 17, sr)}" style="fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round"/>
+    <text class="note" x="${sx - 24}" y="${y(3.6) - 12}" text-anchor="end">+₹1.6K over</text>
+  </svg>`;
+}
+
+function labDashboard() {
+  const stats = [['5', 'Clients', '↓ 16.7% vs Nov', 'meh'], ['₹30,040', 'Earned', '↑ 5.3% vs Nov', ''], ['₹17,700', 'Spent', '↓ 7.8% vs Nov', ''], ['₹12,340', 'Saved', '↑ 23.8% vs Nov', '']]
+    .map(([v, l, d, c]) => `<div class="lab__stat"><p class="mono">${l}</p><b>${v}</b><span class="d ${c}">${d}</span></div>`).join('');
+  const rows = DATA.rows.map(([t, c, d, a, sp]) => `<tr><td>${t}</td><td><span class="lab__pill">${c}</span></td><td class="mono hide-sm">${d}</td><td class="r n">${a}</td><td class="r hide-sm">${spark(sp)}</td></tr>`).join('');
+  const tabs = ['Overview', 'Earnings', 'Latest', 'Recent'].map((t, i) => `<button type="button" data-tab="${i}" class="${i ? '' : 'on'}"><sup>0${i + 1}</sup>${t}</button>`).join('');
+  return `<div class="lab" data-mode="dark">
+    <div class="lab__cursor" aria-hidden="true"></div>
+    <header class="lab__bar">
+      <span class="lab__logo">KYM<i></i></span>
+      <nav class="lab__nav" aria-label="Sections"><button type="button" class="on">Dashboard</button><button type="button">Clients<sup>06</sup></button><button type="button">Inbox<sup>03</sup></button><button type="button">Trading<sup>—</sup></button></nav>
+      <span class="lab__live"><i></i>SBI SYNC · LIVE</span>
+      <button type="button" class="lab__k">Search <kbd>⌘K</kbd></button>
+      <button type="button" class="lab__mode" aria-label="Switch light or dark">◐</button>
+    </header>
+    <div class="lab__head">
+      <p class="mono">Dashboard / December 2026 / <b>Day 03 of 31</b></p>
+      <p class="lab__title">Good evening, <em>Demo.</em></p>
+      <div class="lab__ghost" aria-hidden="true"><span>05</span><p class="mono">Clients · Dec</p></div>
+      <div class="lab__row">
+        <p class="lab__lede"><b>₹30,040</b> in from five clients, <b>₹17,700</b> out. You're keeping <em>41 paise</em> of every rupee.</p>
+        <div class="lab__meta">
+          <div class="lab__pills"><span class="lab__pill">Consulting</span><span class="lab__pill">UPI + Card</span><span class="lab__pill">Auto-import on</span></div>
+          <p class="mono">Savings rate <span class="lab__dots">●●○</span></p>
+        </div>
+      </div>
+    </div>
+    <nav class="lab__tabs" aria-label="Jump to part">${tabs}<span class="lab__prog mono"><span>01</span><i></i></span></nav>
+
+    <section class="lab__sec" data-sec="0">
+      <p class="mono">(01) Overview</p>
+      <div>
+        <div class="lab__stats">${stats}</div>
+        <div class="lab__sessions">
+          <div class="lab__session"><span>Meera S. <span class="mono">· Strategy session · 2 Dec</span></span><span class="n">₹3,000</span><span class="lab__stamp">PAID</span></div>
+          <div class="lab__session"><span>Arjun P. <span class="mono">· Review call · 28 Nov</span></span><span class="n">₹2,000</span><span class="lab__stamp lab__stamp--due">DUE</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lab__sec" data-sec="1">
+      <p class="mono">(02) Earnings</p>
+      <div>
+        <h3 class="lab__h">Clients <em>against</em> earnings.</h3>
+        <div class="lab__charts">
+          <div class="lab__panel" data-show="both">
+            <div class="lab__panel-head">
+              <div class="lab__seg" role="group" aria-label="Show"><button type="button" data-show="both" class="on">BOTH</button><button type="button" data-show="earned">EARNED</button><button type="button" data-show="clients">CLIENTS</button></div>
+              <p class="mono lab__key"><span><i></i>₹</span><span><i class="dash"></i>Clients</span></p>
+            </div>
+            ${labTrend()}
+          </div>
+          <div class="lab__panel">
+            <div class="lab__panel-head"><p class="mono">Spent vs budget</p><p class="mono">Dec</p></div>
+            ${labBudget()}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lab__sec" data-sec="2">
+      <p class="mono">(03) Latest</p>
+      <div class="lab__latest">
+        <div>
+          <p class="mono">Latest purchase · 2 Dec · Card</p>
+          <span class="lab__circled">₹1,899<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path class="draw draw--late" pathLength="1" d="${handCircle(100, 52, 92, 40)}" style="fill:none;stroke:var(--ink);stroke-width:1.3;vector-effect:non-scaling-stroke;stroke-linecap:round"/></svg></span>
+          <p style="margin:0">Laptop backpack, from <em>Amazon</em></p>
+          <div class="lab__tags"><span class="lab__pill">Shopping</span><span class="lab__pill">AI · 92%</span><span class="lab__pill">From SMS</span></div>
+        </div>
+        <div class="lab__quote">
+          <p class="mono">Noticed …</p>
+          <p>Shopping is your fastest-growing category: <em>four purchases in ten days</em>, ₹1,600 past its budget.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="lab__sec" data-sec="3">
+      <p class="mono">(04) Recent</p>
+      <div style="overflow-x:auto"><table><thead><tr><th>Purchase</th><th>Category</th><th class="hide-sm">Date</th><th class="r">Amount</th><th class="r hide-sm">30 days</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </section>
+  </div>`;
+}
+
+function setupLab(lab) {
+  if (!lab) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { lab.classList.add('is-in'); io.disconnect(); } }), { threshold: 0.25 });
+    io.observe(lab);
+  } else lab.classList.add('is-in');
+
+  lab.querySelector('.lab__mode').addEventListener('click', () => { lab.dataset.mode = lab.dataset.mode === 'dark' ? 'light' : 'dark'; });
+  lab.querySelectorAll('.lab__nav button').forEach((b, _, all) => b.addEventListener('click', () => all.forEach((o) => o.classList.toggle('on', o === b))));
+
+  const prog = lab.querySelector('.lab__prog');
+  lab.querySelectorAll('.lab__tabs button').forEach((b, i, all) => b.addEventListener('click', () => {
+    all.forEach((o) => o.classList.toggle('on', o === b));
+    prog.firstElementChild.textContent = '0' + (i + 1);
+    prog.style.setProperty('--p', ((i + 1) * 25) + '%');
+    lab.querySelector(`[data-sec="${i}"]`).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }));
+
+  const panel = lab.querySelector('.lab__panel[data-show]');
+  panel.querySelectorAll('.lab__seg button').forEach((b, _, all) => b.addEventListener('click', () => {
+    all.forEach((o) => o.classList.toggle('on', o === b));
+    panel.dataset.show = b.dataset.show;
+  }));
+
+  const ring = lab.querySelector('.lab__cursor');
+  lab.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = lab.getBoundingClientRect();
+    ring.style.translate = `${e.clientX - r.left}px ${e.clientY - r.top}px`;
+    ring.classList.toggle('hot', !!e.target.closest('button'));
+  });
+}
+
+/* ---------- 02 Lab notebook · Overview v2 ---------- */
+const OV_ICONS = {
+  arrow: '<path d="M7 17 17 7M8 7h9v9"/>', filter: '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', chev: '<path d="m6 9 6 6 6-6"/>', check: '<path d="m5 12 5 5 9-10"/>',
+  in: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>', out: '<path d="M12 20V8M7 13l5-5 5 5M5 4h14"/>', up: '<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>',
+  bars: '<path d="M5 20V10M12 20V4M19 20v-7"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>', board: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
+};
+const ic = (n) => `<svg class="ov__icon" viewBox="0 0 24 24" aria-hidden="true">${OV_ICONS[n]}</svg>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+// Earned (pill) with spent filled from the bottom: how much of what came in went out.
+const OV_BARS = {
+  monthly: { labels: DATA.months, full: ['Jul 2026', 'Aug 2026', 'Sep 2026', 'Oct 2026', 'Nov 2026', 'Dec 2026'], earned: DATA.earned, spent: [19.2, 18.4, 20.1, 17.9, 19.2, 17.7], max: 35, ticks: [0, 10, 20, 30], tick: (v) => `₹${v}K`, money: (v) => inr(v * 1000), sel: 5 },
+  annually: { labels: ['2022', '2023', '2024', '2025', '2026'], full: ['2022', '2023', '2024', '2025', '2026 so far'], earned: [198, 241, 262, 301, 336], spent: [171, 190, 208, 221, 214], max: 400, ticks: [0, 100, 200, 300, 400], tick: (v) => (v ? `₹${v / 100}L` : '0'), money: (v) => `₹${(v / 100).toFixed(2)}L`, sel: 4 },
+};
+function ovBars(mode) {
+  const d = OV_BARS[mode], n = d.labels.length, sel = d.sel;
+  const W = 320, H = 214, L = 34, R = 316, T = 46, B = 184;
+  const slot = (R - L) / n, bw = Math.min(30, slot * 0.56);
+  const x = (i) => L + slot * (i + 0.5), y = (v) => B - (v / d.max) * (B - T);
+  const grid = d.ticks.map((v) => `<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 3}" text-anchor="end">${d.tick(v)}</text>`).join('');
+  const bars = d.labels.map((lab, i) => {
+    const on = i === sel, ye = y(d.earned[i]), ys = y(d.spent[i]);
+    return `<g data-i="${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${d.full[i]}: earned ${d.money(d.earned[i])}, spent ${d.money(d.spent[i])}">
+      <rect class="track" x="${x(i) - bw / 2}" y="${ye}" width="${bw}" height="${B - ye}" rx="${bw / 2}" style="fill:url(#${on ? 'ovh-ink' : 'ovh'});stroke:${on ? 'var(--ink)' : 'var(--line)'}"/>
+      <rect x="${x(i) - bw / 2}" y="${ys}" width="${bw}" height="${B - ys}" rx="${bw / 2}" style="fill:${on ? 'var(--ink)' : 'var(--faint)'}"/>
+      <circle cx="${x(i)}" cy="${ye - 10}" r="${on ? 5 : 3.5}" style="fill:${on ? 'var(--ink)' : 'var(--mute)'};stroke:var(--card);stroke-width:${on ? 2.5 : 0}"/>
+      <text x="${x(i)}" y="${B + 18}" text-anchor="middle" style="${on ? 'fill:var(--ink);font-weight:600' : ''}">${lab.toUpperCase()}</text></g>`;
+  }).join('');
+  const ch = sel ? ((d.earned[sel] - d.earned[sel - 1]) / d.earned[sel - 1]) * 100 : 0;
+  const share = Math.round((d.spent[sel] / d.earned[sel]) * 100);
+  const ye = y(d.earned[sel]), left = sel >= n / 2;
+  const tw = 112, tx = left ? x(sel) - bw / 2 - 8 - tw : x(sel) + bw / 2 + 8, ty = Math.min(Math.max(ye, T), B - 58);
+  const pill = `${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Earned and spent per ${mode === 'monthly' ? 'month' : 'year'}. Click a bar for details.">
+    <defs>
+      <pattern id="ovh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--mute);stroke-width:1.2"/></pattern>
+      <pattern id="ovh-ink" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--ink);stroke-width:1.4"/></pattern>
+    </defs>
+    <g class="grid">${grid}</g>${bars}
+    ${sel ? `<g aria-hidden="true"><rect x="${x(sel) - 22}" y="${ye - 36}" width="44" height="16" rx="8" style="fill:var(--ink)"/><text x="${x(sel)}" y="${ye - 25}" text-anchor="middle" style="fill:var(--bg);font-weight:600">${pill}</text></g>` : ''}
+    <g aria-hidden="true"><rect x="${tx}" y="${ty}" width="${tw}" height="56" rx="10" style="fill:var(--card);stroke:var(--line)"/>
+      <text x="${tx + 10}" y="${ty + 15}">${d.full[sel].toUpperCase()}</text>
+      <text x="${tx + 10}" y="${ty + 34}" style="font:500 16px Inter,sans-serif;letter-spacing:-.02em;fill:var(--ink)">${d.money(d.earned[sel])}</text>
+      <text x="${tx + 10}" y="${ty + 48}">SPENT ${share}%</text></g>
+  </svg>`;
+}
+
+// When you spend: time of day × weekday. Levels 0–4; strings are Mon→Sun.
+const OV_HEAT = {
+  all: { rows: ['1101012', '0110001', '2322213', '1011023', '2213434', '0101232'], note: '<em>Friday and Sunday evenings</em> cost you most: ₹6.8K this month.' },
+  food: { rows: ['1001001', '0000000', '2322212', '0000011', '1102423', '0001231'], note: 'Weekday lunches add up, and <em>late Fridays</em> are your food habit.' },
+  shopping: { rows: ['0000000', '0100000', '0001001', '0010023', '0101134', '0000121'], note: 'Shopping clusters on <em>weekend evenings</em>, mostly online.' },
+  travel: { rows: ['1101100', '1000000', '0000001', '0010012', '1101021', '0000011'], note: 'Travel is <em>weekday mornings</em>: cabs to client meetings.' },
+};
+const OV_TIMES = ['7–10A', '10–12', '12–3P', '3–6P', '6–9P', '9P+'];
+const OV_DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const OV_LEVELS = ['under ₹200', '₹200+', '₹500+', '₹1K+', '₹2K+'];
+function ovHeat(cat) {
+  const d = OV_HEAT[cat];
+  const head = '<span></span>' + OV_DAYS.map((x) => `<span class="mono col">${x.slice(0, 2)}</span>`).join('');
+  const body = d.rows.map((r, ri) => `<span class="mono">${OV_TIMES[ri]}</span>` + [...r].map((lv, di) =>
+    `<span class="ov__cell h${lv}" title="${OV_DAYS[di]} · ${OV_TIMES[ri]} · ${OV_LEVELS[lv]}" aria-label="${OV_DAYS[di]} ${OV_TIMES[ri]}: ${OV_LEVELS[lv]}" role="img"></span>`).join('')).join('');
+  return { grid: head + body, note: d.note };
+}
+
+const OV_TASKS = [
+  { t: 'Send invoice to Meera S.', done: false, meta: 'Meera S.', due: 'Today' },
+  { t: 'Prepare Q4 strategy deck', done: false, meta: 'Kavya R.', due: '6 Dec' },
+  { t: 'Upload November SBI statement', done: false, meta: 'Admin', due: '7 Dec' },
+  { t: 'Notes from the pricing call', done: true, meta: 'Rohan D.', due: '1 Dec' },
+];
+
+function labOverview() {
+  const stat = (icon, label, value, delta, cls = '') => `<article class="ov__card ov__stat ${cls}">
+      <div class="ov__card-head"><span class="ov__badge">${ic(icon)}</span><p class="mono">${label}</p></div>
+      <button type="button" class="ov__go" aria-label="Open ${label.toLowerCase()}">${ic('arrow')}</button>
+      <div><b>${value}</b><p class="d">${delta}</p></div></article>`;
+  return `<div class="lab lab--ov" data-mode="dark">
+    <header class="lab__bar">
+      <span class="lab__logo">KYM<i></i></span>
+      <nav class="lab__nav" aria-label="Sections"><button type="button" class="on">Overview</button><button type="button">Clients<sup>06</sup></button><button type="button">Inbox<sup>03</sup></button><button type="button">Reports</button></nav>
+      <button type="button" class="ov__btn ov__btn--icon hide-sm" aria-label="Search">${ic('search')}</button>
+      <button type="button" class="ov__btn ov__btn--icon" aria-label="Notifications">${ic('bell')}</button>
+      <button type="button" class="lab__mode" aria-label="Switch light or dark">◐</button>
+    </header>
+    <div class="ov">
+      <div class="ov__top">
+        <div class="ov__hello">
+          <p class="mono">Welcome back,</p>
+          <p class="ov__name">Aarav <em>Mehta.</em></p>
+          <div class="ov__hello-meta"><span class="lab__pill">Consultant</span><span class="mono">5 clients · 14 sessions</span></div>
+        </div>
+        ${stat('in', 'Earned', '₹30,040', '<strong>+5.3%</strong> from November')}
+        ${stat('out', 'Spent', '₹17,700', '<strong>−7.8%</strong> from November')}
+        ${stat('up', 'Saved', '₹12,340', '<strong>+23.8%</strong> · 41% of earnings', 'ov__stat--ink')}
+      </div>
+
+      <div class="ov__filters" role="group" aria-label="Filter">
+        <button type="button" class="ov__chip on">All</button><button type="button" class="ov__chip">Earnings</button><button type="button" class="ov__chip">Spending</button><button type="button" class="ov__chip">Clients</button>
+        <span class="ov__spacer"></span>
+        <button type="button" class="ov__btn ov__btn--icon" aria-label="Filter">${ic('filter')}</button>
+        <button type="button" class="ov__btn">${ic('cal')}<span class="lbl">December 2026</span></button>
+        <button type="button" class="ov__btn">${ic('down')}<span class="lbl">Download report</span></button>
+      </div>
+
+      <div class="ov__grid">
+        <section class="ov__card ov__bars-card" aria-label="Earned and spent">
+          <div class="ov__card-head"><span class="ov__badge">${ic('bars')}</span><h4>Earned vs spent</h4>
+            <div class="lab__seg" role="group" aria-label="Period"><button type="button" data-mode="monthly" class="on">MONTHLY</button><button type="button" data-mode="annually">YEARLY</button></div></div>
+          <div class="ov__bars">${ovBars('monthly')}</div>
+          <p class="mono lab__key"><span><i style="border-top:6px solid var(--ink);width:10px"></i>Spent</span><span><i class="dash" style="width:10px"></i>Earned</span></p>
+        </section>
+
+        <section class="ov__card ov__heat-card" aria-label="When you spend">
+          <div class="ov__card-head"><span class="ov__badge">${ic('clock')}</span><h4>When you spend</h4>
+            <label class="ov__selectwrap"><span class="visually-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Category</span>
+              <select class="ov__heat-cat"><option value="all">All</option><option value="food">Food</option><option value="shopping">Shopping</option><option value="travel">Travel</option></select>${ic('chev')}</label></div>
+          <div class="ov__legend mono">${OV_LEVELS.map((l, i) => `<span><span class="ov__cell h${i}"></span>${l.replace('under ', '<')}</span>`).join('')}</div>
+          <div class="ov__heat">${ovHeat('all').grid}</div>
+          <p class="ov__insight">${OV_HEAT.all.note}</p>
+        </section>
+
+        <section class="ov__card ov__dues" aria-label="Due and owed">
+          <div class="ov__card-head"><span class="ov__badge">${ic('cal')}</span><h4>Due &amp; owed</h4><button type="button" class="ov__btn ov__btn--icon" aria-label="Add a payment">${ic('plus')}</button></div>
+          <p class="mono">You pay · this week</p>
+          <div>
+            <div class="ov__due" data-amt="12000"><span class="ov__avatar">RE</span><div><p class="t">Rent</p><p class="mono">5th · in 2 days</p></div><p class="n">₹12,000</p><button type="button" class="ov__switch" role="switch" aria-checked="false" aria-label="Mark rent paid"></button></div>
+            <div class="ov__due" data-amt="299"><span class="ov__avatar">PH</span><div><p class="t">Phone recharge</p><p class="mono">9 Dec · UPI</p></div><p class="n">₹299</p><button type="button" class="ov__switch" role="switch" aria-checked="false" aria-label="Mark phone recharge paid"></button></div>
+            <div class="ov__due is-paid" data-amt="2151"><span class="ov__avatar">EB</span><div><p class="t">Electricity</p><p class="mono">Paid 1 Dec</p></div><p class="n">₹2,151</p><button type="button" class="ov__switch" role="switch" aria-checked="true" aria-label="Mark electricity paid"></button></div>
+          </div>
+          <p class="mono">You're owed</p>
+          <div>
+            <div class="ov__due"><span class="ov__avatar">AP</span><div><p class="t">Arjun P.</p><p class="mono"><span class="ov__tag-late">5 days late</span></p></div><p class="n">₹2,000</p><button type="button" class="ov__remind" aria-pressed="false">REMIND</button></div>
+            <div class="ov__due"><span class="ov__avatar">KR</span><div><p class="t">Kavya R.</p><p class="mono">Due 10 Dec</p></div><p class="n">₹6,500</p><button type="button" class="ov__remind" aria-pressed="false">REMIND</button></div>
+          </div>
+          <div class="ov__net mono"><span>Still to pay <b class="ov__to-pay">₹12,299</b></span><span>To collect <b>₹8,500</b></span></div>
+        </section>
+
+      <section class="ov__card ov__tasks" aria-label="To do">
+        <div class="ov__card-head"><span class="ov__badge">${ic('check')}</span><h4>To do</h4><p class="mono ov__tasks-count"></p><button type="button" class="ov__btn ov__btn--icon ov__add" aria-label="New task">${ic('plus')}</button></div>
+        <div class="ov__tasks-body"></div>
+      </section>
+      </div>
+    </div>
+  </div>`;
+}
+
+function setupOverview(root) {
+  if (!root) return;
+  const tasks = OV_TASKS.map((t) => ({ ...t }));
+  let mode = 'monthly';
+  const one = (sel) => root.querySelector(sel);
+  const pick = (btns, on) => btns.forEach((b) => b.classList.toggle('on', b === on));
+
+  one('.lab__mode').addEventListener('click', () => { root.dataset.mode = root.dataset.mode === 'dark' ? 'light' : 'dark'; });
+  root.querySelectorAll('.lab__nav button').forEach((b, _, all) => b.addEventListener('click', () => pick(all, b)));
+  root.querySelectorAll('.ov__chip').forEach((b, _, all) => b.addEventListener('click', () => pick(all, b)));
+
+  // Bars: period toggle + click / keyboard to select a bar
+  const bars = one('.ov__bars');
+  root.querySelectorAll('.lab__seg button').forEach((b, _, all) => b.addEventListener('click', () => { pick(all, b); mode = b.dataset.mode; bars.innerHTML = ovBars(mode); }));
+  const choose = (e) => {
+    const g = e.target.closest('[data-i]'); if (!g) return;
+    OV_BARS[mode].sel = Number(g.dataset.i); bars.innerHTML = ovBars(mode);
+    bars.querySelector(`[data-i="${g.dataset.i}"]`).focus();
+  };
+  bars.addEventListener('click', choose);
+  bars.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(e); } });
+
+  // Heatmap category
+  one('.ov__heat-cat').addEventListener('change', (e) => {
+    const h = ovHeat(e.target.value); one('.ov__heat').innerHTML = h.grid; one('.ov__insight').innerHTML = h.note;
+  });
+
+  // Dues: paid switches update "still to pay"; remind buttons
+  const dues = one('.ov__dues');
+  const toPay = () => { let s = 0; dues.querySelectorAll('.ov__due[data-amt]:not(.is-paid)').forEach((r) => { s += Number(r.dataset.amt); }); one('.ov__to-pay').textContent = inr(s); };
+  dues.addEventListener('click', (e) => {
+    const sw = e.target.closest('.ov__switch');
+    if (sw) { const on = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', on); sw.closest('.ov__due').classList.toggle('is-paid', on); toPay(); }
+    const rm = e.target.closest('.ov__remind');
+    if (rm) { const on = rm.getAttribute('aria-pressed') !== 'true'; rm.setAttribute('aria-pressed', on); rm.textContent = on ? 'SENT ✓' : 'REMIND'; }
+  });
+  toPay();
+
+  // To do: a small Notion-style checklist (tick, click a title to rename, + to add)
+  const body = one('.ov__tasks-body');
+  function render() {
+    one('.ov__tasks-count').textContent = `${tasks.filter((t) => !t.done).length} left`;
+    body.innerHTML = tasks.map((t, k) => `<div class="ov__todo ${t.done ? 'is-done' : ''}">
+      <button type="button" class="ov__check" role="checkbox" aria-checked="${t.done}" data-k="${k}" aria-label="Done: ${esc(t.t)}">${t.done ? ic('check') : ''}</button>
+      <div><span class="ov__task-title" contenteditable="true" spellcheck="false" data-k="${k}">${esc(t.t)}</span><p class="mono">${esc(t.meta)}</p></div>
+      ${t.due === 'Today' ? '<span class="ov__today">TODAY</span>' : `<span class="mono">${t.due}</span>`}</div>`).join('');
+  }
+  root.querySelector('.ov__tasks').addEventListener('click', (e) => {
+    const c = e.target.closest('.ov__check');
+    if (c) { tasks[c.dataset.k].done = !tasks[c.dataset.k].done; render(); return; }
+    if (e.target.closest('.ov__add')) {
+      tasks.unshift({ t: 'Untitled', done: false, meta: 'No client', due: '—' }); render();
+      const el = body.querySelector('.ov__task-title[data-k="0"]'); el.focus(); getSelection().selectAllChildren(el);
+    }
+  });
+  body.addEventListener('input', (e) => { const el = e.target.closest('.ov__task-title'); if (el) tasks[el.dataset.k].t = el.textContent; });
+  body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.ov__task-title')) { e.preventDefault(); e.target.blur(); } });
+  render();
+}
+
+document.getElementById('legend').innerHTML = STYLES.map((s, i) => `<a href="#${s.id}">${String(i + 1).padStart(2, '0')} ${s.name}</a>`).join('');
+document.getElementById('plates').innerHTML = STYLES.map((s, i) => `
+  <section class="plate" id="${s.id}" aria-labelledby="h-${s.id}">
+    <div class="plate__head">
+      <span class="plate__num">${String(i + 1).padStart(2, '0')}</span>
+      <h2 class="plate__name" id="h-${s.id}">${s.name}</h2>
+      <div class="plate__meta"><span><b>Feels</b> ${s.feel}</span><span><b>For you</b> ${s.fit}</span><span><b>Effort</b> ${s.effort}</span></div>
+    </div>
+    <div class="frame">${s.render ? s.render() : dashboard(s)}</div>
+  </section>`).join('');
+setupLab(document.querySelector('.lab'));
+setupOverview(document.querySelector('.lab--ov'));
+</script>

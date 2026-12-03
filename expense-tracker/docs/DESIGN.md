@@ -1,0 +1,114 @@
+# DESIGN: Personal Finance Dashboard
+
+> Visual and interaction rules. The reference shots (the "Channel Analytics" style) are **inspiration for layout only**. We use our own colors, fonts, copy and imagery.
+
+## As built (Dec 2026)
+- Style: **Lab notebook** (dark editorial), chosen from `docs/design/style-directions.html` (plates 01 and 02).
+- Tokens live in `frontend/src/styles/tokens.css`; shared pieces in `frontend/src/styles/ui.css`; feature styles next to each feature.
+- Screens: Welcome, Log in, Register, Overview, Transactions, Clients, Quick add modal. Light/dark toggle and "hide amounts" (F25) in the top bar, saved per device.
+
+## 1. Principles
+1. **Numbers first.** Stat values are the largest text on screen and can be read in under 2 seconds.
+2. **Monochrome and calm.** Near-black and warm off-white. The only "colour" is inversion: the highlighted card, the active pill and primary buttons swap ink and paper. A muted red is reserved for errors and overspend.
+3. **Three type voices, each with one job:** Inter for reading, *Instrument Serif italic* for one accent word per heading ("Welcome *back.*"), JetBrains Mono in small caps for labels, dates and tags.
+4. **Every number is real.** No fake stats. Empty states say what to do next.
+5. **Mobile first.** Capturing happens on the phone; analysis on desktop.
+6. **AI is a suggestion.** Anything the AI filled in is marked and must be confirmed.
+
+## 2. Tokens (`frontend/src/styles/tokens.css`)
+
+### Color (dark default; `[data-theme='light']` on `<html>` for light)
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `--bg` | `#0A0A0A` | `#F4F3EF` | Page |
+| `--surface` | `#131312` | `#FBFAF7` | Cards |
+| `--surface-hover` / `--chip` | `#1C1C1A` / `#1F1F1D` | `#EFEEE9` / `#E6E4DE` | Hover, pills, avatars |
+| `--border` | `#262624` | `#DCDAD3` | Hairlines (1px) |
+| `--faint` | `#3A3936` | `#C9C7BF` | Decorative fills only, never text |
+| `--text` | `#F1F0EC` | `#0D0D0C` | Primary text, ink |
+| `--text-muted` | `#908F8A` | `#63625C` | Labels, secondary text |
+| `--accent` / `--accent-text` | = `--text` / `--bg` | same | Inverted: primary buttons, active pill, highlight card |
+| `--negative` | `#FF8F7D` | `#C2412D` | Errors, overspend |
+
+Text keeps at least 4.5:1 contrast on `--surface`. Never colour alone: add a sign (+/−), a word or an icon.
+
+### Type
+| Token | Font | Use |
+|---|---|---|
+| `--font-body` / `--font-display` | Inter 400/500 | Text, titles (400, tracking −0.03 to −0.045em), stat numbers |
+| `--font-serif` | Instrument Serif italic | One accent word per heading (`<em>`) |
+| `--font-mono` | JetBrains Mono 500, 11px, uppercase, +0.08em | Labels, crumbs, dates, tags (`.mono`, `.chip`) |
+| `--fs-stat` | 38px (30px mobile) | Stat values |
+| `--fs-h1` | 44px (34px mobile) | Page titles |
+
+Numbers use `tabular-nums` and the class `.num`, which is also what "hide amounts" blurs. Amounts use `Intl.NumberFormat('en-IN')` (₹1,23,456); compact values ₹12.4K / ₹3.2L / ₹1.1Cr.
+
+### Spacing, radius, shadow
+- **Spacing on a 4-pt grid:** `--sp-1` 4 · `--sp-2` 8 · `--sp-3` 12 · `--sp-4` 16 · `--sp-6` 24 · `--sp-8` 32 · `--sp-12` 48.
+- **Radius:** `--r-sm` 10 · `--r-md` 14 · `--r-lg` 20 (cards) · `--r-pill` 999.
+- **Shadow:** only on floating things (modal, mobile tab bar).
+
+## 3. Components
+| Component | Notes |
+|---|---|
+| `Card` | Base surface: `--surface`, 1px `--border`, `--r-lg`, padding `--sp-4`; header = round icon badge + title with a serif word + action |
+| `StatCard` | Mono label, big value, change vs. previous period; the highlighted one is inverted (`.stat-card--ink`) |
+| `EarnedSpentBars` | Striped pill = earned, solid fill = spent; click a bar for its tooltip and % change; Monthly / FY |
+| `Heatmap` | Time of day × weekday, 5 levels from dashed (none) to solid ink (most) |
+| `Sparkline` | Small trend in a table row, with no axes |
+| `DataTable` | Sortable, sticky header, becomes a card list on mobile |
+| `Button` | Variants: primary (inverted ink), secondary (outline), ghost, danger; `.mini-btn` for small mono actions (REMIND, PAID) |
+| `Input`, `Select`, `DatePicker`, `AmountInput` | Amount input shows ₹ and only accepts numbers |
+| `Chip` | Mono uppercase pill for categories and sources; `.chip-btn` for filters (pressed = inverted) |
+| `ConfidenceBadge` | High / Medium / Low for AI suggestions |
+| `Modal`, `Drawer` | The drawer is for quick-add on mobile |
+| `Toast` | Success and error messages, 4 s, announced to screen readers |
+| `Skeleton`, `EmptyState`, `ErrorState` | Required on every data view |
+
+Icons: Lucide (line icons, 20px). No emoji as icons.
+
+## 4. Sitemap
+
+```mermaid
+flowchart TD
+  W[Welcome] --> L[Login]
+  W --> R[Register]
+  L --> D[Dashboard]
+  D --> T[Transactions]
+  D --> C[Clients]
+  C --> CD[Client detail]
+  D --> I[Import inbox]
+  D --> Q[Quick add]
+  D --> S[Settings]
+  S --> SF[SMS forwarding setup]
+```
+
+## 5. Navigation and layout
+- **Desktop (≥1024px):** a narrow left icon rail (Dashboard, Transactions, Clients, Import inbox, Settings) plus a top bar with the date-range filter, search and avatar.
+- **Mobile (<768px):** a bottom tab bar with 4 tabs and a big central **+** button that opens quick-add.
+- **Dashboard grid (desktop):** a 12-column grid. Row 1: hero (8 columns) + clients-vs-₹ chart (4). Row 2: stats strip inside the hero; latest purchase (4). Row 3: recent purchases table (12). **Mobile:** everything in a single column, in the same order.
+
+## 6. Forms
+- Labels always sit above inputs; never use a placeholder as the only label.
+- Validate when you leave a field and again on submit. Errors appear under the field, in `--negative`, with an icon.
+- Quick-add: a single text box ("spent 250 on lunch") → shows a preview card of what the AI understood → **Confirm** or **Edit**.
+- Destructive actions (delete a transaction, delete the account) need a confirmation dialog. Deleting the account also needs you to type your email.
+
+## 7. States
+| State | Rule |
+|---|---|
+| Loading | Skeletons shaped like the real content, no spinners on full pages |
+| Empty | A short explanation plus one action ("Add your first client") |
+| Error | Plain message + **Retry**. Never show raw server errors |
+| Partial | Import inbox shows "12 imported · 3 need review · 2 duplicates skipped" |
+| Offline | Banner + last loaded data, read-only |
+
+## 8. Motion
+- 150–250 ms ease-out for hover, press and opening a drawer. Charts animate once when first shown.
+- Respect `prefers-reduced-motion`: turn off chart animation and the `LightTunnel` effect.
+
+## 9. Accessibility
+- Everything works by keyboard; visible focus ring (2px `--accent`).
+- Charts have a text summary and a "View as table" toggle.
+- Touch targets are at least 44×44px. Form fields are linked to their error messages with `aria-describedby`.
+- Page `<title>` updates on each route change.

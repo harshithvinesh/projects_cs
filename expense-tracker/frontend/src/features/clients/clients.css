@@ -1,0 +1,133 @@
+.clients {
+  display: grid;
+  gap: 14px;
+}
+.clients__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.add-client {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.add-client .input {
+  flex: 1;
+  min-height: 40px;
+  border-radius: var(--r-pill);
+}
+.add-client__error {
+  flex-basis: 100%;
+}
+.client-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.client-list__item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.client-list__item:hover {
+  background: var(--surface-hover);
+}
+.client-list__item[aria-current='true'] {
+  background: var(--chip);
+}
+.client-list__avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 10px;
+}
+.client-list__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-detail {
+  gap: var(--sp-4);
+}
+.client-detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+.client-detail__name {
+  margin-top: 6px;
+  font-size: 32px;
+  letter-spacing: -0.04em;
+}
+.client-detail__totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+}
+.client-detail__totals > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 14px 0 0;
+}
+.client-detail__totals > div + div {
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+.client-detail__value {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+/* Notion-like status pill */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--chip);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-muted);
+}
+.status--paid i {
+  background: var(--text);
+  border-color: var(--text);
+}
+.status--cancelled {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+@media (max-width: 767px) {
+  .clients__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .client-detail__head .btn span {
+    display: none;
+  }
+  .client-detail__head .btn {
+    width: 40px;
+    padding: 0;
+  }
+}

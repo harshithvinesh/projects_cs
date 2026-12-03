@@ -1,0 +1,131 @@
+.shell {
+  min-height: 100vh;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 var(--sp-6) var(--sp-8);
+}
+
+/* ---------- top bar: logo · pill nav · actions ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) 0;
+  background: var(--bg);
+}
+.topbar__logo {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.topbar__logo i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.topbar__nav {
+  display: flex;
+  gap: 2px;
+  margin-inline: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+}
+.topbar__link {
+  padding: 7px 16px;
+  border-radius: var(--r-pill);
+  color: var(--text-muted);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.topbar__link:hover {
+  color: var(--text);
+}
+.topbar__link.active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.topbar__add {
+  min-height: 40px;
+}
+
+.shell__main {
+  min-width: 0;
+}
+
+/* ---------- mobile tab bar ---------- */
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .shell {
+    padding: 0 var(--sp-4) 112px;
+  }
+  .topbar__nav,
+  .topbar__add,
+  .topbar__logout {
+    display: none;
+  }
+  .topbar__actions {
+    margin-left: auto;
+  }
+  .tabbar {
+    position: fixed;
+    left: var(--sp-4);
+    right: var(--sp-4);
+    bottom: var(--sp-4);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    min-height: 64px;
+    padding: 0 var(--sp-1);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .tabbar__link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 56px;
+    min-height: 48px;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--text-muted);
+    text-decoration: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .tabbar__link.active {
+    color: var(--text);
+  }
+  .tabbar__add {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: var(--r-pill);
+    border: 0;
+    background: var(--accent);
+    color: var(--accent-text);
+    cursor: pointer;
+  }
+}
