@@ -93,7 +93,7 @@ sequenceDiagram
   participant B as Browser
   participant V as Vercel (/api rewrite)
   participant A as API
-  participant D as MongoDB
+  participant D as PostgreSQL
   B->>V: POST /api/auth/login {email, password}
   V->>A: forward
   A->>A: zod validate + rate limit (10/min/IP)

@@ -2,8 +2,8 @@
 
 ## As built
 - **Frontend:** React 19 + Vite 8, axios (`frontend/src/services/api.js`), with no router. Screens are switched with `useState` in `frontend/src/app/App.jsx`. The API address is hard-coded to `http://localhost:4000/api`.
-- **Backend:** Express 5 + Prisma 6.19 (MongoDB). Entry: `backend/src/server.js`. Routes are in `backend/routes/`, controllers in `backend/controllers/`, middleware in `backend/src/middleware/auth.js`. Errors are handled by `try/catch` in each controller.
-- **DB:** MongoDB 7 as a replica set (Prisma needs one for transactions), run through `docker-compose.yml`.
+- **Backend:** Express 5 + Prisma 6.19 (PostgreSQL 16). Entry: `backend/src/server.js`. Routes are in `backend/routes/`, controllers in `backend/controllers/`, middleware in `backend/src/middleware/auth.js`. Errors are handled by `try/catch` in each controller.
+- **DB:** PostgreSQL 16 (`postgres:16-alpine` in `docker-compose.yml`), schema managed by Prisma Migrate. Moved from MongoDB in Dec 2026.
 - **Auth:** JWT in the `Authorization: Bearer` header, stored in `localStorage`, valid for 1 day.
 - **No:** tests, validation, rate limiting, central error handler, logging, CI or deploy config.
 
@@ -15,14 +15,14 @@
 |---|---|---|
 | Frontend | React 19 + Vite, **React Router**, **TanStack Query**, **Recharts**, Lucide | Already React. Query handles caching, loading and error states. Recharts covers line charts and sparklines |
 | Backend | **Express 5** (modular monolith) | Already in place, simple, one deploy |
-| ORM / DB | **Prisma 6 + MongoDB** (Atlas in production) | Already working. Pin to Prisma 6, and check MongoDB support before any Prisma 7 upgrade |
+| ORM / DB | **Prisma 6 + PostgreSQL 16** (Neon or Supabase in production) | Money data is relational: foreign keys, unique and CHECK constraints, SQL reporting by IST month and FY. JSONB covers flexible import payloads |
 | Validation | **zod** | One schema per route, reusable on the frontend |
 | Security | helmet, express-rate-limit, cors allow-list, bcrypt | Standard, small |
 | Uploads | multer (memory storage, 5 MB limit) | Files are parsed and then discarded, never stored on disk |
 | AI | **Anthropic SDK**, structured JSON output | Text → transaction, receipt image → items, categorizing unclear lines |
 | Statement parsing | `xlsx` (CSV/XLS); PDF later | SBI net banking exports XLS/CSV |
 | Tests | **Vitest + Supertest** (API), Playwright (one end-to-end smoke test) | Fast, same language |
-| Hosting | **Vercel** (frontend) · **Render** (API) · **MongoDB Atlas** (DB) | Free or cheap tiers, push-to-deploy from GitHub |
+| Hosting | **Vercel** (frontend) · **Render** (API) · **Neon / Supabase** (PostgreSQL) | Free or cheap tiers, push-to-deploy from GitHub |
 
 ## 2. Target folder structure
 
@@ -61,7 +61,7 @@ Each backend module follows **routes → controller (HTTP only) → service (log
 flowchart LR
   P[Android phone<br/>SMS forwarder] -->|HTTPS + ingest token| API
   B[Browser<br/>React on Vercel] -->|/api via Vercel rewrite| API[Express API<br/>Render]
-  API --> M[(MongoDB Atlas)]
+  API --> M[(PostgreSQL)]
   API -->|parse / categorize| AI[Claude API]
   subgraph API_mods[API modules]
     A1[auth] --- A2[transactions] --- A3[clients]
@@ -78,7 +78,7 @@ sequenceDiagram
   participant API as /api/ingest/sms
   participant P as SMS parser
   participant AI as Claude
-  participant DB as MongoDB
+  participant DB as PostgreSQL
   participant U as User (Inbox)
   Ph->>API: POST {text, sender, receivedAt} + X-Ingest-Token
   API->>API: check token, sender is SBI, rate limit
@@ -165,11 +165,11 @@ flowchart LR
   G[GitHub main] -->|auto deploy| V[Vercel: frontend]
   G -->|auto deploy| R[Render: API]
   V -->|/api/* rewrite| R
-  R --> A[(Atlas M0 cluster)]
+  R --> A[(Neon / Supabase Postgres)]
   R --> C[Claude API]
 ```
-- **Render:** Node web service, `npm ci && npx prisma generate`, start `node src/server.js`, health check `/api/health`. The free tier sleeps after inactivity (first request takes about 30–50 s). ASSUMPTION: acceptable for MVP.
-- **Atlas:** M0 free cluster, IP allow-list for Render, backups as the plan allows.
+- **Render:** Node web service, `npm ci && npx prisma generate && npx prisma migrate deploy`, start `node src/server.js`, health check `/api/health`. The free tier sleeps after inactivity (first request takes about 30–50 s). ASSUMPTION: acceptable for MVP.
+- **Database:** a free Neon or Supabase PostgreSQL project; `DATABASE_URL` with `sslmode=require`; backups as the plan allows.
 - **Vercel:** Vite build, with a `vercel.json` rewrite `/api/(.*)` → Render URL.
 
 ## How it works, explained simply

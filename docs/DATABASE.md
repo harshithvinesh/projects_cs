@@ -1,16 +1,15 @@
 # DATABASE: Personal Finance Dashboard
 
-Engine: **MongoDB** (Atlas in production, a Docker replica set locally), accessed only through **Prisma 6** (`backend/prisma/schema.prisma`).
+Engine: **PostgreSQL 16** (Neon or Supabase in production, the `postgres:16-alpine` Docker image locally), accessed only through **Prisma 6** (`backend/prisma/schema.prisma`). Switched from MongoDB in Dec 2026 for foreign keys, real unique constraints, CHECK rules and SQL reporting.
 
-## As built
-| Model | Fields | Notes |
-|---|---|---|
-| `User` | id (uuid → `_id`), username, email (unique), name?, avatar?, password (bcrypt), createdAt | `backend/prisma/schema.prisma` |
-| `Expense` | id, title, amount **Float**, category String, date, userId → User (cascade delete), createdAt | No indexes besides `_id`. Category is free text |
+## As built (Dec 2026)
+- 9 tables: `User`, `Expense` (legacy), `Client`, `Consultation`, `Category`, `Transaction`, `PurchaseItem`, `ImportJob`, `ImportItem`. Ids are uuid strings.
+- **15 foreign keys.** Everything a user owns is `ON DELETE CASCADE` from `User`. A session's income (`Consultation.transactionId`) and an import's result (`ImportItem.transactionId`) are optional one-to-one links (`UNIQUE`, `ON DELETE SET NULL`).
+- **CHECK rules:** `Transaction.amountPaise > 0`, `Consultation.feePaise > 0`, `PurchaseItem.quantity >= 1`, `PurchaseItem.unitPricePaise >= 0` (added by hand to the first migration).
+- All timestamps are `timestamptz`. `ImportJob.counts` and `ImportItem.parsed` are `jsonb`, checked with zod in code.
+- Migrations live in `backend/prisma/migrations/`; tests run against a separate `expense_tracker_test` database (`backend/tests/database.test.js` checks the rules above).
 
-Queries used today (`backend/controllers/expenseController.js`): `findMany({userId})`, `findFirst({id, userId})`, `groupBy(category) where userId`, `aggregate(sum amount) where userId`.
-
-**Gaps:** money stored as a Float (rounding errors), no index on `userId`/`date`, no income or clients, categories are free text, there's no `updatedAt`, and `seed.js` was empty.
+**Gaps:** no `Bill` / `Task` tables yet (F18, F19); TDS and business/personal fields (F13, F16) not added; the legacy `Expense` table is still there.
 
 ## 1. Rules
 - **Money = `Int` paise** (₹12.50 → `1250`). Never a Float. Formatting to ₹ happens only in the UI. (A 32-bit Int allows up to about ₹2.1 crore per transaction, which is enough.)
@@ -19,7 +18,7 @@ Queries used today (`backend/controllers/expenseController.js`): `findMany({user
 - **Deleting:** deleting a user cascades to everything they own. A transaction is hard-deleted, and any `PurchaseItem` rows it has are deleted with it.
 - **Never stored:** full account or card numbers, OTPs, balances, bank passwords, raw uploaded files.
 
-- **No unique index on optional fields.** In MongoDB, a unique index on an optional field fails as soon as two documents leave it empty. So `User.ingestTokenHash`, `Consultation.transactionId` and `ImportItem.transactionId` are plain (indexed) fields, and the 1-to-1 links are enforced in the service code.
+- **Optional one-to-one links are real constraints:** `User.ingestTokenHash`, `Consultation.transactionId` and `ImportItem.transactionId` are `UNIQUE` (PostgreSQL allows any number of empty ones).
 - **Fingerprints by source:** imports hash `date | amount | direction | refNo-or-merchant`; manual entries use `manual:<uuid>` (two identical lunches are allowed); migrated expenses use `expense:<legacyId>`.
 
 ## 2. Entity relationships
@@ -43,7 +42,7 @@ erDiagram
 ### User
 | Field | Type | Notes |
 |---|---|---|
-| id | String `_id` (uuid) | Unchanged |
+| id | String (uuid) | Unchanged |
 | email | String, unique | Stored in lowercase |
 | username, name?, avatarUrl? | String | |
 | passwordHash | String | bcrypt cost 12 (renamed from `password`) |
@@ -152,10 +151,11 @@ erDiagram
 | Recent purchases | `purchaseItem` joined with transaction, latest 10 + 30-day sparkline per category |
 
 ## 6. Migrations and seed
-MongoDB has no SQL migrations. Prisma uses `prisma db push` to sync indexes. The plan:
-1. Add the new models next to `Expense`.
-2. Run a one-off script, `prisma/migrate-expenses.js`: each `Expense` → `Transaction{type: EXPENSE, amountPaise: round(amount*100), source: MANUAL}` + a matching Category. Safe to re-run thanks to the fingerprint.
-3. Remove `Expense` once the frontend is switched over.
+SQL migrations with Prisma Migrate (`backend/prisma/migrations/`):
+- **Develop:** change `schema.prisma`, then `npm run db:migrate -- --name <what>` (creates and applies a migration). Add hand-written SQL (CHECK rules) with `--create-only` first.
+- **Deploy / Docker:** `npm run db:deploy` (`prisma migrate deploy`) applies pending migrations; Docker Compose runs it before the API starts.
+- **Tests:** `tests/globalSetup.js` runs `migrate deploy` on the test database; each test empties the tables with `TRUNCATE "User" CASCADE`.
+- `prisma/migrate-expenses.js` still converts legacy `Expense` rows into transactions; remove `Expense` in a later migration.
 
 **Seed (`prisma/seed.js`):** a demo user, 8 default categories, 5 clients, 6 months of **made-up** consultations and transactions, so the deployed demo looks alive. Never real data.
 
@@ -167,4 +167,4 @@ MongoDB has no SQL migrations. Prisma uses `prisma db push` to sync indexes. The
 | Amounts, merchants, client names | Owner only; included in the export; deleted with the account |
 | SMS text | Masked (all digit runs except the amount) and kept 30 days at most |
 | Receipt images | Processed in memory, never saved |
-| Atlas | Encryption at rest (Atlas default); TLS in transit |
+| Hosted Postgres (Neon / Supabase) | Encryption at rest (provider default); TLS required in the connection string (`sslmode=require`) |

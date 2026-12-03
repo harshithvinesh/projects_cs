@@ -1,19 +1,23 @@
 version: '3.8'
 
 services:
-  mongodb:
-    image: mongo:7.0
-    container_name: expense_mongo
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+  postgres:
+    image: postgres:16-alpine
+    container_name: expense_postgres
+    environment:
+      # Local development only. Production uses its own DATABASE_URL (Neon / Supabase).
+      - POSTGRES_USER=kym
+      - POSTGRES_PASSWORD=kym-local-dev
+      - POSTGRES_DB=expense_tracker
     ports:
-      - "27017:27017"
+      - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD-SHELL", "pg_isready -U kym -d expense_tracker"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     volumes:
-      - mongo_data:/data/db
+      - pg_data:/var/lib/postgresql/data
 
   backend:
     build: ./backend
@@ -25,13 +29,15 @@ services:
       - /app/node_modules # Prevents local node_modules from overwriting container's
     environment:
       - PORT=4000
-      - DATABASE_URL=mongodb://mongodb:27017/expense_tracker?replicaSet=rs0
+      - DATABASE_URL=postgresql://kym:kym-local-dev@postgres:5432/expense_tracker
       # Read from the .env file next to this compose file (never commit it).
       # Generate one with: openssl rand -hex 32
       - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET (32+ characters) in .env}
       - FRONTEND_URL=http://localhost:5173
+    # Apply any new migrations, then start the dev server.
+    command: sh -c "npx prisma migrate deploy && npm run dev"
     depends_on:
-      mongodb:
+      postgres:
         condition: service_healthy
 
   frontend:
@@ -49,4 +55,4 @@ services:
       - backend
 
 volumes:
-  mongo_data:
+  pg_data:
