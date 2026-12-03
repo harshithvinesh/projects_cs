@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: expense_mongo
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build: ./backend
+    container_name: expense_backend
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules # Prevents local node_modules from overwriting container's
+    environment:
+      - PORT=4000
+      - DATABASE_URL=mongodb://mongodb:27017/expense_tracker?replicaSet=rs0
+      # Read from the .env file next to this compose file (never commit it).
+      # Generate one with: openssl rand -hex 32
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET (32+ characters) in .env}
+      - FRONTEND_URL=http://localhost:5173
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: expense_frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      # Vite forwards /api here (same-origin, so the login cookie works).
+      - VITE_PROXY_TARGET=http://backend:4000
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:

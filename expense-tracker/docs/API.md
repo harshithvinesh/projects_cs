@@ -1,0 +1,124 @@
+# API: Personal Finance Dashboard
+
+Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON only, except uploads (`multipart/form-data`).
+
+## As built
+| Method | Path | Auth | Notes (file) |
+|---|---|---|---|
+| POST | `/api/auth/register` | — | `{email, password, username?}` → 201. No validation (`backend/controllers/authController.js`) |
+| POST | `/api/auth/login` | — | → `{success, token, user}` |
+| GET | `/api/auth/me` | Bearer | Returns the token's contents (`backend/routes/authRoutes.js`) |
+| POST | `/api/expenses` | Bearer | Create (`backend/controllers/expenseController.js`) |
+| GET | `/api/expenses` | Bearer | All of the user's expenses, no filter or pagination |
+| GET | `/api/expenses/summary` | Bearer | `{totalSpent, breakdown[]}` by category |
+| PUT / DELETE | `/api/expenses/:id` | Bearer | Ownership is checked first |
+
+**Gaps:** `PUT /auth/profile` is called by the frontend (`frontend/src/services/api.js`) but doesn't exist. `getExpenses` (with filters) is never routed, and it has a `data`/`date` typo. Response shapes aren't consistent (`{success, data}` vs `{success, token}`). There's no validation, rate limiting or health check.
+
+## 1. Conventions
+- **Success:** `200/201 { data, meta? }`. **Error:** `{ error: { code, message, details? } }`.
+- **Error codes:** `VALIDATION_ERROR 400`, `UNAUTHORIZED 401`, `FORBIDDEN 403`, `NOT_FOUND 404` (also used for another user's records, so we don't reveal they exist), `CONFLICT 409`, `RATE_LIMITED 429`, `AI_UNAVAILABLE 503`, `INTERNAL 500`.
+- **Money:** `amountPaise` is an integer. **Dates:** ISO 8601. Date ranges `from`/`to` are worked out in IST.
+- **Pagination:** `?limit=20&cursor=<id>` → `meta: { nextCursor }`. Limit is at most 100.
+- **Validation:** a zod schema for every body, query and param. Unknown fields are removed.
+
+## 2. Endpoints
+
+### Health and auth
+| Method | Path | Auth | Request | Response | Errors |
+|---|---|---|---|---|---|
+| GET | `/health` | — | — | `{data:{ok:true}}` | — |
+| POST | `/auth/register` | — | `{email, password(8–72), name?}` | 201 `{data:{user}}` + cookie | 400, 409 email taken |
+| POST | `/auth/login` | — | `{email, password}` | `{data:{user}}` + `token` cookie (httpOnly, SameSite=Lax, Path=/api, 1 day). The token is never in the body | 400, 401 (generic message) |
+| POST | `/auth/logout` | cookie | — | 204, cookie cleared | — |
+| GET | `/auth/me` | cookie | — | `{data:{user}}` (from the database) | 401 |
+| PATCH | `/auth/profile` | cookie | multipart `{name?, username?, avatar?(jpg/png ≤2MB)}` | `{data:{user}}` | 400 |
+| POST | `/auth/ingest-token` | cookie | — | `{data:{token}}` **shown once**; replaces the old token | — |
+| DELETE | `/auth/account` | cookie | `{confirmEmail}` | 204, everything deleted | 400 |
+| GET | `/auth/export` | cookie | — | CSV file download | — |
+
+### Transactions
+| Method | Path | Request / Query | Response |
+|---|---|---|---|
+| GET | `/transactions` | `from, to, type?, categoryId?, q?, limit, cursor` | `{data:[tx], meta:{nextCursor}}` |
+| POST | `/transactions` | `{type, amountPaise, date, title, categoryId?, merchant?, method?, note?, items?[]}` | 201 `{data:tx}` (source = MANUAL) |
+| GET | `/transactions/:id` | — | `{data: tx + items}` |
+| PATCH | `/transactions/:id` | any editable field | `{data:tx}` |
+| DELETE | `/transactions/:id` | — | 204 |
+
+### Clients and consultations
+| Method | Path | Request | Response |
+|---|---|---|---|
+| GET / POST | `/clients` | `{name, phone?, note?}` | list / 201 (409 if the name already exists) |
+| PATCH / DELETE | `/clients/:id` | — | — |
+| GET | `/consultations` | `from, to, clientId?, status?` | list |
+| POST | `/consultations` | `{clientId, date, feePaise, status, note?}` | 201. If `PAID`, an INCOME transaction is created and linked |
+| PATCH | `/consultations/:id` | e.g. `{status:"PAID"}`, `{feePaise}` | Keeps the linked income in step: PAID creates or updates it, anything else removes it |
+| DELETE | `/consultations/:id` | — | 204; its income transaction is removed too |
+
+Deleting a consultation's income transaction directly sets that consultation back to `UNPAID`. Deleting a client deletes its consultations but keeps income already received.
+
+### Categories
+| Method | Path | Notes |
+|---|---|---|
+| GET / POST | `/categories` | `{name, kind, color?, icon?, rules?[]}` |
+| PATCH / DELETE | `/categories/:id` | Delete → its transactions become uncategorized (needs `?confirm=true`) |
+
+### Dashboard
+| Method | Path | Query | Response |
+|---|---|---|---|
+| GET | `/dashboard/summary` | `from, to` (both or neither; default = current IST month) | `{from, to, clients, consultations, earnedPaise, spentPaise, savedPaise, previous:{…same}, change:{clients, earned, spent, saved}}`. `clients` = distinct clients; cancelled sessions are excluded; `change` is % vs the equally long previous period, or `null` |
+| GET | `/dashboard/trend` | `months=12` (1–24) | `[{month:"2026-12", clients, consultations, earnedPaise, spentPaise}]`, oldest first |
+| GET | `/dashboard/latest-purchase` | — | Latest EXPENSE transaction with `category` and `items[]`, or `null` |
+| GET | `/dashboard/recent-purchases` | `limit=10` (1–50) | Latest EXPENSE transactions with `category`, `items[]` and `spark`: 30 daily totals (paise) for that category, oldest first; `null` if uncategorised |
+
+### Ingest (data import)
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| POST | `/ingest/sms` | **`X-Ingest-Token`** | `{text, sender, receivedAt}` | 202 `{data:{status:"queued"\|"duplicate"\|"ignored"}}` |
+| POST | `/ingest/statement` | cookie | multipart `file` (csv/xls/xlsx ≤5MB) | 201 `{data:{jobId, counts}}` |
+| POST | `/ingest/receipt` | cookie | multipart `image` (jpg/png/webp ≤5MB) | 201 `{data:{jobId, item}}` |
+| POST | `/ingest/text` | cookie | `{text ≤300 chars}` | 201 `{data:{item}}` (a preview; nothing saved as a transaction) |
+| GET | `/ingest/items` | cookie | `status=PENDING&limit&cursor` | Import inbox list |
+| POST | `/ingest/items/:id/confirm` | cookie | optional changes `{type, amountPaise, date, categoryId, title, items[]}` | 201 `{data:tx}` |
+| POST | `/ingest/items/:id/skip` | cookie | — | 204 |
+| POST | `/ingest/items/confirm-bulk` | cookie | `{ids[] ≤100}` | `{data:{confirmed, failed}}` |
+
+`/ingest/sms` only accepts known SBI sender IDs (a configurable list); anything else gets `ignored`. The token is checked by its hash, using a timing-safe comparison.
+
+## 3. Login (auth) sequence
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant V as Vercel (/api rewrite)
+  participant A as API
+  participant D as MongoDB
+  B->>V: POST /api/auth/login {email, password}
+  V->>A: forward
+  A->>A: zod validate + rate limit (10/min/IP)
+  A->>D: find user by email
+  A->>A: bcrypt.compare
+  A-->>B: 200 {user} + Set-Cookie: token (httpOnly, Secure, SameSite=Lax)
+  B->>V: GET /api/dashboard/summary (cookie sent automatically)
+  V->>A: forward
+  A->>A: protect: verify JWT → req.user.id
+  A->>D: queries filtered by userId
+  A-->>B: 200 {data}
+```
+
+## 4. Rate limits
+| Scope | Limit |
+|---|---|
+| `/auth/login`, `/auth/register` | 10 per minute per IP |
+| `/ingest/text`, `/ingest/receipt` (AI) | `AI_DAILY_LIMIT` per user per day (default 30) |
+| `/ingest/sms` | 120 per hour per token |
+| Everything else | 300 per 15 min per user |
+
+## 5. External APIs
+| Service | Used by | Notes |
+|---|---|---|
+| Claude (Anthropic) | `ingest/text`, `ingest/receipt`, unclear SMS and statement lines | Structured JSON output, checked with zod. Model set by `AI_MODEL` (a small, low-cost model by default). Timeout 20 s → `AI_UNAVAILABLE`; the item stays available for manual entry |
+
+## 6. Environment variables
+`PORT`, `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `SBI_SENDER_IDS`. Values never go in git. See `.env.example`.

@@ -1,0 +1,84 @@
+/* Design tokens: "Lab notebook" (docs/DESIGN.md §2). Change values here, never hard-code them in components.
+   Dark is the default; [data-theme='light'] on <html> switches (see app/usePrefs.js). */
+:root {
+  /* color */
+  --bg: #0a0a0a;
+  --surface: #131312; /* cards */
+  --surface-hover: #1c1c1a;
+  --surface-strong: #161615; /* inputs, modal */
+  --chip: #1f1f1d;
+  --border: #262624;
+  --faint: #3a3936; /* decorative fills only, never text */
+  --text: #f1f0ec;
+  --text-muted: #908f8a;
+  --accent: var(--text); /* the "lime card": inverted ink */
+  --accent-text: var(--bg);
+  --chart-1: var(--text);
+  --chart-2: var(--text-muted);
+  --positive: var(--text);
+  --negative: #ff8f7d; /* errors and overspend only */
+  --warning: #f3c969;
+
+  /* type */
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Inter', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', 'Times New Roman', serif; /* one accent word per heading, italic */
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace; /* labels, dates, tags */
+  --fs-stat: 38px;
+  --fs-h1: 44px;
+  --fs-h2: 15px;
+  --fs-body: 15px;
+  --fs-small: 12px;
+  --fs-label: 11px;
+
+  /* spacing (4-pt grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+
+  /* shape */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+  --shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 200ms;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f4f3ef;
+  --surface: #fbfaf7;
+  --surface-hover: #efeee9;
+  --surface-strong: #ffffff;
+  --chip: #e6e4de;
+  --border: #dcdad3;
+  --faint: #c9c7bf;
+  --text: #0d0d0c;
+  --text-muted: #63625c;
+  --negative: #c2412d;
+  --warning: #9a6a00;
+  --shadow: 0 16px 48px rgba(0, 0, 0, 0.12);
+  color-scheme: light;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --fs-stat: 30px;
+    --fs-h1: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 0ms;
+  }
+}

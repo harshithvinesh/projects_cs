@@ -1,0 +1,45 @@
+/* KYM water loader (components/LogoLoader.jsx). Every shape is animated from JS in one
+   full-screen svg; this file only sets layout and colours. Uses the theme tokens of wherever it
+   is shown (the Welcome page forces dark). */
+.kl {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.kl__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kl-water {
+  fill: rgb(109, 160, 214);
+}
+.kl-letter {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.kl-dot {
+  fill: currentColor;
+}
+.kl-words {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  fill: var(--text-muted);
+}
+
+/* In-place version for the app's loading screen */
+.kl--loop {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  min-height: 100vh;
+  cursor: default;
+}

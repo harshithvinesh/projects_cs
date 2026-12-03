@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Eye, EyeOff, LayoutGrid, List, LogOut, Moon, Plus, Sun, Users } from 'lucide-react';
+import { useCurrentUser, useLogout } from '../../app/useAuth';
+import { useHideAmounts, useTheme } from '../../app/usePrefs';
+import Avatar from '../ui/Avatar';
+import QuickAddModal from '../../features/quick-add/QuickAddModal';
+import './AppShell.css';
+
+// Only screens that exist are listed; Inbox and Settings appear when they're built (docs/PRD.md §7).
+const NAV = [
+  { to: '/', label: 'Overview', icon: LayoutGrid, end: true },
+  { to: '/transactions', label: 'Transactions', icon: List },
+  { to: '/clients', label: 'Clients', icon: Users },
+];
+
+export default function AppShell() {
+  const { data: user } = useCurrentUser();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [theme, toggleTheme] = useTheme();
+  const [hidden, toggleHidden] = useHideAmounts();
+  const [quickAdd, setQuickAdd] = useState(null); // null | 'EXPENSE' | 'INCOME' | 'CONSULTATION'
+
+  const handleLogout = () => logout.mutate(undefined, { onSettled: () => navigate('/welcome', { replace: true }) });
+  const current = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <span className="topbar__logo" aria-label="Know Your Money">
+          KYM<i aria-hidden="true" />
+        </span>
+        <nav className="topbar__nav" aria-label="Main navigation">
+          {NAV.map(({ to, label, end }) => (
+            <NavLink key={to} to={to} end={end} className="topbar__link">
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="topbar__actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleHidden}
+            aria-pressed={hidden}
+            aria-label={hidden ? 'Show amounts' : 'Hide amounts'}
+            title={hidden ? 'Show amounts' : 'Hide amounts'}
+          >
+            {hidden ? <EyeOff size={17} /> : <Eye size={17} />}
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          >
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <button type="button" className="btn btn--primary btn--sm topbar__add" onClick={() => setQuickAdd('EXPENSE')}>
+            <Plus size={16} aria-hidden="true" />
+            <span>Add</span>
+          </button>
+          <button type="button" className="icon-btn topbar__logout" onClick={handleLogout} aria-label="Log out" title="Log out">
+            <LogOut size={17} />
+          </button>
+          {user && <Avatar user={user} size={40} />}
+        </div>
+      </header>
+
+      <main id="main" className="shell__main" aria-label={current?.label}>
+        <Outlet context={{ openQuickAdd: setQuickAdd }} />
+      </main>
+
+      <nav className="tabbar" aria-label="Main navigation">
+        {NAV.slice(0, 1).map(({ to, label, icon: Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className="tabbar__link">
+            <Icon size={20} aria-hidden="true" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+        {NAV.slice(1, 2).map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} className="tabbar__link">
+            <Icon size={20} aria-hidden="true" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+        <button type="button" className="tabbar__add" onClick={() => setQuickAdd('EXPENSE')} aria-label="Add">
+          <Plus size={24} />
+        </button>
+        {NAV.slice(2).map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} className="tabbar__link">
+            <Icon size={20} aria-hidden="true" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+        <button type="button" className="tabbar__link" onClick={handleLogout}>
+          <LogOut size={20} aria-hidden="true" />
+          <span>Log out</span>
+        </button>
+      </nav>
+
+      <QuickAddModal mode={quickAdd} onModeChange={setQuickAdd} onClose={() => setQuickAdd(null)} />
+    </div>
+  );
+}
