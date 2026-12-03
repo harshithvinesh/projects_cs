@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router';
-import { BriefcaseBusiness, Plus } from 'lucide-react';
+import { BriefcaseBusiness, Check, LayoutGrid, Plus, RotateCcw } from 'lucide-react';
 import { periodRange } from '../../lib/dates';
 import OverviewTop from './OverviewTop';
 import { useSummary } from './useDashboard';
-import { WIDGETS } from './board/widgets';
-import { WIDGET_IDS } from './board/layout';
+import Board from './board/Board';
+import { useLayout } from './board/useLayout';
+import { DEFAULT_LAYOUT, repair } from './board/layout';
+import Button from '../../components/ui/Button';
+import { errorMessage } from '../../api/client';
 import './dashboard.css';
 
 const PERIODS = [
@@ -20,6 +23,34 @@ export default function DashboardPage() {
   const [period, setPeriod] = useState('month');
   const range = periodRange(period);
   const summary = useSummary(range.params);
+  const saved = useLayout();
+  // A draft layout while editing; null when not editing. Leaving the page drops it (nothing half-saved).
+  const [draft, setDraft] = useState(null);
+  const [wantsReset, setWantsReset] = useState(false);
+  const editing = draft !== null;
+
+  const startEditing = () => {
+    saved.clearError();
+    setWantsReset(false);
+    setDraft(saved.layout);
+  };
+  const change = (next) => {
+    setWantsReset(false);
+    setDraft(next);
+  };
+  const resetDraft = () => {
+    setDraft(repair(DEFAULT_LAYOUT));
+    setWantsReset(true);
+  };
+  const done = async () => {
+    try {
+      if (wantsReset) await saved.reset();
+      else await saved.save(draft);
+      setDraft(null);
+    } catch {
+      // The error shows next to the buttons; the draft stays so nothing is lost.
+    }
+  };
 
   return (
     <div className="overview">
@@ -37,23 +68,49 @@ export default function DashboardPage() {
           ))}
         </div>
         <span className="overview__spacer" />
-        <button type="button" className="btn btn--secondary btn--sm" onClick={() => openQuickAdd('CONSULTATION')} aria-label="Log a session">
-          <BriefcaseBusiness size={16} aria-hidden="true" />
-          <span>Log a session</span>
-        </button>
-        <button type="button" className="btn btn--primary btn--sm" onClick={() => openQuickAdd('EXPENSE')} aria-label="Add expense">
-          <Plus size={16} aria-hidden="true" />
-          <span>Add expense</span>
-        </button>
+        {editing ? (
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={saved.saving}>
+              Cancel
+            </Button>
+            <Button variant="secondary" size="sm" icon={RotateCcw} onClick={resetDraft} disabled={saved.saving}>
+              Reset to default
+            </Button>
+            <Button size="sm" icon={Check} onClick={done} loading={saved.saving}>
+              {saved.error ? 'Try again' : 'Done'}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="secondary" size="sm" icon={LayoutGrid} onClick={startEditing} disabled={saved.isPending}>
+              Edit layout
+            </Button>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => openQuickAdd('CONSULTATION')} aria-label="Log a session">
+              <BriefcaseBusiness size={16} aria-hidden="true" />
+              <span>Log a session</span>
+            </button>
+            <button type="button" className="btn btn--primary btn--sm" onClick={() => openQuickAdd('EXPENSE')} aria-label="Add expense">
+              <Plus size={16} aria-hidden="true" />
+              <span>Add expense</span>
+            </button>
+          </>
+        )}
       </div>
 
-      <div className="overview__grid">
-        {WIDGET_IDS.map((id) => (
-          <div key={id} className="widget">
-            {WIDGETS[id].render({ summary, range, period, openQuickAdd })}
-          </div>
-        ))}
-      </div>
+      {editing && saved.error && (
+        <p className="form-error" role="alert">
+          Couldn’t save your layout. {errorMessage(saved.error)} Your changes are kept.
+        </p>
+      )}
+      {editing && (
+        <p className="overview__edit-note" role="note">
+          {saved.isDemo
+            ? 'This is the shared demo, so your layout resets when you close the tab. '
+            : ''}
+          Drag a card to move it, pull its corner to resize, or use the arrow keys (Shift + arrows to resize).
+        </p>
+      )}
+      <Board layout={draft ?? saved.layout} editing={editing} onChange={change} ctx={{ summary, range, period, openQuickAdd }} />
     </div>
   );
 }

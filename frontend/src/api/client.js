@@ -15,6 +15,9 @@ export async function get(url, params) {
 export async function post(url, body) {
   return (await api.post(url, body)).data;
 }
+export async function put(url, body) {
+  return (await api.put(url, body)).data;
+}
 export async function patch(url, body) {
   return (await api.patch(url, body)).data;
 }
