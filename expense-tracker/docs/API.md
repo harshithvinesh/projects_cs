@@ -32,7 +32,9 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 | POST | `/auth/login` | — | `{email, password}` | `{data:{user}}` + `token` cookie (httpOnly, SameSite=Lax, Path=/api, 1 day). The token is never in the body | 400, 401 (generic message) |
 | POST | `/auth/logout` | cookie | — | 204, cookie cleared | — |
 | GET | `/auth/me` | cookie | — | `{data:{user}}` (from the database) | 401 |
-| PATCH | `/auth/profile` | cookie | multipart `{name?, username?, avatar?(jpg/png ≤2MB)}` | `{data:{user}}` | 400 |
+| POST | `/auth/google` | — | `{credential}`: the ID token from Google's "Sign in with Google" button | `{data:{user, created}}` + `token` cookie. Verified against Google's public keys (RS256, `aud` = `GOOGLE_CLIENT_ID`, issuer, expiry, `email_verified`). Links to an existing account with the same email; otherwise creates one (no password) | 400, 401 bad token, 503 `GOOGLE_NOT_CONFIGURED` |
+| PATCH | `/auth/profile` | cookie | JSON `{name?, username?, avatar?}`; `avatar` is a `data:image/(jpeg\|png\|webp);base64,…` URL ≤ 200 KB (the browser resizes to 256×256 first), or `null` to remove | `{data:{user}}` | 400 |
+| POST | `/auth/password` | cookie | `{currentPassword?, newPassword(8–72)}`; `currentPassword` required when the account already has one | 204 | 400 (including a wrong current password, as a field error, so the session is never treated as expired) |
 | POST | `/auth/ingest-token` | cookie | — | `{data:{token}}` **shown once**; replaces the old token | — |
 | DELETE | `/auth/account` | cookie | `{confirmEmail}` | 204, everything deleted | 400 |
 | GET | `/auth/export` | cookie | — | CSV file download | — |
@@ -57,6 +59,26 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 | DELETE | `/consultations/:id` | — | 204; its income transaction is removed too |
 
 Deleting a consultation's income transaction directly sets that consultation back to `UNPAID`. Deleting a client deletes its consultations but keeps income already received.
+
+### Bills (F18 "You pay")
+| Method | Path | Request / Query | Response |
+|---|---|---|---|
+| GET | `/bills` | — | `{data:[bill]}`: unpaid first by `dueDate`, then the rest; each with `category` and `paidRecently` (paid in the last 7 days) |
+| POST | `/bills` | `{title, amountPaise, dueDate, repeat?: NONE\|MONTHLY, categoryId?, method?, note?}` | 201 `{data:bill}` |
+| PATCH | `/bills/:id` | any of the above | `{data:bill}` |
+| DELETE | `/bills/:id` | — | 204 (an expense already created by paying is kept) |
+| POST | `/bills/:id/pay` | — | `{data:bill}`: creates the EXPENSE; MONTHLY rolls `dueDate` one month; 409 `ALREADY_PAID` for a paid one-off bill |
+| POST | `/bills/:id/unpay` | — | `{data:bill}`: deletes that expense and restores `dueDate`; 409 `NOT_PAID` if there is nothing to undo |
+
+### Tasks (F19 "To do")
+| Method | Path | Request / Query | Response |
+|---|---|---|---|
+| GET | `/tasks` | `done=false\|true\|all` (default `all`) | `{data:[task]}`: open first (by `dueDate`, then newest), with `client {id,name}` |
+| POST | `/tasks` | `{title, clientId?, dueDate?}` | 201 `{data:task}` |
+| PATCH | `/tasks/:id` | `{title?, clientId?, dueDate?, done?}` | `{data:task}`; `done` sets or clears `doneAt` |
+| DELETE | `/tasks/:id` | — | 204 |
+
+Another user's bill, task or client always gives 404.
 
 ### Categories
 | Method | Path | Notes |
@@ -93,7 +115,7 @@ sequenceDiagram
   participant B as Browser
   participant V as Vercel (/api rewrite)
   participant A as API
-  participant D as MongoDB
+  participant D as PostgreSQL
   B->>V: POST /api/auth/login {email, password}
   V->>A: forward
   A->>A: zod validate + rate limit (10/min/IP)

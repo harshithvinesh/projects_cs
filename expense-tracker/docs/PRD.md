@@ -29,11 +29,12 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user | `backend/src/modules/transactions/`, `categories/` |
 | Clients and consultations | CRUD; a PAID session creates its linked income transaction | `backend/src/modules/clients/` |
 | Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
+| Bills and to-dos (F18, F19) | Bills with a paid switch (paying creates the expense; monthly bills roll forward; undo), a small to-do list; both on the Overview | `backend/src/modules/bills/`, `tasks/` |
 | Frontend | Welcome, Login, Register, Dashboard on real data, Quick add (expense / session) | `frontend/src/features/*` |
 | Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
-| Local run | Docker Compose: Mongo replica set, backend on :4000, frontend on :5173 | `docker-compose.yml` |
+| Local run | Docker Compose: PostgreSQL 16, backend on :4000, frontend on :5173 | `docker-compose.yml` |
 
-**Gaps:** no data import (statement, SMS, receipt), no AI, no profile editing, no export or account deletion, no Transactions / Clients / Inbox / Settings screens, and none of F13–F28 below. The `transfer` type exists but nothing detects self-transfers yet.
+**Gaps:** no data import (statement, SMS, receipt), no AI, no profile editing, no export or account deletion, no Inbox / Settings screens (Overview, Transactions and Clients are built), and F13–F17, F20–F28 below (F18 and F19 are built). The `transfer` type exists but nothing detects self-transfers yet.
 
 ## 4. Main user journeys
 
@@ -158,7 +159,7 @@ New fields: Consultation `tdsPaise`, `receivedPaise`; Client `tdsRate`; Transact
 
 ## 10. MVP vs later
 
-**MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, security fixes, the dashboard on real data, deployed (Vercel + Render + MongoDB Atlas), basic tests.
+**MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, security fixes, the dashboard on real data, deployed (Vercel + Render + Neon/Supabase PostgreSQL), basic tests.
 **After MVP:** F20 invoices with UPI QR, F21 advance tax helper.
 **Later:** trading, budgets and alerts, F26–F28, savings goals, a monthly recap, GST threshold meter (registration above ₹20L of services), more bank or card accounts, a native Android app, Account Aggregator, multiple currencies, shared or family accounts.
 **Out of scope:** making payments, giving investment advice, storing bank logins.
@@ -175,7 +176,7 @@ New fields: Consultation `tdsPaise`, `receivedPaise`; Client `tdsRate`; Transact
 - **DECISION NEEDED:** which Android SMS forwarder (tested on your phone) or a small custom app later. The PWA share target (F24) covers manual sharing either way, so automatic forwarding can wait if no forwarder works well.
 - **ASSUMPTION:** default TDS rate 10% (194J) for business clients, 0% for individuals; set per client.
 - **ASSUMPTION:** F21 shows estimates only and links to the official income-tax portal; it never files or pays anything.
-- **DECISION NEEDED:** stay on MongoDB, or move to PostgreSQL? Money and reporting data fits Postgres well, but Mongo already works here. Default: **stay on Mongo** for MVP.
+- **DECIDED (Dec 2026):** moved from MongoDB to **PostgreSQL 16**, for foreign keys, real unique and CHECK constraints, and SQL reporting.
 - **DECISION NEEDED:** should the public demo let real users sign up, or only use a read-only demo account at first?
 - **ASSUMPTION:** single currency (INR); timezone Asia/Kolkata.
 - **ASSUMPTION:** a "consultation" is billed per session (not hourly or retainer).

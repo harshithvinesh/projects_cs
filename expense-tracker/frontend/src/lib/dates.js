@@ -85,6 +85,21 @@ export function istWeekdayHour(iso) {
   return { weekday: WEEKDAYS.indexOf(weekdayFmt.format(d)), hour: Number(hour.format(d)) % 24 };
 }
 
+// Whole IST calendar days from today to `iso`: 0 = today, 2 = in two days, −3 = three days ago.
+export function daysUntil(iso, now = new Date()) {
+  const key = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+  return Math.round((Date.parse(key(new Date(iso))) - Date.parse(key(now))) / (24 * 60 * 60 * 1000));
+}
+
+// "Today", "Tomorrow", "In 3 days", "2 days late"
+export function dueLabel(iso) {
+  const d = daysUntil(iso);
+  if (d === 0) return 'Today';
+  if (d === 1) return 'Tomorrow';
+  if (d > 1) return `In ${d} days`;
+  return `${-d} day${d === -1 ? '' : 's'} late`;
+}
+
 // Whole days between an instant and now (0 = today or in the future).
 export function daysAgo(iso, now = new Date()) {
   return Math.max(0, Math.floor((now - new Date(iso)) / (24 * 60 * 60 * 1000)));

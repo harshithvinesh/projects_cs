@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Eye, EyeOff, LayoutGrid, List, LogOut, Moon, Plus, Sun, Users } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, List, LogOut, Moon, Plus, Sun, UserRound, Users } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../app/useAuth';
 import { useHideAmounts, useTheme } from '../../app/usePrefs';
 import Avatar from '../ui/Avatar';
@@ -66,7 +66,11 @@ export default function AppShell() {
           <button type="button" className="icon-btn topbar__logout" onClick={handleLogout} aria-label="Log out" title="Log out">
             <LogOut size={17} />
           </button>
-          {user && <Avatar user={user} size={40} />}
+          {user && (
+            <NavLink to="/profile" className="topbar__avatar" aria-label="Your profile" title="Your profile">
+              <Avatar user={user} size={40} />
+            </NavLink>
+          )}
         </div>
       </header>
 
@@ -96,10 +100,10 @@ export default function AppShell() {
             <span>{label}</span>
           </NavLink>
         ))}
-        <button type="button" className="tabbar__link" onClick={handleLogout}>
-          <LogOut size={20} aria-hidden="true" />
-          <span>Log out</span>
-        </button>
+        <NavLink to="/profile" className="tabbar__link">
+          <UserRound size={20} aria-hidden="true" />
+          <span>Profile</span>
+        </NavLink>
       </nav>
 
       <QuickAddModal mode={quickAdd} onModeChange={setQuickAdd} onClose={() => setQuickAdd(null)} />

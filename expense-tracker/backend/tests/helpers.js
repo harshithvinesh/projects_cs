@@ -25,14 +25,6 @@ export async function signup(request, app, email) {
 }
 
 export async function resetDb() {
-  // Children first; Prisma emulates cascades on MongoDB, so be explicit.
-  await prisma.importItem.deleteMany();
-  await prisma.importJob.deleteMany();
-  await prisma.purchaseItem.deleteMany();
-  await prisma.transaction.deleteMany();
-  await prisma.consultation.deleteMany();
-  await prisma.client.deleteMany();
-  await prisma.category.deleteMany();
-  await prisma.expense.deleteMany();
-  await prisma.user.deleteMany();
+  // Every table hangs off User with ON DELETE CASCADE, so emptying User empties the rest.
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "User" CASCADE');
 }

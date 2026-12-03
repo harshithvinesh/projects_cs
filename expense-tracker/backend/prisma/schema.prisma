@@ -1,9 +1,7 @@
 // Data model — see docs/DATABASE.md.
-// Rules: money is Int paise; every model is owned by a userId; dates stored in UTC.
-//
-// MongoDB note: a unique index on an OPTIONAL field fails once two documents
-// leave it empty, so optional links (e.g. transactionId) are plain indexed
-// fields rather than @unique relations.
+// Rules: money is Int paise; every model is owned by a userId; dates stored in UTC
+// (timestamptz). Links are real foreign keys; a session's income and an import's
+// transaction are optional one-to-one relations (unique when set).
 
 generator client {
   provider      = "prisma-client-js"
@@ -11,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mongodb"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -48,6 +46,11 @@ enum ConsultationStatus {
   CANCELLED
 }
 
+enum BillRepeat {
+  NONE
+  MONTHLY
+}
+
 enum ImportSource {
   SMS
   STATEMENT
@@ -69,16 +72,17 @@ enum ImportItemStatus {
 }
 
 model User {
-  id              String   @id @default(uuid()) @map("_id")
+  id              String   @id @default(uuid())
   email           String   @unique
   username        String
   name            String?
   avatar          String?
-  passwordHash    String   @map("password") // same stored field as before, clearer name in code
-  ingestTokenHash String? // sha256 of the SMS ingest token (indexed, see note above)
+  passwordHash    String?  @map("password") // null for Google-only accounts until a password is set
+  googleId        String?  @unique // Google's stable "sub" id
+  ingestTokenHash String?  @unique // sha256 of the SMS ingest token
   timezone        String   @default("Asia/Kolkata")
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @default(now()) @updatedAt
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
   expenses      Expense[]
   clients       Client[]
@@ -88,59 +92,61 @@ model User {
   purchaseItems PurchaseItem[]
   importJobs    ImportJob[]
   importItems   ImportItem[]
-
-  @@index([ingestTokenHash])
+  bills         Bill[]
+  tasks         Task[]
 }
 
 // Legacy — migrated into Transaction by prisma/migrate-expenses.js, removed after the frontend switches.
 model Expense {
-  id        String   @id @default(uuid()) @map("_id")
+  id        String   @id @default(uuid())
   title     String
   amount    Float
   category  String
-  date      DateTime @default(now())
+  date      DateTime @default(now()) @db.Timestamptz(3)
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([userId, date])
 }
 
 model Client {
-  id        String   @id @default(uuid()) @map("_id")
+  id        String   @id @default(uuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
   phone     String?
   note      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
   consultations Consultation[]
+  tasks         Task[]
 
   @@unique([userId, name])
 }
 
 model Consultation {
-  id            String             @id @default(uuid()) @map("_id")
+  id            String             @id @default(uuid())
   userId        String
   user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   clientId      String
   client        Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  date          DateTime
+  date          DateTime           @db.Timestamptz(3)
   feePaise      Int
   status        ConsultationStatus @default(UNPAID)
-  transactionId String? // income Transaction created when marked PAID
+  transactionId String?            @unique // income Transaction created when marked PAID
+  transaction   Transaction?       @relation(fields: [transactionId], references: [id], onDelete: SetNull)
   note          String?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @default(now()) @updatedAt
+  createdAt     DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime           @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([userId, date])
   @@index([clientId, date])
 }
 
 model Category {
-  id        String       @id @default(uuid()) @map("_id")
+  id        String       @id @default(uuid())
   userId    String
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
@@ -148,21 +154,22 @@ model Category {
   color     String?
   icon      String?
   rules     String[] // merchant keywords, e.g. ["SWIGGY", "ZOMATO"]
-  createdAt DateTime     @default(now())
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
 
   transactions  Transaction[]
   purchaseItems PurchaseItem[]
+  bills         Bill[]
 
   @@unique([userId, name])
 }
 
 model Transaction {
-  id           String            @id @default(uuid()) @map("_id")
+  id           String            @id @default(uuid())
   userId       String
   user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   type         TransactionType
   amountPaise  Int // always positive; type gives the direction
-  date         DateTime
+  date         DateTime          @db.Timestamptz(3)
   title        String
   merchant     String?
   categoryId   String?
@@ -175,10 +182,13 @@ model Transaction {
   // Imports hash (date, amount, direction, refNo/merchant); manual entries use "manual:<uuid>".
   fingerprint  String
   note         String?
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @default(now()) @updatedAt
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
 
-  items PurchaseItem[]
+  items        PurchaseItem[]
+  consultation Consultation? // set when this is a session's income
+  importItem   ImportItem? // set when this came from an import
+  paidBill     Bill? // set when this is the latest payment of a bill
 
   @@unique([userId, fingerprint])
   @@index([userId, date])
@@ -187,7 +197,7 @@ model Transaction {
 }
 
 model PurchaseItem {
-  id             String      @id @default(uuid()) @map("_id")
+  id             String      @id @default(uuid())
   userId         String
   user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactionId  String
@@ -197,69 +207,85 @@ model PurchaseItem {
   unitPricePaise Int
   categoryId     String?
   category       Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  createdAt      DateTime    @default(now())
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
 
   @@index([userId, createdAt])
   @@index([transactionId])
 }
 
-type ImportCounts {
-  total     Int @default(0)
-  queued    Int @default(0)
-  duplicate Int @default(0)
-  failed    Int @default(0)
-}
-
 model ImportJob {
-  id        String          @id @default(uuid()) @map("_id")
+  id        String          @id @default(uuid())
   userId    String
   user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   source    ImportSource
   status    ImportJobStatus @default(PROCESSING)
   fileName  String? // name only — the file itself is never stored
-  counts    ImportCounts
+  counts    Json // { total, queued, duplicate, failed } — shape checked with zod in the ingest module
   error     String? // safe message only
-  createdAt DateTime        @default(now())
+  createdAt DateTime        @default(now()) @db.Timestamptz(3)
 
   items ImportItem[]
 
   @@index([userId, createdAt])
 }
 
-type ParsedItem {
-  name           String
-  quantity       Int    @default(1)
-  unitPricePaise Int
-}
-
-type ParsedTransaction {
-  type         TransactionType
-  amountPaise  Int
-  date         DateTime
-  title        String?
-  merchant     String?
-  method       PaymentMethod?
-  accountLast4 String?
-  refNo        String?
-  items        ParsedItem[]
-}
-
 model ImportItem {
-  id                  String            @id @default(uuid()) @map("_id")
+  id                  String           @id @default(uuid())
   userId              String
-  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   jobId               String
-  job                 ImportJob         @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  status              ImportItemStatus  @default(PENDING)
-  parsed              ParsedTransaction
+  job                 ImportJob        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status              ImportItemStatus @default(PENDING)
+  parsed              Json // { type, amountPaise, date, title?, merchant?, method?, accountLast4?, refNo?, items[] } — zod-checked
   suggestedCategoryId String?
   confidence          Float // 0–1; below 0.8 needs review
   rawMasked           String? // SMS text with digits masked; cleared after 30 days
   fingerprint         String
-  transactionId       String? // set once confirmed
-  createdAt           DateTime          @default(now())
+  transactionId       String?          @unique // set once confirmed
+  transaction         Transaction?     @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
 
   @@index([userId, status, createdAt])
   @@index([userId, fingerprint])
   @@index([createdAt])
+}
+
+// F18 "You pay": a payment made once or every month. See docs/DATABASE.md.
+model Bill {
+  id                String         @id @default(uuid())
+  userId            String
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title             String
+  amountPaise       Int
+  dueDate           DateTime       @db.Timestamptz(3) // the next unpaid due date
+  repeat            BillRepeat     @default(MONTHLY)
+  categoryId        String?
+  category          Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  method            PaymentMethod?
+  note              String?
+  lastPaidAt        DateTime?      @db.Timestamptz(3)
+  lastPaidDue       DateTime?      @db.Timestamptz(3) // the due date the last payment covered (for undo)
+  lastTransactionId String?        @unique
+  lastTransaction   Transaction?   @relation(fields: [lastTransactionId], references: [id], onDelete: SetNull)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, dueDate])
+}
+
+// F19 "To do": a small checklist, nothing more.
+model Task {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  clientId  String?
+  client    Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  dueDate   DateTime? @db.Timestamptz(3)
+  done      Boolean   @default(false)
+  doneAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, done, dueDate])
 }

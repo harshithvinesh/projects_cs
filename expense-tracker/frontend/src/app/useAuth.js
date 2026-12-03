@@ -28,6 +28,32 @@ export function useLogin() {
   });
 }
 
+// "Sign in with Google": the button gives us an ID token; the API checks it and sets the cookie.
+export function useGoogleSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.google,
+    onSuccess: (body) => queryClient.setQueryData(keys.me, body.data.user),
+  });
+}
+
+// Profile edits keep the cached user in step, so the avatar in the top bar updates at once.
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.updateProfile,
+    onSuccess: (body) => queryClient.setQueryData(keys.me, body.data.user),
+  });
+}
+
+export function useChangePassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.changePassword,
+    onSuccess: () => queryClient.setQueryData(keys.me, (user) => (user ? { ...user, hasPassword: true } : user)),
+  });
+}
+
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({

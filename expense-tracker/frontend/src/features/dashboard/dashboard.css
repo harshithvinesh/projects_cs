@@ -1,4 +1,4 @@
-/* Overview v2 (PRD §7). Desktop: hello + 3 stat cards / filters / bars · heat · owed / latest · recent. */
+/* Overview v2 (PRD §7). Desktop: hello + 3 stat cards / filters / bars · heat · dues / to do / latest · recent. */
 .overview {
   display: grid;
   gap: 14px;
@@ -116,7 +116,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.95fr);
   grid-template-areas:
-    'bars heat owed'
+    'bars heat dues'
+    'todo todo dues'
     'latest recent recent';
   gap: 12px;
   align-items: start;
@@ -129,8 +130,13 @@
   grid-area: heat;
   align-self: stretch;
 }
-.ov-owed {
-  grid-area: owed;
+.ov-dues {
+  grid-area: dues;
+  align-self: stretch;
+}
+.ov-todo {
+  grid-area: todo;
+  align-self: start;
 }
 .ov-latest {
   grid-area: latest;
@@ -378,6 +384,129 @@
   border-top: 1px solid var(--border);
 }
 
+/* ---------- due & owed ---------- */
+.dues__label {
+  margin-top: 6px;
+}
+.dues__empty {
+  margin: 0;
+  padding: 6px 0 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.owed__row.bill {
+  grid-template-areas: 'av who amount' 'av who switch';
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+}
+.bill .switch {
+  grid-area: switch;
+  justify-self: end;
+}
+.bill.is-paid .bill__title,
+.bill.is-paid .bill__amount {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* ---------- to do ---------- */
+.todo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.todo__item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.todo__check {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  padding: 0;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.todo__check[aria-checked='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.todo__body p {
+  margin: 0;
+}
+.todo__title {
+  font-size: 14px;
+}
+.todo__item.is-done .todo__title {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.todo__today,
+.todo__late {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.todo__today {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.todo__late {
+  border: 1px solid var(--negative);
+  color: var(--negative);
+}
+.todo__remove {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+.todo__item:hover .todo__remove,
+.todo__remove:focus-visible {
+  opacity: 1;
+}
+.todo__add {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.todo__add .input {
+  flex: 1;
+  min-height: 40px;
+  border-radius: var(--r-pill);
+}
+@media (hover: none) {
+  .todo__remove {
+    opacity: 0.6;
+  }
+}
+@media (max-width: 767px) {
+  .todo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---------- latest purchase ---------- */
 .latest {
   display: grid;
@@ -480,7 +609,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
       'bars heat'
-      'owed latest'
+      'dues todo'
+      'latest latest'
       'recent recent';
   }
 }
@@ -493,7 +623,7 @@
     grid-column: auto;
   }
   .overview__grid {
-    grid-template-areas: 'bars' 'heat' 'owed' 'latest' 'recent';
+    grid-template-areas: 'bars' 'heat' 'dues' 'todo' 'latest' 'recent';
   }
   .stat-card {
     min-height: 0;
