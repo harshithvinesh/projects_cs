@@ -4,7 +4,9 @@ import { useMutation } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { authApi } from '../../api';
 import { errorMessage, fieldErrors } from '../../api/client';
-import { useCurrentUser, useLogin } from '../../app/useAuth';
+import { useCurrentUser, useGoogleSignIn, useLogin } from '../../app/useAuth';
+import GoogleButton from '../../components/GoogleButton';
+import { googleSignInEnabled } from '../../lib/config';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
 import './auth.css';
@@ -16,6 +18,7 @@ export default function AuthPage({ mode }) {
   const location = useLocation();
   const { data: user } = useCurrentUser();
   const login = useLogin();
+  const google = useGoogleSignIn();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
 
@@ -70,6 +73,25 @@ export default function AuthPage({ mode }) {
         <p className="auth__subtitle">
           {isRegister ? 'Track what you earn and what you spend, in one place.' : 'Log in to see your dashboard.'}
         </p>
+
+        {googleSignInEnabled && (
+          <div className="auth__google">
+            <GoogleButton
+              text={isRegister ? 'signup_with' : 'continue_with'}
+              onCredential={(credential) =>
+                google.mutate(credential, { onSuccess: () => navigate(location.state?.from || '/', { replace: true }) })
+              }
+            />
+            {google.isError && (
+              <p className="form-error" role="alert">
+                {errorMessage(google.error, 'Google sign-in did not work. Please try again.')}
+              </p>
+            )}
+            <p className="auth__or">
+              <span>or with email</span>
+            </p>
+          </div>
+        )}
 
         <form className="form" onSubmit={onSubmit} noValidate>
           {isRegister && (

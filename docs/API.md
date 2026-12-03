@@ -32,7 +32,9 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 | POST | `/auth/login` | — | `{email, password}` | `{data:{user}}` + `token` cookie (httpOnly, SameSite=Lax, Path=/api, 1 day). The token is never in the body | 400, 401 (generic message) |
 | POST | `/auth/logout` | cookie | — | 204, cookie cleared | — |
 | GET | `/auth/me` | cookie | — | `{data:{user}}` (from the database) | 401 |
-| PATCH | `/auth/profile` | cookie | multipart `{name?, username?, avatar?(jpg/png ≤2MB)}` | `{data:{user}}` | 400 |
+| POST | `/auth/google` | — | `{credential}`: the ID token from Google's "Sign in with Google" button | `{data:{user, created}}` + `token` cookie. Verified against Google's public keys (RS256, `aud` = `GOOGLE_CLIENT_ID`, issuer, expiry, `email_verified`). Links to an existing account with the same email; otherwise creates one (no password) | 400, 401 bad token, 503 `GOOGLE_NOT_CONFIGURED` |
+| PATCH | `/auth/profile` | cookie | JSON `{name?, username?, avatar?}`; `avatar` is a `data:image/(jpeg\|png\|webp);base64,…` URL ≤ 200 KB (the browser resizes to 256×256 first), or `null` to remove | `{data:{user}}` | 400 |
+| POST | `/auth/password` | cookie | `{currentPassword?, newPassword(8–72)}`; `currentPassword` required when the account already has one | 204 | 400 (including a wrong current password, as a field error, so the session is never treated as expired) |
 | POST | `/auth/ingest-token` | cookie | — | `{data:{token}}` **shown once**; replaces the old token | — |
 | DELETE | `/auth/account` | cookie | `{confirmEmail}` | 204, everything deleted | 400 |
 | GET | `/auth/export` | cookie | — | CSV file download | — |

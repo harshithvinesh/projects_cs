@@ -126,6 +126,7 @@ flowchart LR
 ## 6. Auth
 - Register/login → JWT (`sub=userId`), signed with `JWT_SECRET` (required, at least 32 characters, no fallback).
 - **Production:** the token is set as an **httpOnly, Secure, SameSite=Lax cookie**. Vercel rewrites `/api/*` to Render, so the browser treats the API as the same site. No token in `localStorage`.
+- **Google sign-in:** the frontend shows Google's "Sign in with Google" button (Google Identity Services, `VITE_GOOGLE_CLIENT_ID`). It returns a signed ID token; `POST /auth/google` checks it against Google's published keys with Node's built-in crypto (no extra library): RS256 signature, `aud` = `GOOGLE_CLIENT_ID`, issuer `accounts.google.com`, expiry and `email_verified`. Then the same session cookie as password login. Accounts are matched by `googleId`, then by verified email (linking); new Google users have no password until they set one on the Profile page. Without `GOOGLE_CLIENT_ID` the button is hidden and the route answers 503.
 - `protect` middleware → `req.user.id`. **Every service query includes `userId`.**
 - **Ingest token (for SMS):** a random 32-byte token per user, shown once in Settings, with **only its hash stored**. Sent in the `X-Ingest-Token` header and only valid for `/api/ingest/sms`. Can be revoked or reissued.
 
@@ -148,8 +149,8 @@ REST + JSON under `/api`. Success: `{ data, meta? }`. Error: `{ error: { code, m
 - [ ] `npm audit` in CI; Dependabot
 
 ## 10. Environment variables (names only)
-Backend: `NODE_ENV`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `COOKIE_DOMAIN` (optional).
-Frontend: `VITE_PROXY_TARGET` (dev only: where Vite forwards `/api`, default `http://localhost:4000`; production uses the Vercel `/api` rewrite). The browser always calls same-origin `/api`, so the httpOnly cookie works in both.
+Backend: `NODE_ENV`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `GOOGLE_CLIENT_ID` (optional; enables Google sign-in), `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `COOKIE_DOMAIN` (optional).
+Frontend: `VITE_GOOGLE_CLIENT_ID` (optional; the same OAuth client ID, shows the Google button), `VITE_PROXY_TARGET` (dev only: where Vite forwards `/api`, default `http://localhost:4000`; production uses the Vercel `/api` rewrite). The browser always calls same-origin `/api`, so the httpOnly cookie works in both.
 Seed: `DEMO_PASSWORD` (optional; password for the made-up demo account created by `npm run seed`).
 
 ## 11. Testing

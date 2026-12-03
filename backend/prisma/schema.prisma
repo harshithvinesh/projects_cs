@@ -77,7 +77,8 @@ model User {
   username        String
   name            String?
   avatar          String?
-  passwordHash    String   @map("password") // same stored field as before, clearer name in code
+  passwordHash    String?  @map("password") // null for Google-only accounts until a password is set
+  googleId        String?  @unique // Google's stable "sub" id
   ingestTokenHash String?  @unique // sha256 of the SMS ingest token
   timezone        String   @default("Asia/Kolkata")
   createdAt       DateTime @default(now()) @db.Timestamptz(3)
