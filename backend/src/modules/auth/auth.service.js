@@ -5,6 +5,7 @@ const env = require('../../config/env');
 const AppError = require('../../lib/AppError');
 const { DEFAULT_CATEGORIES } = require('../../lib/defaultCategories');
 const { verifyGoogleIdToken } = require('../../lib/googleAuth');
+const { isDemoEmail } = require('../../lib/demo');
 
 const BCRYPT_COST = 12;
 const TOKEN_TTL = '1d';
@@ -23,6 +24,7 @@ function publicUser(user) {
     createdAt: user.createdAt,
     hasPassword: Boolean(user.passwordHash),
     googleLinked: Boolean(user.googleId),
+    isDemo: isDemoEmail(user.email),
   };
 }
 
@@ -50,8 +52,14 @@ async function register({ email, password, username, name }) {
   return publicUser(user);
 }
 
+// The demo login is public, so it can't change its password or profile (anyone could lock
+// everyone else out or deface it) and is never locked; the per-IP login limit still applies.
+const DEMO_READ_ONLY = () =>
+  new AppError('DEMO_READ_ONLY', 403, "The demo account can't change its password or profile.");
+
 // `guard` (lib/loginGuard) locks an email after repeated wrong passwords.
-async function login({ email, password }, { guard } = {}) {
+async function login({ email, password }, { guard: lockGuard } = {}) {
+  const guard = isDemoEmail(email) ? null : lockGuard;
   const lockedMs = guard?.lockedFor(email) ?? 0;
   if (lockedMs > 0) {
     const minutes = Math.ceil(lockedMs / 60000);
@@ -106,6 +114,9 @@ async function getUser(userId) {
 }
 
 async function updateProfile(userId, data) {
+  const current = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!current) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
+  if (isDemoEmail(current.email)) throw DEMO_READ_ONLY();
   const user = await prisma.user.update({ where: { id: userId }, data });
   return publicUser(user);
 }
@@ -114,6 +125,7 @@ async function updateProfile(userId, data) {
 async function changePassword(userId, { currentPassword, newPassword }) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
+  if (isDemoEmail(user.email)) throw DEMO_READ_ONLY();
   if (user.passwordHash) {
     const ok = currentPassword ? await bcrypt.compare(currentPassword, user.passwordHash) : false;
     if (!ok) {
