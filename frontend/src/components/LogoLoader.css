@@ -1,70 +1,38 @@
-/* KYM liquid loader (components/LogoLoader.jsx). The shapes are animated from JS; this file
-   only lays it out. Uses the theme tokens of wherever it is shown. */
+/* KYM water loader (components/LogoLoader.jsx). Every shape is animated from JS in one
+   full-screen svg; this file only sets layout and colours. Uses the theme tokens of wherever it
+   is shown (the Welcome page forces dark). */
 .kl {
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 6px;
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
   cursor: pointer;
 }
 .kl__svg {
-  width: min(86vw, 640px);
-  height: auto;
-  overflow: visible;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kl-water {
+  fill: rgb(109, 160, 214);
 }
 .kl-letter {
   font-family: var(--font-body);
   font-weight: 600;
   letter-spacing: -0.04em;
 }
-.kl__sea {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.kl-water {
-  fill: rgb(127, 151, 168);
-  opacity: 0.9;
-}
 .kl-dot {
   fill: currentColor;
 }
-.kl__words {
-  display: flex;
-  gap: 14px;
-  margin: 0;
+.kl-words {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.kl__words span {
-  opacity: 0;
-  animation: kl-fade 0.5s ease forwards;
-}
-.kl__words span:nth-child(1) {
-  animation-delay: 1.7s;
-}
-.kl__words span:nth-child(2) {
-  animation-delay: 1.8s;
-}
-.kl__words span:nth-child(3) {
-  animation-delay: 1.9s;
-}
-@keyframes kl-fade {
-  to {
-    opacity: 1;
-  }
+  letter-spacing: 0.24em;
+  fill: var(--text-muted);
 }
 
 /* In-place version for the app's loading screen */
@@ -74,17 +42,4 @@
   z-index: auto;
   min-height: 100vh;
   cursor: default;
-}
-.kl--loop .kl__svg {
-  width: min(70vw, 420px);
-}
-.kl--loop .kl__words span {
-  animation-delay: 0.2s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kl__words span {
-    opacity: 1;
-    animation: none;
-  }
 }
