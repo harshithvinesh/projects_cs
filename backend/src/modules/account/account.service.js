@@ -1,0 +1,153 @@
+const bcrypt = require('bcryptjs');
+const prisma = require('../../config/prisma');
+const AppError = require('../../lib/AppError');
+const { toCsv, rupees } = require('../../lib/csv');
+const { istDateTime, istDayKey } = require('../../lib/dates');
+const { isDemoEmail } = require('../../lib/demo');
+
+const byDate = [{ date: 'desc' }, { id: 'desc' }];
+
+// PRD F12: everything the user stored, one CSV per kind of record. Amounts come as rupees
+// (for spreadsheets) and paise (exact, as stored). Dates are IST.
+const EXPORTS = {
+  async transactions(userId) {
+    const rows = await prisma.transaction.findMany({
+      where: { userId },
+      include: { category: true, items: true },
+      orderBy: byDate,
+    });
+    return toCsv(
+      [
+        { header: 'date_ist', value: (t) => istDateTime(t.date) },
+        { header: 'type', value: (t) => t.type },
+        { header: 'title', value: (t) => t.title },
+        { header: 'merchant', value: (t) => t.merchant },
+        { header: 'category', value: (t) => t.category?.name },
+        { header: 'amount_inr', value: (t) => rupees(t.amountPaise) },
+        { header: 'amount_paise', value: (t) => t.amountPaise },
+        { header: 'method', value: (t) => t.method },
+        { header: 'account_last4', value: (t) => t.accountLast4 },
+        { header: 'source', value: (t) => t.source },
+        { header: 'ref_no', value: (t) => t.refNo },
+        { header: 'note', value: (t) => t.note },
+        {
+          header: 'items',
+          value: (t) => t.items.map((i) => `${i.name} x${i.quantity} @ ${rupees(i.unitPricePaise)}`).join('; '),
+        },
+      ],
+      rows,
+    );
+  },
+
+  async sessions(userId) {
+    const rows = await prisma.consultation.findMany({ where: { userId }, include: { client: true }, orderBy: byDate });
+    return toCsv(
+      [
+        { header: 'date_ist', value: (c) => istDateTime(c.date) },
+        { header: 'client', value: (c) => c.client.name },
+        { header: 'fee_inr', value: (c) => rupees(c.feePaise) },
+        { header: 'fee_paise', value: (c) => c.feePaise },
+        { header: 'status', value: (c) => c.status },
+        { header: 'note', value: (c) => c.note },
+      ],
+      rows,
+    );
+  },
+
+  async clients(userId) {
+    const rows = await prisma.client.findMany({
+      where: { userId },
+      include: { consultations: { select: { feePaise: true, status: true } } },
+      orderBy: { name: 'asc' },
+    });
+    const sum = (list, status) => list.filter((c) => c.status === status).reduce((n, c) => n + c.feePaise, 0);
+    return toCsv(
+      [
+        { header: 'name', value: (c) => c.name },
+        { header: 'phone', value: (c) => c.phone },
+        { header: 'note', value: (c) => c.note },
+        { header: 'sessions', value: (c) => c.consultations.length },
+        { header: 'paid_inr', value: (c) => rupees(sum(c.consultations, 'PAID')) },
+        { header: 'unpaid_inr', value: (c) => rupees(sum(c.consultations, 'UNPAID')) },
+        { header: 'added_ist', value: (c) => istDateTime(c.createdAt) },
+      ],
+      rows,
+    );
+  },
+
+  async bills(userId) {
+    const rows = await prisma.bill.findMany({ where: { userId }, include: { category: true }, orderBy: { dueDate: 'asc' } });
+    return toCsv(
+      [
+        { header: 'title', value: (b) => b.title },
+        { header: 'amount_inr', value: (b) => rupees(b.amountPaise) },
+        { header: 'amount_paise', value: (b) => b.amountPaise },
+        { header: 'next_due_ist', value: (b) => istDateTime(b.dueDate) },
+        { header: 'repeat', value: (b) => b.repeat },
+        { header: 'category', value: (b) => b.category?.name },
+        { header: 'method', value: (b) => b.method },
+        { header: 'last_paid_ist', value: (b) => istDateTime(b.lastPaidAt) },
+        { header: 'note', value: (b) => b.note },
+      ],
+      rows,
+    );
+  },
+
+  async tasks(userId) {
+    const rows = await prisma.task.findMany({ where: { userId }, include: { client: true }, orderBy: { createdAt: 'desc' } });
+    return toCsv(
+      [
+        { header: 'title', value: (t) => t.title },
+        { header: 'client', value: (t) => t.client?.name },
+        { header: 'due_ist', value: (t) => istDateTime(t.dueDate) },
+        { header: 'done', value: (t) => t.done },
+        { header: 'done_at_ist', value: (t) => istDateTime(t.doneAt) },
+        { header: 'added_ist', value: (t) => istDateTime(t.createdAt) },
+      ],
+      rows,
+    );
+  },
+
+  async categories(userId) {
+    const rows = await prisma.category.findMany({ where: { userId }, orderBy: [{ kind: 'asc' }, { name: 'asc' }] });
+    return toCsv(
+      [
+        { header: 'name', value: (c) => c.name },
+        { header: 'kind', value: (c) => c.kind },
+        { header: 'merchant_keywords', value: (c) => c.rules.join('; ') },
+      ],
+      rows,
+    );
+  },
+};
+
+async function exportCsv(userId, dataset, now = new Date()) {
+  const csv = await EXPORTS[dataset](userId);
+  return { filename: `kym-${dataset}-${istDayKey(now)}.csv`, csv };
+}
+
+// PRD F12: delete the account and everything in it. Every table references User with
+// ON DELETE CASCADE, so one delete removes all of the user's rows in a single transaction.
+async function deleteAccount(userId, { email, password }) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
+  if (isDemoEmail(user.email)) {
+    throw new AppError('DEMO_READ_ONLY', 403, "The demo account can't be deleted.");
+  }
+  if (email !== user.email.toLowerCase()) {
+    throw new AppError('VALIDATION_ERROR', 400, 'That is not your account email', [
+      { field: 'email', message: 'Type your account email exactly' },
+    ]);
+  }
+  if (user.passwordHash) {
+    const ok = password ? await bcrypt.compare(password, user.passwordHash) : false;
+    if (!ok) {
+      throw new AppError('VALIDATION_ERROR', 400, 'Password is incorrect', [
+        { field: 'password', message: 'Password is incorrect' },
+      ]);
+    }
+  }
+  await prisma.user.delete({ where: { id: user.id } });
+}
+
+module.exports = { exportCsv, deleteAccount };
