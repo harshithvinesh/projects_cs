@@ -11,13 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <script>
-      // Apply saved theme / hidden amounts before first paint (no flash). Same keys as src/app/usePrefs.js.
-      try {
-        if (localStorage.getItem('kym:theme') === 'light') document.documentElement.dataset.theme = 'light';
-        if (localStorage.getItem('kym:hideAmounts') === '1') document.documentElement.dataset.hideAmounts = '';
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
     <title>Know Your Money</title>
   </head>
   <body>
