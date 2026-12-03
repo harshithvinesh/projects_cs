@@ -1,0 +1,38 @@
+.settings {
+  display: grid;
+  gap: 14px;
+  max-width: 760px;
+}
+.settings-card {
+  gap: var(--sp-4);
+}
+.settings-card--danger {
+  border-color: color-mix(in srgb, var(--negative) 45%, var(--border));
+}
+.export-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.export-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border);
+}
+.export-list__label {
+  margin: 0;
+  color: var(--text);
+}
+.export-list__row .field__hint {
+  margin: 2px 0 0;
+}
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}

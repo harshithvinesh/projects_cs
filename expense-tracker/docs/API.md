@@ -36,8 +36,12 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 | PATCH | `/auth/profile` | cookie | JSON `{name?, username?, avatar?}`; `avatar` is a `data:image/(jpeg\|png\|webp);base64,…` URL ≤ 200 KB (the browser resizes to 256×256 first), or `null` to remove | `{data:{user}}` | 400 |
 | POST | `/auth/password` | cookie | `{currentPassword?, newPassword(8–72)}`; `currentPassword` required when the account already has one | 204 | 400 (including a wrong current password, as a field error, so the session is never treated as expired) |
 | POST | `/auth/ingest-token` | cookie | — | `{data:{token}}` **shown once**; replaces the old token | — |
-| DELETE | `/auth/account` | cookie | `{confirmEmail}` | 204, everything deleted | 400 |
-| GET | `/auth/export` | cookie | — | CSV file download | — |
+
+### Account (F12: export and delete)
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/account/export/:dataset` | cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
+| DELETE | `/account` | cookie | JSON `{email, password?}`: the account's email typed to confirm; `password` required when the account has one (Google-only accounts confirm with the email) | 204, login cookie cleared. The User row is deleted and every table cascades with it | 400 (`email` or `password` field error), 403 `DEMO_READ_ONLY` for the demo account, 429 |
 
 ### Transactions
 | Method | Path | Request / Query | Response |
@@ -132,7 +136,7 @@ sequenceDiagram
 ## 4. Rate limits
 | Scope | Limit |
 |---|---|
-| `/auth/login`, `/auth/register` | 10 per minute per IP |
+| `/auth/login`, `/auth/register`, `/auth/google`, `/auth/password`, `DELETE /account` | 10 per minute per IP |
 | `/ingest/text`, `/ingest/receipt` (AI) | `AI_DAILY_LIMIT` per user per day (default 30) |
 | `/ingest/sms` | 120 per hour per token |
 | Everything else | 300 per 15 min per user |

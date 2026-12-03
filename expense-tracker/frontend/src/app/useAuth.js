@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { authApi, keys } from '../api';
+import { accountApi, authApi, keys } from '../api';
 import { isUnauthorized } from '../api/client';
 
 // The logged-in user, or null. The cookie itself is invisible to JavaScript;
@@ -51,6 +51,18 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: authApi.changePassword,
     onSuccess: () => queryClient.setQueryData(keys.me, (user) => (user ? { ...user, hasPassword: true } : user)),
+  });
+}
+
+// PRD F12: after deleting, forget every cached number, as on log out.
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: accountApi.remove,
+    onSuccess: () => {
+      queryClient.clear();
+      queryClient.setQueryData(keys.me, null);
+    },
   });
 }
 
