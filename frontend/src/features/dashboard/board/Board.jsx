@@ -1,0 +1,250 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import BoardCard from './BoardCard';
+import WidgetLibrary from './WidgetLibrary';
+import { WIDGETS } from './widgets';
+import {
+  COLS,
+  GAP_PX,
+  ROW_PX,
+  SIZES,
+  WIDE_MIN_PX,
+  addWidget,
+  moveInStack,
+  placeWidget,
+  removeWidget,
+  stackedOrder,
+} from './layout';
+import './board.css';
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+function useMedia(query) {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const update = () => setMatches(list.matches);
+    list.addEventListener('change', update);
+    update();
+    return () => list.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
+
+function useWidth(ref) {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(el);
+    setWidth(el.getBoundingClientRect().width);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}
+
+// The editable Overview board (spec: docs/superpowers/specs/2026-12-04-editable-overview-design.md).
+// From 1100 px: a 12-column grid with drag and resize. Below: the stacked order, 2 or 1 columns.
+export default function Board({ layout, editing, onChange, ctx }) {
+  const wide = useMedia(`(min-width: ${WIDE_MIN_PX}px)`);
+  const boardRef = useRef(null);
+  const width = useWidth(boardRef);
+  const cardRefs = useRef({});
+  const layoutRef = useRef(layout);
+  const dragRef = useRef(null);
+  const [dragging, setLive] = useState(null); // { id, left, top, width, height } while dragging
+  const [announce, setAnnounce] = useState('');
+  const focusRef = useRef(null); // id to bring into view and focus after the next render
+  useLayoutEffect(() => {
+    layoutRef.current = layout;
+  });
+
+  const colW = (width - GAP_PX * (COLS - 1)) / COLS;
+  const px = (i) => ({
+    left: i.x * (colW + GAP_PX),
+    top: i.y * (ROW_PX + GAP_PX),
+    width: i.w * colW + (i.w - 1) * GAP_PX,
+    height: i.h * ROW_PX + (i.h - 1) * GAP_PX,
+  });
+  const title = (id) => WIDGETS[id].title;
+  const itemOf = (l, id) => l.desktop.find((i) => i.id === id);
+
+  // After adding or removing a widget, bring the right card into view and focus it.
+  useEffect(() => {
+    const id = focusRef.current;
+    if (!id) return;
+    focusRef.current = null;
+    const el = cardRefs.current[id];
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.focus({ preventScroll: true });
+  });
+
+  const add = (id) => {
+    onChange(addWidget(layoutRef.current, id));
+    setAnnounce(`${title(id)} added at the top`);
+    focusRef.current = id;
+  };
+  const remove = (id) => {
+    onChange(removeWidget(layoutRef.current, id));
+    setAnnounce(`${title(id)} removed`);
+  };
+  const describe = (id, l, resized) => {
+    const i = itemOf(l, id);
+    return resized ? `${title(id)} resized to ${i.w} columns by ${i.h} rows` : `${title(id)} moved to column ${i.x + 1}, row ${i.y + 1}`;
+  };
+
+  // ---------- pointer drag / resize (wide grid) ----------
+  function startDrag(e, id, mode) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const card = cardRefs.current[id];
+    card.setPointerCapture?.(e.pointerId);
+    const start = px(itemOf(layoutRef.current, id));
+    dragRef.current = { id, mode, start, sx: e.clientX, sy: e.clientY, before: layoutRef.current, last: null };
+    setLive({ id, ...start });
+    const move = (ev) => {
+      const d = dragRef.current;
+      if (!d) return;
+      const dx = ev.clientX - d.sx;
+      const dy = ev.clientY - d.sy;
+      const item = itemOf(layoutRef.current, id);
+      let rect;
+      let shown;
+      if (mode === 'resize') {
+        const w = Math.max(colW, d.start.width + dx);
+        const h = Math.max(ROW_PX, d.start.height + dy);
+        shown = { ...d.start, width: w, height: h };
+        rect = { x: item.x, y: item.y, w: Math.round((w + GAP_PX) / (colW + GAP_PX)), h: Math.round((h + GAP_PX) / (ROW_PX + GAP_PX)) };
+      } else {
+        const left = d.start.left + dx;
+        const top = d.start.top + dy;
+        shown = { ...d.start, left, top };
+        rect = { x: clamp(Math.round(left / (colW + GAP_PX)), 0, COLS - item.w), y: Math.max(0, Math.round(top / (ROW_PX + GAP_PX))), w: item.w, h: item.h };
+      }
+      setLive({ id, ...shown });
+      const key = `${rect.x},${rect.y},${rect.w},${rect.h}`;
+      if (key !== d.last) {
+        d.last = key;
+        onChange(placeWidget(layoutRef.current, id, rect));
+      }
+    };
+    const end = (cancelled) => {
+      card.removeEventListener('pointermove', move);
+      card.removeEventListener('pointerup', up);
+      card.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('keydown', esc, true);
+      const d = dragRef.current;
+      dragRef.current = null;
+      setLive(null);
+      if (!d) return;
+      if (cancelled) {
+        onChange(d.before);
+        setAnnounce(`${title(id)} put back`);
+      } else if (d.last) {
+        setAnnounce(describe(id, layoutRef.current, mode === 'resize'));
+      }
+    };
+    const up = () => end(false);
+    const cancel = () => end(true);
+    const esc = (ev) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        end(true);
+      }
+    };
+    card.addEventListener('pointermove', move);
+    card.addEventListener('pointerup', up);
+    card.addEventListener('pointercancel', cancel);
+    window.addEventListener('keydown', esc, true);
+  }
+
+  // ---------- keyboard ----------
+  function onKeyDown(e, id) {
+    if (e.target !== e.currentTarget) return; // a tool button has focus
+    const l = layoutRef.current;
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      const order = stackedOrder(l);
+      const next = order[order.indexOf(id) + 1] || order[order.indexOf(id) - 1];
+      remove(id);
+      if (next) focusRef.current = next;
+      return;
+    }
+    const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (!arrows[e.key]) return;
+    e.preventDefault();
+    const [dx, dy] = arrows[e.key];
+    if (!wide) {
+      if (!dy) return;
+      onChange(moveInStack(l, id, dy));
+      const order = stackedOrder(moveInStack(l, id, dy));
+      setAnnounce(`${title(id)} is now number ${order.indexOf(id) + 1} of ${order.length}`);
+      return;
+    }
+    const i = itemOf(l, id);
+    const resized = e.shiftKey;
+    const rect = resized ? { x: i.x, y: i.y, w: i.w + dx, h: i.h + dy } : { x: i.x + dx, y: Math.max(0, i.y + dy), w: i.w, h: i.h };
+    const next = placeWidget(l, id, rect);
+    onChange(next);
+    setAnnounce(describe(id, next, resized));
+  }
+
+  // ---------- render ----------
+  const live = editing ? dragging : null;
+  const order = stackedOrder(layout);
+  const empty = layout.desktop.length === 0;
+  const liveItem = live && itemOf(layout, live.id);
+  const height = layout.desktop.reduce((m, i) => Math.max(m, i.y + i.h), 0) * (ROW_PX + GAP_PX) - GAP_PX;
+
+  const entries = empty
+    ? []
+    : wide
+      ? layout.desktop.map((i) => {
+          const p = live?.id === i.id ? live : px(i);
+          return { id: i.id, grid: true, style: { left: p.left, top: p.top, width: p.width, height: p.height } };
+        })
+      : order.map((id) => {
+          const h = itemOf(layout, id)?.h ?? SIZES[id].h;
+          return { id, grid: false, style: { '--card-h': `${h * ROW_PX + (h - 1) * GAP_PX}px` } };
+        });
+
+  return (
+    <>
+      <div ref={boardRef} className={`board ${wide ? 'board--grid' : 'board--stack'} ${editing ? 'is-editing' : ''}`}>
+        {empty ? (
+          <p className="board__empty">Nothing here yet. Use Edit layout to add widgets.</p>
+        ) : (
+          (!wide || width > 0) && (
+            <div className="board__canvas" style={wide ? { height: Math.max(height, 0) } : undefined}>
+              {liveItem && <div className="board__slot" style={px(liveItem)} aria-hidden="true" />}
+              {entries.map(({ id, grid, style }) => (
+                <BoardCard
+                  key={id}
+                  ref={(el) => {
+                    cardRefs.current[id] = el;
+                  }}
+                  title={title(id)}
+                  editing={editing}
+                  live={live?.id === id}
+                  style={style}
+                  resizable={grid}
+                  onGripDown={grid ? (e, mode) => startDrag(e, id, mode) : undefined}
+                  onKeyDown={(e) => onKeyDown(e, id)}
+                  onRemove={() => remove(id)}
+                >
+                  {WIDGETS[id].render(ctx)}
+                </BoardCard>
+              ))}
+            </div>
+          )
+        )}
+      </div>
+      <p className="visually-hidden" aria-live="polite">
+        {announce}
+      </p>
+      {editing && <WidgetLibrary layout={layout} onAdd={add} />}
+    </>
+  );
+}

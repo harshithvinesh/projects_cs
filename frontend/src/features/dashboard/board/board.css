@@ -1,0 +1,192 @@
+/* Editable Overview board (spec: docs/superpowers/specs/2026-12-04-editable-overview-design.md). */
+.board {
+  position: relative;
+}
+.board--grid .board__canvas {
+  position: relative;
+}
+.board--grid .board-card {
+  position: absolute;
+  transition:
+    left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.board--grid .board-card.is-live {
+  transition: none;
+  z-index: 5;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+.board__slot {
+  position: absolute;
+  border: 1px dashed var(--water, rgb(109, 160, 214));
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, rgb(109, 160, 214) 8%, transparent);
+  pointer-events: none;
+  transition: all 0.12s;
+}
+
+/* Below 1100 px: the stacked order, two columns from 768 px, one below. */
+.board--stack .board__canvas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.board--stack .board-card {
+  position: relative;
+  height: var(--card-h);
+}
+@media (max-width: 767px) {
+  .board--stack .board__canvas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board--stack .board-card {
+    height: auto;
+    min-height: min(var(--card-h), 200px);
+  }
+  .board--stack .board-card > .widget {
+    height: auto;
+  }
+}
+
+.board-card {
+  border-radius: var(--r-lg);
+  outline: none;
+}
+.board-card.is-editing {
+  cursor: grab;
+}
+.board-card.is-editing > .widget > .card {
+  border-style: dashed;
+  border-color: var(--faint);
+}
+.board-card.is-live {
+  cursor: grabbing;
+}
+.board-card:focus-visible {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgb(109, 160, 214);
+}
+.board-card__grip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  touch-action: none;
+}
+.board-card__tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+.board-card__tool {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  color: var(--text);
+  cursor: pointer;
+}
+.board-card__tool:hover {
+  background: var(--surface-hover);
+}
+.board-card__resize {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.board-card__resize::before {
+  content: '';
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  border-radius: 0 0 4px 0;
+}
+/* Tool buttons only on wide grids; on phones/tablets (Task 6) the arrows show too. */
+.board--grid .board-card__tool[aria-label^='Move'] {
+  display: none;
+}
+
+.board__empty {
+  margin: 0;
+  padding: 40px 20px;
+  border: 1px dashed var(--faint);
+  border-radius: var(--r-lg);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* ---------- widget library ---------- */
+.widget-lib {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.widget-lib__label {
+  margin: 0;
+}
+.widget-lib__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.widget-lib__item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.widget-lib__item:hover {
+  border-color: rgb(109, 160, 214);
+}
+.widget-lib__item strong {
+  display: block;
+  font-weight: 500;
+}
+.widget-lib__item small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+.widget-lib__empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.overview__edit-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board--grid .board-card,
+  .board__slot {
+    transition: none;
+  }
+}
