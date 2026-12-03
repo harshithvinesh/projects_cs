@@ -160,6 +160,104 @@ export default function Board({ layout, editing, onChange, ctx }) {
     window.addEventListener('keydown', esc, true);
   }
 
+  // ---------- pointer reorder (stacked order, below 1100 px) ----------
+  // Mouse drags at once; touch needs a short press first so the page can still scroll.
+  function startStackDrag(e, id) {
+    if (e.button !== 0) return;
+    const card = cardRefs.current[id];
+    const pointerId = e.pointerId;
+    const touch = e.pointerType === 'touch';
+    let active = false;
+    let timer = 0;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const before = layoutRef.current;
+
+    const activate = () => {
+      active = true;
+      dragRef.current = { id, stack: true };
+      setLive({ id });
+      try {
+        card.setPointerCapture?.(pointerId);
+      } catch {
+        // the pointer already ended; the drag simply stops at the next pointerup
+      }
+    };
+    const blockScroll = (ev) => {
+      if (active && ev.cancelable) ev.preventDefault();
+    };
+    const move = (ev) => {
+      if (!active) {
+        if (touch && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) cleanup(); // a scroll, not a press
+        return;
+      }
+      // Over another card? Take its place.
+      const l = layoutRef.current;
+      const order = stackedOrder(l);
+      const target = order.find((other) => {
+        if (other === id) return false;
+        const r = cardRefs.current[other]?.getBoundingClientRect();
+        return r && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      });
+      if (!target) return;
+      const delta = order.indexOf(target) - order.indexOf(id);
+      let next = l;
+      for (let k = 0; k < Math.abs(delta); k += 1) next = moveInStack(next, id, Math.sign(delta));
+      onChange(next);
+    };
+    const finish = (cancelled) => {
+      const wasActive = active;
+      cleanup();
+      if (!wasActive) return;
+      if (cancelled) {
+        onChange(before);
+        setAnnounce(`${title(id)} put back`);
+      } else {
+        const order = stackedOrder(layoutRef.current);
+        setAnnounce(`${title(id)} is now number ${order.indexOf(id) + 1} of ${order.length}`);
+      }
+    };
+    const up = () => finish(false);
+    const cancel = () => finish(true);
+    const esc = (ev) => {
+      if (ev.key === 'Escape' && active) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        finish(true);
+      }
+    };
+    function cleanup() {
+      clearTimeout(timer);
+      active = false;
+      dragRef.current = null;
+      setLive(null);
+      card.removeEventListener('pointermove', move);
+      card.removeEventListener('pointerup', up);
+      card.removeEventListener('pointercancel', cancel);
+      card.removeEventListener('touchmove', blockScroll);
+      window.removeEventListener('keydown', esc, true);
+    }
+
+    card.addEventListener('pointermove', move);
+    card.addEventListener('pointerup', up);
+    card.addEventListener('pointercancel', cancel);
+    card.addEventListener('touchmove', blockScroll, { passive: false });
+    window.addEventListener('keydown', esc, true);
+    if (touch) timer = setTimeout(activate, 300);
+    else {
+      e.preventDefault();
+      activate();
+    }
+  }
+
+  function moveInList(id, delta) {
+    const next = moveInStack(layoutRef.current, id, delta);
+    onChange(next);
+    const order = stackedOrder(next);
+    setAnnounce(`${title(id)} is now number ${order.indexOf(id) + 1} of ${order.length}`);
+    focusRef.current = id;
+  }
+
   // ---------- keyboard ----------
   function onKeyDown(e, id) {
     if (e.target !== e.currentTarget) return; // a tool button has focus
@@ -178,9 +276,7 @@ export default function Board({ layout, editing, onChange, ctx }) {
     const [dx, dy] = arrows[e.key];
     if (!wide) {
       if (!dy) return;
-      onChange(moveInStack(l, id, dy));
-      const order = stackedOrder(moveInStack(l, id, dy));
-      setAnnounce(`${title(id)} is now number ${order.indexOf(id) + 1} of ${order.length}`);
+      moveInList(id, dy);
       return;
     }
     const i = itemOf(l, id);
@@ -230,7 +326,8 @@ export default function Board({ layout, editing, onChange, ctx }) {
                   live={live?.id === id}
                   style={style}
                   resizable={grid}
-                  onGripDown={grid ? (e, mode) => startDrag(e, id, mode) : undefined}
+                  onGripDown={grid ? (e, mode) => startDrag(e, id, mode) : (e) => startStackDrag(e, id)}
+                  onMove={grid ? undefined : (delta) => moveInList(id, delta)}
                   onKeyDown={(e) => onKeyDown(e, id)}
                   onRemove={() => remove(id)}
                 >
