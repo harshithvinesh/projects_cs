@@ -5,7 +5,7 @@
 ## As built (Dec 2026)
 - Style: **Lab notebook** (dark editorial), chosen from `docs/design/style-directions.html` (plates 01 and 02).
 - Tokens live in `frontend/src/styles/tokens.css`; shared pieces in `frontend/src/styles/ui.css`; feature styles next to each feature.
-- Screens: Welcome, Log in, Register, Overview, Transactions, Clients, Quick add modal. Light/dark toggle and "hide amounts" (F25) in the top bar, saved per device.
+- Screens: Welcome, Log in, Register, Overview (editable board, F29), Transactions, Clients, Settings, Profile, Quick add modal. Light/dark toggle and "hide amounts" (F25) in the top bar, saved per device.
 
 ## 1. Principles
 1. **Numbers first.** Stat values are the largest text on screen and can be read in under 2 seconds.
@@ -86,7 +86,8 @@ flowchart TD
 ## 5. Navigation and layout
 - **Desktop (≥1024px):** a narrow left icon rail (Dashboard, Transactions, Clients, Import inbox, Settings) plus a top bar with the date-range filter, search and avatar.
 - **Mobile (<768px):** a bottom tab bar with 4 tabs and a big central **+** button that opens quick-add.
-- **Dashboard grid (desktop):** a 12-column grid. Row 1: hero (8 columns) + clients-vs-₹ chart (4). Row 2: stats strip inside the hero; latest purchase (4). Row 3: recent purchases table (12). **Mobile:** everything in a single column, in the same order.
+- **Overview board (F29):** below the welcome line and filters, every card is a widget on a 12-column grid (74 px rows, 12 px gaps) from 1100 px up; below that the cards stack in the account's saved order (2 columns from 768 px, 1 below).
+- **Edit layout:** cards get a dashed border, a × to remove and a resize corner; drag to move (a dashed slot shows where it lands, other cards are pushed down); a widget library below the board adds widgets. Phones and tablets reorder by press-and-hold + drag or ↑/↓ buttons. Keyboard: arrows move, Shift+arrows resize, Delete removes. **Done** saves, **Cancel** reverts, **Reset to default**. Card content is inert while editing.
 
 ## 6. Forms
 - Labels always sit above inputs; never use a placeholder as the only label.
@@ -105,7 +106,8 @@ flowchart TD
 
 ## 8. Motion
 - 150–250 ms ease-out for hover, press and opening a drawer. Charts animate once when first shown.
-- Respect `prefers-reduced-motion`: turn off chart animation and the `LightTunnel` effect.
+- **Edit-mode water (F29):** touching a card drops a bead of the intro blue `rgb(109,160,214)` that floods it (220 ms fall, 550 ms flood); a ripple simulation reacts to the cursor and to dragging (water piles up opposite the motion); leaving drains it into a drop that follows the cursor (420 ms + 650 ms). Wet cards switch to white text. Only exists in edit mode.
+- Respect `prefers-reduced-motion`: turn off chart animation and the `LightTunnel` effect; the edit-mode water becomes a flat blue fill, and cards snap without sliding.
 
 ## 9. Accessibility
 - Everything works by keyboard; visible focus ring (2px `--accent`).
