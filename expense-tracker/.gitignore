@@ -17,3 +17,6 @@ coverage/
 
 # Serena MCP cache
 .serena/
+
+# Brainstorming mockups (local only)
+.superpowers/

@@ -11,11 +11,7 @@
 /* ---------- top: hello + stat cards ---------- */
 .ov-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
   gap: 12px;
-}
-.ov-top__error {
-  grid-column: span 3;
 }
 .ov-hello {
   display: grid;
@@ -29,7 +25,6 @@
   letter-spacing: -0.045em;
 }
 .ov-hello__name em {
-  display: block;
   font-size: 1.06em;
 }
 .ov-hello__meta {
@@ -111,40 +106,58 @@
   flex: 1;
 }
 
-/* ---------- grid of cards ---------- */
-.overview__grid {
+/* ---------- widgets (cards on the board fill their cell) ---------- */
+.widget {
+  height: 100%;
+  min-width: 0;
+}
+.widget > .card {
+  height: 100%;
+  overflow: hidden;
+}
+.widget .stack,
+.widget .table-wrap,
+.widget .owed,
+.widget .todo {
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---------- top categories ---------- */
+.topcats {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.95fr);
-  grid-template-areas:
-    'bars heat dues'
-    'todo todo dues'
-    'latest recent recent';
-  gap: 12px;
-  align-items: start;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
 }
-.ov-bars {
-  grid-area: bars;
-  align-self: stretch;
+.topcats__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: baseline;
 }
-.ov-heat {
-  grid-area: heat;
-  align-self: stretch;
+.topcats__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.ov-dues {
-  grid-area: dues;
-  align-self: stretch;
+.topcats__amount {
+  font-size: var(--fs-label);
 }
-.ov-todo {
-  grid-area: todo;
-  align-self: start;
+.topcats__bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2, color-mix(in srgb, var(--text) 8%, transparent));
+  overflow: hidden;
 }
-.ov-latest {
-  grid-area: latest;
-  align-self: stretch;
-}
-.ov-recent {
-  grid-area: recent;
-  align-self: stretch;
+.topcats__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-muted);
 }
 
 /* ---------- earned vs spent bars ---------- */
@@ -596,35 +609,11 @@
 
 /* ---------- responsive ---------- */
 @media (max-width: 1099px) {
-  .ov-top {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .ov-hello {
-    grid-column: 1 / -1;
-  }
   .ov-hello__name em {
     display: inline;
   }
-  .overview__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas:
-      'bars heat'
-      'dues todo'
-      'latest latest'
-      'recent recent';
-  }
 }
 @media (max-width: 767px) {
-  .ov-top,
-  .overview__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ov-top__error {
-    grid-column: auto;
-  }
-  .overview__grid {
-    grid-template-areas: 'bars' 'heat' 'dues' 'todo' 'latest' 'recent';
-  }
   .stat-card {
     min-height: 0;
     gap: 18px;

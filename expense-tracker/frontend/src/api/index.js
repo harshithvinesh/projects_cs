@@ -1,5 +1,5 @@
 // One function per backend endpoint (docs/API.md). Each returns the response body ({ data, meta? }).
-import { get, post, patch, del, delWithBody } from './client';
+import { get, post, put, patch, del, delWithBody } from './client';
 
 export const authApi = {
   me: () => get('/auth/me'),
@@ -16,6 +16,10 @@ export const dashboardApi = {
   trend: (months = 12) => get('/dashboard/trend', { months }),
   latestPurchase: () => get('/dashboard/latest-purchase'),
   recentPurchases: (limit = 8) => get('/dashboard/recent-purchases', { limit }),
+  categories: (params) => get('/dashboard/categories', params),
+  layout: () => get('/dashboard/layout'),
+  saveLayout: (layout) => put('/dashboard/layout', layout),
+  resetLayout: () => del('/dashboard/layout'),
 };
 
 export const transactionsApi = {

@@ -81,6 +81,7 @@ model User {
   googleId        String?  @unique // Google's stable "sub" id
   ingestTokenHash String?  @unique // sha256 of the SMS ingest token
   timezone        String   @default("Asia/Kolkata")
+  dashboardLayout Json? // Overview layout { v, desktop, phone }; null = default (docs/superpowers/specs/2026-12-04-editable-overview-design.md)
   createdAt       DateTime @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 

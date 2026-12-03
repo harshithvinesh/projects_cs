@@ -29,6 +29,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user | `backend/src/modules/transactions/`, `categories/` |
 | Clients and consultations | CRUD; a PAID session creates its linked income transaction | `backend/src/modules/clients/` |
 | Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
+| Editable Overview (F29) | Edit layout: drag, resize, add/remove widgets (plus Top categories and vs a year ago); layout saved per account via `/api/dashboard/layout` (demo: this tab only); water effect in edit mode | `frontend/src/features/dashboard/board/`, `backend/src/modules/dashboard/` |
 | Export and delete account (F12) | One CSV per kind of record; deleting needs the email (and password if set) and removes everything by cascade; the demo account can't be deleted | `backend/src/modules/account/`, `frontend/src/features/settings/` |
 | Bills and to-dos (F18, F19) | Bills with a paid switch (paying creates the expense; monthly bills roll forward; undo), a small to-do list; both on the Overview | `backend/src/modules/bills/`, `tasks/` |
 | Frontend | Welcome, Login, Register, Dashboard on real data, Quick add (expense / session), Profile, Settings (export, delete account) | `frontend/src/features/*` |
@@ -117,6 +118,7 @@ flowchart LR
 | F26 | Recurring payment detection (suggests bills for F18 from past transactions) | Later |
 | F27 | Push notifications for bills due, late clients and tax dates; app lock (PIN / fingerprint) | Later |
 | F28 | Cash wallet (ATM withdrawals → cash balance) and reimbursable client expenses added to invoices | Later |
+| F29 | **Editable Overview:** *Edit layout* lets each account move, resize, add and remove widgets on a 12-column grid (reorder on phones and tablets); saved on the account; intro-water effect while editing. Spec: `docs/superpowers/specs/2026-12-04-editable-overview-design.md` | ✅ |
 
 ### Non-functional
 - **Privacy:** every query is filtered by the logged-in user. No bank login or credentials are ever stored. Uploaded files are deleted once they've been processed.
@@ -132,7 +134,7 @@ Visual style: **Lab notebook** (dark editorial; see `docs/design/style-direction
 
 | Screen | Contents |
 |---|---|
-| **Overview (dashboard)** | **Top:** welcome + name + clients/sessions count, then 3 stat cards *Earned · Spent · Saved* (Saved highlighted, with runway). **Filters:** All / Earnings / Spending / Clients, period, download. **Row:** *Earned vs spent* bars (monthly / FY), *When you spend* heatmap (F22), *Due & owed* (F18). **Below:** small *To do* list (F19), *Latest purchase* and *Recent purchases* |
+| **Overview (dashboard)** | **Top:** welcome + name + clients/sessions count, then 3 stat cards *Earned · Spent · Saved* (Saved highlighted, with runway). **Filters:** All / Earnings / Spending / Clients, period, download. **Row:** *Earned vs spent* bars (monthly / FY), *When you spend* heatmap (F22), *Due & owed* (F18). **Below:** small *To do* list (F19), *Latest purchase* and *Recent purchases*. **Edit layout** (F29) turns everything below the filters into widgets each account can arrange |
 | Transactions | Filterable list with add, edit and delete |
 | Clients | Client list → sessions and earnings for each |
 | Import inbox | Items waiting for review from SMS, statements and receipts, with a confidence badge; confirm, edit or skip |
@@ -160,7 +162,7 @@ New fields: Consultation `tdsPaise`, `receivedPaise`; Client `tdsRate`; Transact
 
 ## 10. MVP vs later
 
-**MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, security fixes, the dashboard on real data, deployed (Vercel + Render + Neon/Supabase PostgreSQL), basic tests.
+**MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, F29, security fixes, the dashboard on real data, deployed (Vercel + Render + Neon/Supabase PostgreSQL), basic tests.
 **After MVP:** F20 invoices with UPI QR, F21 advance tax helper.
 **Later:** trading, budgets and alerts, F26–F28, savings goals, a monthly recap, GST threshold meter (registration above ₹20L of services), more bank or card accounts, a native Android app, Account Aggregator, multiple currencies, shared or family accounts.
 **Out of scope:** making payments, giving investment advice, storing bank logins.

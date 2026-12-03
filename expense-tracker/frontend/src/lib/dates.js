@@ -70,6 +70,25 @@ export function periodRange(period, now = new Date()) {
   return { params: {}, label: formatMonthYear(now), vs: 'from last month' };
 }
 
+// Explicit { from, to } ISO bounds for a period, including the current month (which periodRange leaves to the API).
+export function periodBounds(period, now = new Date()) {
+  const { params } = periodRange(period, now);
+  if (params.from) return params;
+  const { y, m } = currentIstYearMonth(now);
+  return { from: istMonthStart(y, m).toISOString(), to: istMonthStart(y, m + 1).toISOString() };
+}
+
+// The same IST range one year earlier (for an FY, the previous FY). Shifted on IST wall-clock dates,
+// so a range starting 1 Mar 2028 maps to 1 Mar 2027 even across 29 Feb.
+export function yearEarlier({ from, to }) {
+  const shift = (iso) => {
+    const d = new Date(new Date(iso).getTime() + IST_OFFSET_MS);
+    d.setUTCFullYear(d.getUTCFullYear() - 1);
+    return new Date(d.getTime() - IST_OFFSET_MS).toISOString();
+  };
+  return { from: shift(from), to: shift(to) };
+}
+
 // "2026-12" → "December 2026"
 export function monthKeyLabel(key) {
   const [y, m] = key.split('-').map(Number);
