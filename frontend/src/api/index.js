@@ -1,5 +1,5 @@
 // One function per backend endpoint (docs/API.md). Each returns the response body ({ data, meta? }).
-import { get, post, patch, del } from './client';
+import { get, post, patch, del, delWithBody } from './client';
 
 export const authApi = {
   me: () => get('/auth/me'),
@@ -54,6 +54,12 @@ export const tasksApi = {
   create: (body) => post('/tasks', body),
   update: (id, body) => patch(`/tasks/${id}`, body),
   remove: (id) => del(`/tasks/${id}`),
+};
+
+export const accountApi = {
+  // A plain link downloads it: the cookie goes along and the API answers with a CSV attachment.
+  exportUrl: (dataset) => `/api/account/export/${dataset}`,
+  remove: (body) => delWithBody('/account', body),
 };
 
 // Query keys in one place so mutations know what to refresh.
