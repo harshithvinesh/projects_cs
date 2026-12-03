@@ -21,6 +21,10 @@ export async function patch(url, body) {
 export async function del(url, params) {
   return (await api.delete(url, { params })).data;
 }
+// DELETE with a JSON body (e.g. confirming an account deletion).
+export async function delWithBody(url, body) {
+  return (await api.delete(url, { data: body })).data;
+}
 
 // A message that is safe and useful to show the user.
 export function errorMessage(error, fallback = 'Something went wrong. Please try again.') {

@@ -52,6 +52,7 @@
     color var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
   white-space: nowrap;
+  text-decoration: none; /* also used on links styled as buttons */
 }
 .btn:disabled {
   opacity: 0.55;

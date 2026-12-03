@@ -14,12 +14,13 @@
 | Bills with a paid switch (monthly ones roll forward), money owed to you with a WhatsApp reminder | Receipt photo → items; AI quick-add |
 | A small to-do list | Invoices with a UPI QR code |
 | Transactions with search and filters; hide-all-amounts; light/dark | Installable app with Android share target |
-| Email + password or **Sign in with Google**; profile with photo | Export and delete account |
+| Email + password or **Sign in with Google**; profile with photo | Categories and SMS setup in Settings |
+| Settings: download your data as CSV, delete your account | |
 
 ## Stack
 - **Frontend:** React 19, Vite, React Router, TanStack Query; plain CSS design tokens ("Lab notebook" style); hand-made SVG charts and a canvas landing page.
 - **Backend:** Node 20, Express 5, Prisma 6, **PostgreSQL 16**, zod validation.
-- **Tests:** Vitest + Supertest against a real PostgreSQL (78 tests: auth, user isolation, money rules, bills, Google sign-in tokens, lockout, demo account).
+- **Tests:** Vitest + Supertest against a real PostgreSQL (88 tests: auth, user isolation, money rules, bills, Google sign-in tokens, lockout, demo account, export and account deletion).
 - **Hosting:** Vercel (website) · Render (API, Singapore) · Neon (PostgreSQL, Singapore) · GitHub Actions CI · UptimeRobot.
 
 ```mermaid

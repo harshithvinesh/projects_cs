@@ -52,8 +52,18 @@ function addIstMonth(date) {
   return new Date(ms - IST_OFFSET_MS);
 }
 
+// "2026-12-02 14:05" in IST, for exports people read in a spreadsheet.
+function istDateTime(date) {
+  if (!date) return '';
+  const s = new Date(date.getTime() + IST_OFFSET_MS);
+  const hh = String(s.getUTCHours()).padStart(2, '0');
+  const mm = String(s.getUTCMinutes()).padStart(2, '0');
+  return `${istDayKey(date)} ${hh}:${mm}`;
+}
+
 module.exports = {
   IST_OFFSET_MS,
+  istDateTime,
   addIstMonth,
   toIstFields,
   istMonthStart,

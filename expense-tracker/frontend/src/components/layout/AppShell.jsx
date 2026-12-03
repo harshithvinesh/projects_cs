@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Eye, EyeOff, LayoutGrid, List, LogOut, Moon, Plus, Sun, UserRound, Users } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, List, LogOut, Moon, Plus, Settings, Sun, UserRound, Users } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../app/useAuth';
 import { useHideAmounts, useTheme } from '../../app/usePrefs';
 import Avatar from '../ui/Avatar';
 import QuickAddModal from '../../features/quick-add/QuickAddModal';
 import './AppShell.css';
 
-// Only screens that exist are listed; Inbox and Settings appear when they're built (docs/PRD.md §7).
+// Only screens that exist are listed; Inbox appears when it's built (docs/PRD.md §7).
+// The phone tab bar shows the first three; Settings is reached from Profile there.
 const NAV = [
   { to: '/', label: 'Overview', icon: LayoutGrid, end: true },
   { to: '/transactions', label: 'Transactions', icon: List },
   { to: '/clients', label: 'Clients', icon: Users },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function AppShell() {
@@ -94,7 +96,7 @@ export default function AppShell() {
         <button type="button" className="tabbar__add" onClick={() => setQuickAdd('EXPENSE')} aria-label="Add">
           <Plus size={24} />
         </button>
-        {NAV.slice(2).map(({ to, label, icon: Icon }) => (
+        {NAV.slice(2, 3).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} className="tabbar__link">
             <Icon size={20} aria-hidden="true" />
             <span>{label}</span>

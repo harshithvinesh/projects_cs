@@ -147,7 +147,7 @@ Full policy, accepted risks and the incident plan: `SECURITY.md`. Operations: `d
 - [ ] Rate limits still to add: AI 30/day per user, SMS ingest 120/hour per token
 - [x] Every query filtered by user, plus an automated test that user B can't read user A's data
 - [ ] Uploads: type and size checks, memory only, discarded after parsing
-- [ ] Data export and account deletion (cascade)
+- [x] Data export (CSV, formula-safe) and account deletion (password or email confirmation, cascade)
 - [x] CI: tests, `npm audit`, CodeQL; Dependabot weekly
 
 ## 10. Environment variables (names only)

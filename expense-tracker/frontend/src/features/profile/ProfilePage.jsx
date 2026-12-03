@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { Camera, KeyRound, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { Camera, KeyRound, LogOut, Settings, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useChangePassword, useCurrentUser, useLogout, useUpdateProfile } from '../../app/useAuth';
 import { errorMessage, fieldErrors } from '../../api/client';
 import Card from '../../components/ui/Card';
@@ -217,14 +217,20 @@ export default function ProfilePage() {
             Your <em>profile.</em>
           </h1>
         </div>
-        <button
-          type="button"
-          className="btn btn--secondary btn--sm"
-          onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/welcome', { replace: true }) })}
-        >
-          <LogOut size={16} aria-hidden="true" />
-          <span>Log out</span>
-        </button>
+        <div className="profile-head-actions">
+          <Link to="/settings" className="btn btn--secondary btn--sm">
+            <Settings size={16} aria-hidden="true" />
+            <span>Settings</span>
+          </Link>
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm"
+            onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/welcome', { replace: true }) })}
+          >
+            <LogOut size={16} aria-hidden="true" />
+            <span>Log out</span>
+          </button>
+        </div>
       </header>
       {user.isDemo && (
         <p className="profile-demo" role="note">

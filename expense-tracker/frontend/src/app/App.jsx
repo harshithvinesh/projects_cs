@@ -11,6 +11,7 @@ import DashboardPage from '../features/dashboard/DashboardPage';
 import TransactionsPage from '../features/transactions/TransactionsPage';
 import ClientsPage from '../features/clients/ClientsPage';
 import ProfilePage from '../features/profile/ProfilePage';
+import SettingsPage from '../features/settings/SettingsPage';
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -35,6 +36,7 @@ const TITLES = {
   '/transactions': 'Transactions',
   '/clients': 'Clients',
   '/profile': 'Profile',
+  '/settings': 'Settings',
   '/welcome': 'Welcome',
   '/login': 'Log in',
   '/register': 'Create account',
@@ -68,6 +70,7 @@ export default function App() {
             <Route path="transactions" element={<TransactionsPage />} />
             <Route path="clients" element={<ClientsPage />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
