@@ -1,30 +1,30 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import LogoLoader from './LogoLoader';
+import LogoLoader from '../../components/LogoLoader';
 import RippleField from './RippleField';
 import Tide from './Tide';
-import Count from './Count';
 import { BarsDemo, HeatDemo, HideDemo, OverviewDemo, OwedDemo, SearchDemo } from './FeatureDemos';
 import { prefersReducedMotion, useReveal, useScrollProgress } from './useScrollFx';
 import './welcome.css';
 
-// The logo intro plays once per browser session, never with reduced motion.
-function shouldPlayIntro() {
-  if (prefersReducedMotion()) return false;
-  try {
-    return sessionStorage.getItem('kym:intro') !== 'seen';
-  } catch {
-    return false;
-  }
-}
-function markIntroSeen() {
-  try {
-    sessionStorage.setItem('kym:intro', 'seen');
-  } catch {
-    // storage blocked: it just plays again next time
-  }
-}
+// Two rows of boxes that slide past in opposite directions. Every number is true of the app today.
+const STAT_ROWS = [
+  [
+    ['10', 'categories ready on day one: Food, Rent, Travel, Bills and six more', 'Categories'],
+    ['24', 'months of earned vs spent on one chart', 'Trend'],
+    ['90', 'days behind the “when you spend” heatmap', 'Heatmap'],
+    ['3', 'periods in one tap: this month, last month, this FY', 'Overview'],
+    ['5', 'ways you paid, tracked: UPI, card, cash, net banking, other', 'Methods'],
+  ],
+  [
+    ['∞', 'clients and sessions. No cap on how many people you consult', 'Clients'],
+    ['100', 'paise to a rupee, and every one stored exactly', 'Precision'],
+    ['0', 'bank passwords asked for or stored. Ever', 'Privacy'],
+    ['1', 'tap to blur every amount on screen', 'Hide amounts'],
+    ['2', 'themes, dark and light, remembered on your phone', 'Themes'],
+  ],
+];
 
 // "Money isn't a mystery…" revealed word by word while one wave spreads, driven by scroll.
 const STATEMENT = "Money isn't a mystery. It's a *ripple.* Every rupee in or out moves something, and now you can *watch* it move.".split(' ');
@@ -110,19 +110,13 @@ function Reveal({ as: Tag = 'div', className = '', children, ...props }) {
 export default function WelcomePage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [intro, setIntro] = useState(shouldPlayIntro);
+  // The KYM intro plays on every load (click to skip); never with reduced motion.
+  const [intro, setIntro] = useState(() => !prefersReducedMotion());
   const go = (path) => () => navigate(path, { state: location.state });
 
   return (
     <div className="welcome">
-      {intro && (
-        <LogoLoader
-          onDone={() => {
-            markIntroSeen();
-            setIntro(false);
-          }}
-        />
-      )}
+      {intro && <LogoLoader onDone={() => setIntro(false)} />}
 
       <header className="w-bar">
         <span className="w-logo">
@@ -211,30 +205,32 @@ export default function WelcomePage() {
         </ol>
       </section>
 
-      <section className="w-sec" aria-labelledby="numbers-title">
+      <section className="w-sec w-sec--wide" aria-labelledby="numbers-title">
         <Reveal className="w-sec__head">
-          <Kicker>By the numbers</Kicker>
-          <h2 id="numbers-title" className="visually-hidden">
-            By the numbers
+          <Kicker count="10">By the numbers</Kicker>
+          <h2 id="numbers-title" className="w-h2">
+            Small numbers, <em>calm</em> money.
           </h2>
         </Reveal>
-        <div className="numbers">
-          <div className="numbers__item">
-            <Count infinity className="numbers__value" />
-            <p>clients and sessions. No cap on how many people you consult.</p>
-          </div>
-          <div className="numbers__item">
-            <Count to={24} className="numbers__value" />
-            <p>months of earned vs spent on one chart, monthly or by FY.</p>
-          </div>
-          <div className="numbers__item">
-            <Count to={0} className="numbers__value" />
-            <p>bank passwords asked for or stored. Ever.</p>
-          </div>
-          <div className="numbers__item">
-            <Count to={1} className="numbers__value" suffix=" tap" />
-            <p>to blur every amount when someone is looking over your shoulder.</p>
-          </div>
+        <div className="stat-rows">
+          {STAT_ROWS.map((row, r) => (
+            <div key={r} className={`marquee ${r % 2 ? 'marquee--reverse' : ''}`}>
+              <ul className="marquee__track">
+                {[0, 1].map((copy) =>
+                  row.map(([value, text, tag]) => (
+                    // The second copy only exists so the loop is seamless; screen readers and Tab skip it.
+                    <li key={`${copy}-${tag}`} className={copy ? 'marquee__dup' : ''} aria-hidden={copy ? 'true' : undefined}>
+                      <Tide className="stat-box" tabIndex={copy ? -1 : 0}>
+                        <span className="stat-box__tag">{tag}</span>
+                        <span className="stat-box__value tide__flip">{value}</span>
+                        <span className="stat-box__text">{text}</span>
+                      </Tide>
+                    </li>
+                  )),
+                )}
+              </ul>
+            </div>
+          ))}
         </div>
       </section>
 

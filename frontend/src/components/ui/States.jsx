@@ -1,6 +1,7 @@
 import { AlertCircle, RotateCw } from 'lucide-react';
 import { errorMessage } from '../../api/client';
 import Button from './Button';
+import LogoLoader from '../LogoLoader';
 
 export function Skeleton({ width = '100%', height = 16, radius, className = '' }) {
   return (
@@ -12,13 +13,9 @@ export function Skeleton({ width = '100%', height = 16, radius, className = '' }
   );
 }
 
+// Shown while the app checks who is logged in (every full page load): the KYM drop, looping.
 export function PageLoader() {
-  return (
-    <div className="page-loader" role="status">
-      <span className="visually-hidden">Loading…</span>
-      <Skeleton width={180} height={20} />
-    </div>
-  );
+  return <LogoLoader loop label="Loading Know Your Money" />;
 }
 
 export function EmptyState({ icon: Icon, title, children, action }) {
