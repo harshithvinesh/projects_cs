@@ -2,7 +2,7 @@
 # Source of truth: expense-tracker/deploy/projects_cs-root/render.yaml. See expense-tracker/docs/DEPLOY.md.
 services:
   - type: web
-    name: kym-api # gives https://kym-api.onrender.com (frontend/vercel.json forwards /api here)
+    name: kym-api # gives https://kym-api-pppn.onrender.com (frontend/vercel.json forwards /api here)
     runtime: node
     region: singapore # closest Render region to India; put the database in Singapore/Mumbai too
     plan: free # sleeps after ~15 min idle; "starter" keeps it awake
