@@ -1,5 +1,8 @@
 // Numbers for the dashboard (docs/PRD.md §7, docs/DATABASE.md §5). All periods are IST.
+const { Prisma } = require('@prisma/client');
 const prisma = require('../../config/prisma');
+const AppError = require('../../lib/AppError');
+const { isDemoEmail } = require('../../lib/demo');
 const {
   toIstFields,
   istMonthStart,
@@ -142,4 +145,27 @@ async function recentPurchases(userId, { limit }) {
   }));
 }
 
-module.exports = { summary, trend, latestPurchase, recentPurchases };
+// ---------- Overview layout (one per account; null = default) ----------
+function assertNotDemo(user) {
+  if (isDemoEmail(user.email)) {
+    throw new AppError('DEMO_READ_ONLY', 403, "The demo account's layout can't be saved.");
+  }
+}
+
+async function getLayout(userId) {
+  const row = await prisma.user.findUnique({ where: { id: userId }, select: { dashboardLayout: true } });
+  return row?.dashboardLayout ?? null;
+}
+
+async function saveLayout(user, layout) {
+  assertNotDemo(user);
+  const row = await prisma.user.update({ where: { id: user.id }, data: { dashboardLayout: layout }, select: { dashboardLayout: true } });
+  return row.dashboardLayout;
+}
+
+async function resetLayout(user) {
+  assertNotDemo(user);
+  await prisma.user.update({ where: { id: user.id }, data: { dashboardLayout: Prisma.DbNull } }); // SQL NULL, not a JSON null
+}
+
+module.exports = { summary, trend, latestPurchase, recentPurchases, getLayout, saveLayout, resetLayout };

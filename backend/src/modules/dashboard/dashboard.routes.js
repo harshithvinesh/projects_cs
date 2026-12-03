@@ -3,6 +3,7 @@ const { z } = require('zod');
 const { protect } = require('../../middleware/auth');
 const { validate } = require('../../middleware/validate');
 const service = require('./dashboard.service');
+const { layoutBody } = require('./dashboard.schema');
 
 const summaryQuery = z
   .object({ from: z.coerce.date().optional(), to: z.coerce.date().optional() })
@@ -25,6 +26,18 @@ router.get('/latest-purchase', async (req, res) => {
 });
 router.get('/recent-purchases', validate({ query: recentQuery }), async (req, res) => {
   res.json({ data: await service.recentPurchases(req.user.id, req.valid.query) });
+});
+
+// Each account's Overview layout.
+router.get('/layout', async (req, res) => {
+  res.json({ data: await service.getLayout(req.user.id) });
+});
+router.put('/layout', validate({ body: layoutBody }), async (req, res) => {
+  res.json({ data: await service.saveLayout(req.user, req.valid.body) });
+});
+router.delete('/layout', async (req, res) => {
+  await service.resetLayout(req.user);
+  res.status(204).end();
 });
 
 module.exports = router;
