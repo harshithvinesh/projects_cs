@@ -2,7 +2,7 @@
 
 **A personal finance journal for India's consultants.** What came in from clients, what went out and where, what's due and who still owes you, on one calm screen. Amounts in ₹, months and financial years in IST.
 
-> **Live:** _coming soon_ · **Demo login:** shared here once deployed (all demo data is made up)
+> **Live:** https://know-your-money-iota.vercel.app · **Demo login:** `demo@example.com` / `demo-password-123` (all demo data is made up; the API may take ~30 s to wake up)
 
 ## What it does
 | Live today | On the way |
