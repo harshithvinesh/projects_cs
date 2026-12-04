@@ -1,0 +1,122 @@
+/* Mood picker (F30). Each card carries its own tint (dark and light shades) for the swatch. */
+.mood-chooser {
+  display: grid;
+  gap: var(--sp-4);
+}
+.mood-chooser .field__hint {
+  margin: 0;
+}
+.mood-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sp-2);
+}
+.mood-card {
+  --card-tint: var(--card-tint-dark, var(--accent));
+  display: grid;
+  gap: var(--sp-1);
+  align-content: start;
+  padding: var(--sp-2) var(--sp-2) var(--sp-3);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-strong);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease);
+}
+:root[data-theme='light'] .mood-card {
+  --card-tint: var(--card-tint-light, var(--accent));
+}
+.mood-card:hover {
+  border-color: var(--faint);
+}
+.mood-card[aria-checked='true'] {
+  border-color: var(--card-tint);
+}
+.mood-card:focus-visible {
+  outline: 1.5px solid var(--text);
+  outline-offset: 2px;
+}
+.mood-picker[aria-disabled='true'] .mood-card {
+  cursor: wait;
+}
+.mood-card__name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  font-size: 14px;
+  color: var(--text);
+}
+.mood-card__name::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--card-tint);
+}
+.mood-card__line {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+/* Still preview of the effect: a small tinted window with a few specks. */
+.mood-card__scene {
+  position: relative;
+  display: block;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--card-tint) 16%, var(--surface));
+}
+.mood-card--classic .mood-card__scene {
+  background: var(--chip);
+}
+.mood-card__scene i {
+  position: absolute;
+  display: block;
+  background: var(--card-tint);
+}
+.mood-fx--rain i {
+  width: 1px;
+  height: 12px;
+  transform: rotate(12deg);
+  opacity: 0.8;
+}
+.mood-fx--petals i {
+  width: 7px;
+  height: 5px;
+  border-radius: 70% 0 70% 0;
+  background: #f4a6c0;
+}
+.mood-fx--leaves i {
+  width: 9px;
+  height: 6px;
+  border-radius: 0 80% 0 80%;
+}
+.mood-fx--snow i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+.mood-fx--stars i {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+}
+.mood-fx--sun i {
+  width: 90px;
+  height: 90px;
+  right: -30px;
+  left: auto !important;
+  top: -45px !important;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--card-tint) 70%, transparent), transparent 65%);
+}
+
+/* The register step sits in the auth card, which is narrower than the dialog on phones. */
+.auth__card .mood-picker {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}

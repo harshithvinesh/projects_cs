@@ -9,6 +9,7 @@ import GoogleButton from '../../components/GoogleButton';
 import { googleSignInEnabled } from '../../lib/config';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
+import { MoodChooser } from '../mood/MoodPrompt';
 import './auth.css';
 
 // mode: 'login' | 'register'
@@ -21,16 +22,37 @@ export default function AuthPage({ mode }) {
   const google = useGoogleSignIn();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
+  // Register is two steps: the form, then "What kind of person are you?" (F30) before the Overview.
+  const [picking, setPicking] = useState(false);
+  const goOn = () => navigate(location.state?.from || '/', { replace: true });
 
   const submit = useMutation({
     mutationFn: async ({ name, email, password }) => {
-      if (isRegister) await authApi.register({ email, password, ...(name && { name }) });
+      if (isRegister) {
+        await authApi.register({ email, password, ...(name && { name }) });
+        setPicking(true); // before login, so the logged-in redirect below waits for the mood step
+      }
       return login.mutateAsync({ email, password }); // sign straight in after registering
     },
-    onSuccess: () => navigate(location.state?.from || '/', { replace: true }),
+    onSuccess: () => !isRegister && goOn(),
     onError: (error) => setErrors(fieldErrors(error)),
   });
 
+  if (user && picking) {
+    return (
+      <div className="auth">
+        <main className="auth__card card">
+          <p className="mono auth__crumb">
+            Know your money / <b>Create account</b> / <b>2 of 2</b>
+          </p>
+          <h1 className="auth__title">
+            What kind of person <em>are you?</em>
+          </h1>
+          <MoodChooser onDone={goOn} />
+        </main>
+      </div>
+    );
+  }
   if (user) return <Navigate to="/" replace />;
 
   const set = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }));
