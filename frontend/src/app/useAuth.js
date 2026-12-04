@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accountApi, authApi, keys } from '../api';
 import { isUnauthorized } from '../api/client';
+import { clearMoodCache } from './useMood';
 
 // The logged-in user, or null. The cookie itself is invisible to JavaScript;
 // /auth/me is how the app finds out whether it is logged in.
@@ -60,6 +61,7 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: accountApi.remove,
     onSuccess: () => {
+      clearMoodCache();
       queryClient.clear();
       queryClient.setQueryData(keys.me, null);
     },
@@ -73,6 +75,7 @@ export function useLogout() {
     onSettled: () => {
       queryClient.clear(); // drop every cached number from the previous user
       queryClient.setQueryData(keys.me, null);
+      clearMoodCache(); // a shared device shouldn't keep the last person's mood
     },
   });
 }

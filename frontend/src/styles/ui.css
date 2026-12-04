@@ -64,8 +64,8 @@
   font-size: 13px;
 }
 .btn--primary {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--tint);
+  color: var(--tint-text);
 }
 .btn--primary:hover:not(:disabled) {
   opacity: 0.88;
@@ -143,9 +143,9 @@
   color: var(--text);
 }
 .chip-btn[aria-pressed='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
+  background: var(--tint);
+  border-color: var(--tint);
+  color: var(--tint-text);
 }
 .chip {
   display: inline-flex;
