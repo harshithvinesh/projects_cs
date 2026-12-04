@@ -42,7 +42,7 @@ describe('account export and deletion', () => {
     expect(res.headers['content-type']).toMatch(/^text\/csv/);
     expect(res.headers['content-disposition']).toMatch(/^attachment; filename="kym-transactions-\d{4}-\d{2}-\d{2}\.csv"$/);
     expect(res.headers['cache-control']).toBe('no-store');
-    const lines = res.text.replace(/^﻿/, '').trim().split('\r\n');
+    const lines = res.text.replace(/^\uFEFF/, '').trim().split('\r\n');
     expect(lines[0]).toBe('date_ist,type,title,merchant,category,amount_inr,amount_paise,method,account_last4,source,ref_no,note,items');
     expect(res.text).toContain('2026-12-02 14:05,EXPENSE,"Groceries, mine",,Food,1234.50,123450,');
     expect(res.text).toContain('Rice x2 @ 60.00');

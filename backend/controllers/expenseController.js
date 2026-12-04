@@ -59,7 +59,7 @@ const deleteExpense=async (req,res)=>{
                 message:'Expense not found or unauthorized'
             })
         }
-        const deleteExpense=await prisma.expense.delete({
+        await prisma.expense.delete({
             where:{id:expenseId}
         })
         res.status(200).json({
