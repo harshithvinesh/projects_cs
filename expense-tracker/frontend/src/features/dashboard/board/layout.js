@@ -14,7 +14,7 @@ const MAX_Y = 500;
 const MAX_H = 12;
 
 // Keep in sync with backend/src/modules/dashboard/dashboard.schema.js.
-export const WIDGET_IDS = ['earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy'];
+export const WIDGET_IDS = ['earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy', 'tds'];
 
 // Size a widget gets when added, and the smallest it can be resized to.
 export const SIZES = {
@@ -29,11 +29,12 @@ export const SIZES = {
   recent: { w: 8, h: 3, minW: 4, minH: 3 },
   topcats: { w: 4, h: 3, minW: 3, minH: 3 },
   yoy: { w: 4, h: 2, minW: 3, minH: 2 },
+  tds: { w: 4, h: 3, minW: 3, minH: 3 },
 };
 
 const freeze = (layout) => Object.freeze({ ...layout, desktop: Object.freeze(layout.desktop.map((i) => Object.freeze(i))) });
 
-// Today's Overview arrangement. "topcats" and "yoy" start in the widget library.
+// Today's Overview arrangement. "topcats", "yoy" and "tds" start in the widget library.
 export const DEFAULT_LAYOUT = freeze({
   v: 1,
   phone: null,

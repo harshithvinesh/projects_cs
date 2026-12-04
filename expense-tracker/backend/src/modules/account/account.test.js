@@ -53,6 +53,13 @@ describe('account export and deletion', () => {
       expect(r.text.split('\r\n').length, dataset).toBeGreaterThan(2);
     }
     expect((await exportOf('clients')).text).toContain('Client mine,,,1,3000.00,0.00,');
+    // TDS (F13): the client's default 10% took 300.00 off the 3000.00 fee.
+    const sessions = (await exportOf('sessions')).text.replace(/^\uFEFF/, '').split('\r\n');
+    expect(sessions[0]).toBe('date_ist,client,fee_inr,fee_paise,tds_inr,received_inr,status,note');
+    expect(sessions[1]).toContain('Client mine,3000.00,300000,300.00,2700.00,PAID');
+    const clients = (await exportOf('clients')).text.replace(/^\uFEFF/, '').split('\r\n');
+    expect(clients[0]).toBe('name,phone,note,sessions,paid_inr,unpaid_inr,tds_rate_pct,tds_paid_inr,added_ist');
+    expect(clients[1]).toContain('Client mine,,,1,3000.00,0.00,10.00,300.00,');
   });
 
   it("never includes another user's records", async () => {

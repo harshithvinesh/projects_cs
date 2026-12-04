@@ -188,4 +188,22 @@ async function resetLayout(user) {
   await prisma.user.update({ where: { id: user.id }, data: { dashboardLayout: Prisma.DbNull } }); // SQL NULL, not a JSON null
 }
 
-module.exports = { summary, trend, latestPurchase, recentPurchases, topCategories, getLayout, saveLayout, resetLayout };
+// TDS clients deducted (PRD F13): paid sessions dated in [from, to), per client, largest first.
+async function tdsTotals(userId, { from, to }) {
+  const groups = await prisma.consultation.groupBy({
+    by: ['clientId'],
+    where: { userId, status: 'PAID', date: inRange(from, to), tdsPaise: { gt: 0 } },
+    _sum: { tdsPaise: true },
+  });
+  const names = await prisma.client.findMany({
+    where: { userId, id: { in: groups.map((g) => g.clientId) } },
+    select: { id: true, name: true },
+  });
+  const nameOf = new Map(names.map((c) => [c.id, c.name]));
+  const clients = groups
+    .map((g) => ({ clientId: g.clientId, name: nameOf.get(g.clientId), tdsPaise: g._sum.tdsPaise }))
+    .sort((a, b) => b.tdsPaise - a.tdsPaise || a.name.localeCompare(b.name));
+  return { totalPaise: clients.reduce((t, c) => t + c.tdsPaise, 0), clients };
+}
+
+module.exports = { summary, trend, latestPurchase, recentPurchases, topCategories, tdsTotals, getLayout, saveLayout, resetLayout };

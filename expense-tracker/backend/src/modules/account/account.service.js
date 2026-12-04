@@ -47,6 +47,8 @@ const EXPORTS = {
         { header: 'client', value: (c) => c.client.name },
         { header: 'fee_inr', value: (c) => rupees(c.feePaise) },
         { header: 'fee_paise', value: (c) => c.feePaise },
+        { header: 'tds_inr', value: (c) => rupees(c.tdsPaise) },
+        { header: 'received_inr', value: (c) => rupees(c.feePaise - c.tdsPaise) },
         { header: 'status', value: (c) => c.status },
         { header: 'note', value: (c) => c.note },
       ],
@@ -57,7 +59,7 @@ const EXPORTS = {
   async clients(userId) {
     const rows = await prisma.client.findMany({
       where: { userId },
-      include: { consultations: { select: { feePaise: true, status: true } } },
+      include: { consultations: { select: { feePaise: true, tdsPaise: true, status: true } } },
       orderBy: { name: 'asc' },
     });
     const sum = (list, status) => list.filter((c) => c.status === status).reduce((n, c) => n + c.feePaise, 0);
@@ -69,6 +71,11 @@ const EXPORTS = {
         { header: 'sessions', value: (c) => c.consultations.length },
         { header: 'paid_inr', value: (c) => rupees(sum(c.consultations, 'PAID')) },
         { header: 'unpaid_inr', value: (c) => rupees(sum(c.consultations, 'UNPAID')) },
+        { header: 'tds_rate_pct', value: (c) => (c.tdsRateBp / 100).toFixed(2) },
+        {
+          header: 'tds_paid_inr',
+          value: (c) => rupees(c.consultations.filter((s) => s.status === 'PAID').reduce((n, s) => n + s.tdsPaise, 0)),
+        },
         { header: 'added_ist', value: (c) => istDateTime(c.createdAt) },
       ],
       rows,

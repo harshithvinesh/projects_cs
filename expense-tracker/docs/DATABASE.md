@@ -5,11 +5,11 @@ Engine: **PostgreSQL 16** (Neon or Supabase in production, the `postgres:16-alpi
 ## As built (Dec 2026)
 - 9 tables: `User`, `Expense` (legacy), `Client`, `Consultation`, `Category`, `Transaction`, `PurchaseItem`, `ImportJob`, `ImportItem`. Ids are uuid strings.
 - **15 foreign keys.** Everything a user owns is `ON DELETE CASCADE` from `User`. A session's income (`Consultation.transactionId`) and an import's result (`ImportItem.transactionId`) are optional one-to-one links (`UNIQUE`, `ON DELETE SET NULL`).
-- **CHECK rules:** `Transaction.amountPaise > 0`, `Consultation.feePaise > 0`, `PurchaseItem.quantity >= 1`, `PurchaseItem.unitPricePaise >= 0` (added by hand to the first migration).
+- **CHECK rules:** `Transaction.amountPaise > 0`, `Consultation.feePaise > 0`, `0 <= Consultation.tdsPaise <= feePaise`, `Client.tdsRateBp` 0–5000, `PurchaseItem.quantity >= 1`, `PurchaseItem.unitPricePaise >= 0` (added by hand to the first migration).
 - All timestamps are `timestamptz`. `ImportJob.counts` and `ImportItem.parsed` are `jsonb`, checked with zod in code.
 - Migrations live in `backend/prisma/migrations/`; tests run against a separate `expense_tracker_test` database (`backend/tests/database.test.js` checks the rules above).
 
-**Gaps:** no `Bill` / `Task` tables yet (F18, F19); TDS and business/personal fields (F13, F16) not added; the legacy `Expense` table is still there.
+**Gaps:** no `Bill` / `Task` tables yet (F18, F19); business/personal fields (F16) not added; the legacy `Expense` table is still there.
 
 ## 1. Rules
 - **Money = `Int` paise** (₹12.50 → `1250`). Never a Float. Formatting to ₹ happens only in the UI. (A 32-bit Int allows up to about ₹2.1 crore per transaction, which is enough.)
@@ -63,6 +63,7 @@ erDiagram
 | id, userId | String | |
 | name | String | Unique per user: `@@unique([userId, name])` |
 | phone?, note? | String | Optional; treat as personal data |
+| tdsRateBp | Int, default 1000 | TDS the client deducts, in basis points (1000 = 10%, 194J; 0 for individuals). Only fills TDS on new sessions |
 | createdAt, updatedAt | DateTime | |
 
 ### Consultation
@@ -71,6 +72,7 @@ erDiagram
 | id, userId, clientId | String | |
 | date | DateTime | |
 | feePaise | Int | Agreed fee |
+| tdsPaise | Int, default 0 | TDS the client deducted. What you received is always `feePaise − tdsPaise` (not stored), and that is the linked income transaction's amount |
 | status | enum `UNPAID · PAID · CANCELLED` | |
 | transactionId? | String, unique | Linked to the income transaction once it's paid |
 | note? | String | |
