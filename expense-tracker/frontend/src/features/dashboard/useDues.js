@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { billsApi, keys, tasksApi } from '../../api';
+import { celebrate } from '../../lib/celebrate';
 
 // ---------- bills (F18 "You pay") ----------
 export const useBills = () => useQuery({ queryKey: keys.bills, queryFn: async () => (await billsApi.list()).data });
@@ -16,6 +17,7 @@ export function useToggleBillPaid() {
   const refresh = useRefreshMoney();
   return useMutation({
     mutationFn: ({ id, paid }) => (paid ? billsApi.pay(id) : billsApi.unpay(id)),
+    onSuccess: (_data, { paid }) => paid && celebrate(),
     onSettled: refresh,
   });
 }
@@ -24,7 +26,10 @@ export function useCreateBill() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body) => billsApi.create(body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.bills }),
+    onSuccess: () => {
+      celebrate();
+      return queryClient.invalidateQueries({ queryKey: keys.bills });
+    },
   });
 }
 

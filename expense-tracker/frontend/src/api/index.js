@@ -8,6 +8,7 @@ export const authApi = {
   logout: () => post('/auth/logout'),
   google: (credential) => post('/auth/google', { credential }),
   updateProfile: (body) => patch('/auth/profile', body),
+  updatePreferences: (body) => patch('/auth/preferences', body),
   changePassword: (body) => post('/auth/password', body),
 };
 

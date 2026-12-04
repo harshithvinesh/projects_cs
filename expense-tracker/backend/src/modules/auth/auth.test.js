@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
-import { createApp, prisma, resetDb, authFrom } from '../../../tests/helpers.js';
+import { createApp, prisma, resetDb, authFrom, awayFromMinuteEdge } from '../../../tests/helpers.js';
 
 const user = { email: 'Asha@Example.com', password: 'correct-horse-1' };
 
@@ -105,6 +105,7 @@ describe('auth', () => {
 
   it('rate-limits login attempts (10 per minute per IP)', async () => {
     const attempt = () => request(app).post('/api/auth/login').send({ email: 'a@b.co', password: 'x' });
+    await awayFromMinuteEdge(); // the 11 requests must land in one rate-limit window
     for (let i = 0; i < 10; i += 1) await attempt();
     const res = await attempt();
     expect(res.status).toBe(429);

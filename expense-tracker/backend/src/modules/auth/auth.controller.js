@@ -23,6 +23,11 @@ async function updateProfile(req, res) {
   res.json({ data: { user: await authService.updateProfile(req.user.id, req.valid.body) } });
 }
 
+async function updatePreferences(req, res) {
+  const user = await authService.updatePreferences(req.user.id, req.valid.body);
+  res.json({ data: { user } });
+}
+
 async function changePassword(req, res) {
   await authService.changePassword(req.user.id, req.valid.body);
   res.status(204).end();
@@ -38,4 +43,4 @@ async function me(req, res) {
   res.json({ data: { user } });
 }
 
-module.exports = { register, login, google, logout, me, updateProfile, changePassword };
+module.exports = { register, login, google, logout, me, updateProfile, updatePreferences, changePassword };

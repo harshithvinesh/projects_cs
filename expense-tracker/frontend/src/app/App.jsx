@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { keys } from '../api';
 import { isUnauthorized } from '../api/client';
 import RequireAuth from './RequireAuth';
+import { MoodSync } from './useMood';
 import WelcomePage from '../features/welcome/WelcomePage';
 import AuthPage from '../features/auth/AuthPage';
 import AppShell from '../components/layout/AppShell';
@@ -55,6 +56,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <DocumentTitle />
+        <MoodSync />
         <Routes>
           <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />

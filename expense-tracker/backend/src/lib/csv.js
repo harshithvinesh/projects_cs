@@ -16,7 +16,7 @@ function cell(value) {
 function toCsv(columns, rows) {
   const lines = [columns.map((c) => cell(c.header)).join(',')];
   for (const row of rows) lines.push(columns.map((c) => cell(c.value(row))).join(','));
-  return `﻿${lines.join('\r\n')}\r\n`;
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
 // "1234.50" from 123450 paise; plain digits so spreadsheets read it as a number.

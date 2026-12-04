@@ -28,3 +28,10 @@ export async function resetDb() {
   // Every table hangs off User with ON DELETE CASCADE, so emptying User empties the rest.
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "User" CASCADE');
 }
+
+// Rate limits count in fixed clock-minute windows (src/lib/pgRateStore.js). A test that fires a
+// burst and expects the limit must not straddle a minute edge, or the count starts over midway.
+export async function awayFromMinuteEdge(marginMs = 5000) {
+  const left = 60_000 - (Date.now() % 60_000);
+  if (left < marginMs) await new Promise((resolve) => setTimeout(resolve, left + 50));
+}

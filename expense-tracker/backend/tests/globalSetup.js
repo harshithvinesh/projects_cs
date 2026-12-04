@@ -16,6 +16,7 @@ export default function setup() {
   } catch (err) {
     throw new Error(
       `Could not prepare the test database (is it running? try: npm run db:test)\n${err.stderr || err.message}`,
+      { cause: err },
     );
   }
 }

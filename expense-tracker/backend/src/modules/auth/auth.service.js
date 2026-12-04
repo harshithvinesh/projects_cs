@@ -25,6 +25,9 @@ function publicUser(user) {
     hasPassword: Boolean(user.passwordHash),
     googleLinked: Boolean(user.googleId),
     isDemo: isDemoEmail(user.email),
+    mood: user.mood,
+    effects: user.effects,
+    moodChosenAt: user.moodChosenAt ?? null,
   };
 }
 
@@ -121,6 +124,22 @@ async function updateProfile(userId, data) {
   return publicUser(user);
 }
 
+// Mood and weather effects. Choosing a mood (even Classic, via Skip) records moodChosenAt,
+// so the picker is shown only once. The shared demo account keeps its mood in the browser tab.
+async function updatePreferences(userId, { mood, effects }) {
+  const current = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!current) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
+  if (isDemoEmail(current.email)) throw DEMO_READ_ONLY();
+  const data = {};
+  if (effects !== undefined) data.effects = effects;
+  if (mood !== undefined) {
+    data.mood = mood;
+    data.moodChosenAt = new Date();
+  }
+  const user = await prisma.user.update({ where: { id: userId }, data });
+  return publicUser(user);
+}
+
 // Set a first password (Google-only accounts) or change it (current password required).
 async function changePassword(userId, { currentPassword, newPassword }) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -137,4 +156,4 @@ async function changePassword(userId, { currentPassword, newPassword }) {
   await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(newPassword, BCRYPT_COST) } });
 }
 
-module.exports = { register, login, googleSignIn, getUser, updateProfile, changePassword };
+module.exports = { register, login, googleSignIn, getUser, updateProfile, changePassword, updatePreferences };

@@ -9,7 +9,19 @@
 
 ## 1. Principles
 1. **Numbers first.** Stat values are the largest text on screen and can be read in under 2 seconds.
-2. **Monochrome and calm.** Near-black and warm off-white. The only "colour" is inversion: the highlighted card, the active pill and primary buttons swap ink and paper. A muted red is reserved for errors and overspend.
+2. **Monochrome and calm, plus one mood tint.** Near-black and warm off-white. The highlighted card, the active pill and primary buttons swap ink and paper, and a muted red is reserved for errors and overspend. Each account picks a mood (F30); its tint colours only five accents (highlighted stat card, active period pill, primary buttons, to-do checkbox, "today" badge) through `--tint` / `--tint-text`. Classic (the default) keeps the inverted ink. Everything else, including the welcome page and the focus ring, stays monochrome.
+
+   | Mood | Dark tint (text `#0a0a0a`) | Light tint (text `#ffffff`) | Effect |
+   |---|---|---|---|
+   | Rainy | `#6da0d6` | `#2f6fae` | rain |
+   | Sunny | `#f3b341` | `#9a6400` | sun glow |
+   | Spring | `#9bd77e` | `#3f7d2a` | falling petals |
+   | Autumn | `#e98a4f` | `#b5501b` | drifting leaves |
+   | Winter | `#b9d8ee` | `#3b7ba2` | snowfall |
+   | Night owl | `#c3b8ff` | `#5b4bc4` | twinkling stars |
+   | Classic | `--accent` | `--accent` | none |
+
+   Every pair is at least 4.5:1. Values live in `src/styles/tokens.css` and `src/lib/moods.js`; keep them in step.
 3. **Three type voices, each with one job:** Inter for reading, *Instrument Serif italic* for one accent word per heading ("Welcome *back.*"), JetBrains Mono in small caps for labels, dates and tags.
 4. **Every number is real.** No fake stats. Empty states say what to do next.
 5. **Mobile first.** Capturing happens on the phone; analysis on desktop.
@@ -27,7 +39,9 @@
 | `--faint` | `#3A3936` | `#C9C7BF` | Decorative fills only, never text |
 | `--text` | `#F1F0EC` | `#0D0D0C` | Primary text, ink |
 | `--text-muted` | `#908F8A` | `#63625C` | Labels, secondary text |
-| `--accent` / `--accent-text` | = `--text` / `--bg` | same | Inverted: primary buttons, active pill, highlight card |
+| `--accent` / `--accent-text` | = `--text` / `--bg` | same | Inverted ink (badges, switches, segmented controls) |
+| `--tint` / `--tint-text` | = `--accent` / `--accent-text`, or the mood's tint | the mood's deeper tint | Primary buttons, active pill, highlight card, to-do checkbox, "today" badge (F30) |
+| `--mood-rgb` | the mood's tint as `r, g, b` | same | Weather effect colour |
 | `--negative` | `#FF8F7D` | `#C2412D` | Errors, overspend |
 
 Text keeps at least 4.5:1 contrast on `--surface`. Never colour alone: add a sign (+/−), a word or an icon.
@@ -110,7 +124,7 @@ flowchart TD
 - Respect `prefers-reduced-motion`: turn off chart animation and the `LightTunnel` effect; the edit-mode water becomes a flat blue fill, and cards snap without sliding.
 
 ## 9. Accessibility
-- Everything works by keyboard; visible focus ring (2px `--accent`).
+- Everything works by keyboard; visible focus ring (`1.5px solid var(--text)`, never tinted).
 - Charts have a text summary and a "View as table" toggle.
 - Touch targets are at least 44×44px. Form fields are linked to their error messages with `aria-describedby`.
 - Page `<title>` updates on each route change.
