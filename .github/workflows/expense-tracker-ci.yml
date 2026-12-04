@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend tests + audit
+    name: Backend lint + tests + audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -50,6 +50,7 @@ jobs:
           cache-dependency-path: expense-tracker/backend/package-lock.json
       - run: npm ci
       - run: npx prisma generate
+      - run: npm run lint
       - name: Tests (applies migrations to the CI database first)
         run: npm test
       # Critical only for now: the 4 "high" advisories are inside the Prisma CLI (migrations
