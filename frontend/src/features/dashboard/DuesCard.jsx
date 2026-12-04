@@ -100,8 +100,9 @@ function YouPay({ onAdd }) {
 }
 
 // ---------- you're owed ----------
+// Clients pay the fee minus the TDS they deduct (PRD F13), so that is what is owed.
 function reminderText(c) {
-  return `Hi ${c.client.name.split(' ')[0]}, a gentle reminder about ${formatINR(c.feePaise)} for our session on ${formatDay(c.date)}. Thank you!`;
+  return `Hi ${c.client.name.split(' ')[0]}, a gentle reminder about ${formatINR(c.feePaise - c.tdsPaise)} for our session on ${formatDay(c.date)}. Thank you!`;
 }
 
 function OwedRow({ c, onPaid, saving }) {
@@ -129,7 +130,7 @@ function OwedRow({ c, onPaid, saving }) {
           {late === 0 ? 'Today' : <b>{late} day{late === 1 ? '' : 's'} late</b>} · {formatDay(c.date)}
         </p>
       </div>
-      <p className="owed__amount num">{formatINR(c.feePaise)}</p>
+      <p className="owed__amount num">{formatINR(c.feePaise - c.tdsPaise)}</p>
       <div className="owed__actions">
         <button type="button" className="mini-btn" onClick={remind} aria-label={`Copy a payment reminder for ${c.client.name}`}>
           {copied ? 'COPIED ✓' : 'REMIND'}
@@ -192,7 +193,7 @@ function Totals() {
   const toPay = (bills.data || [])
     .filter((b) => !b.settled && !b.paidRecently && daysUntil(b.dueDate) <= SOON_DAYS)
     .reduce((s, b) => s + b.amountPaise, 0);
-  const toCollect = (owed.data || []).reduce((s, c) => s + c.feePaise, 0);
+  const toCollect = (owed.data || []).reduce((s, c) => s + c.feePaise - c.tdsPaise, 0);
   return (
     <div className="mono owed__total">
       <span>

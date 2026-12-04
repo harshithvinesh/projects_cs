@@ -4,20 +4,28 @@ import { clientsApi, consultationsApi, keys } from '../../api';
 import { errorMessage, fieldErrors } from '../../api/client';
 import Button from '../../components/ui/Button';
 import Field from '../../components/ui/Field';
-import { rupeesToPaise } from '../../lib/money';
+import { formatINR, paiseToInput, rupeesToPaise, rupeesToPaiseOrZero, tdsFor } from '../../lib/money';
 import { dateInputToIso, todayInputValue } from '../../lib/dates';
 import './forms.css';
 
 const NEW_CLIENT = '__new__';
+const DEFAULT_TDS_BP = 1000; // a new client starts at 10% (194J), like the server
 
 export default function ConsultationForm({ onDone }) {
   const queryClient = useQueryClient();
   const clients = useQuery({ queryKey: keys.clients, queryFn: async () => (await clientsApi.list()).data });
-  const [form, setForm] = useState({ clientId: '', newClient: '', fee: '', date: todayInputValue(), paid: true });
+  const [form, setForm] = useState({ clientId: '', newClient: '', fee: '', tds: '', date: todayInputValue(), paid: true });
+  const [tdsEdited, setTdsEdited] = useState(false); // until you type in TDS, it follows the fee
   const [errors, setErrors] = useState({});
 
   const noClients = clients.isSuccess && clients.data.length === 0;
   const isNew = form.clientId === NEW_CLIENT || noClients;
+
+  // TDS (PRD F13): filled from the client's rate, editable; "You receive" = fee − TDS.
+  const rateBp = isNew ? DEFAULT_TDS_BP : (clients.data || []).find((c) => c.id === form.clientId)?.tdsRateBp ?? DEFAULT_TDS_BP;
+  const feeNow = rupeesToPaise(form.fee);
+  const tdsText = tdsEdited ? form.tds : feeNow ? paiseToInput(tdsFor(feeNow, rateBp)) : '';
+  const tdsNow = rupeesToPaiseOrZero(tdsText);
 
   const save = useMutation({
     mutationFn: async ({ clientName, ...consultation }) => {
@@ -48,6 +56,8 @@ export default function ConsultationForm({ onDone }) {
     if (isNew && !form.newClient.trim()) next.newClient = 'Enter the client’s name';
     if (!isNew && !form.clientId) next.clientId = 'Choose a client';
     if (!feePaise) next.feePaise = 'Enter the fee, e.g. 2500';
+    if (tdsNow === null) next.tdsPaise = 'Enter the TDS, e.g. 250, or 0';
+    else if (feePaise && tdsNow > feePaise) next.tdsPaise = 'TDS can’t be more than the fee';
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -56,6 +66,7 @@ export default function ConsultationForm({ onDone }) {
       clientName: isNew ? form.newClient.trim() : undefined,
       date: dateInputToIso(form.date),
       feePaise,
+      tdsPaise: tdsNow,
       status: form.paid ? 'PAID' : 'UNPAID',
     });
   }
@@ -116,10 +127,35 @@ export default function ConsultationForm({ onDone }) {
             </div>
           )}
         </Field>
-        <Field label="Date" error={errors.date}>
-          {(props) => <input {...props} type="date" className="input" value={form.date} onChange={set('date')} />}
+        <Field label={`TDS (${rateBp / 100}%)`} error={errors.tdsPaise}>
+          {(props) => (
+            <div className="input-prefix">
+              <span aria-hidden="true">₹</span>
+              <input
+                {...props}
+                className="input num"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0"
+                value={tdsText}
+                onChange={(e) => {
+                  setTdsEdited(true);
+                  setForm((f) => ({ ...f, tds: e.target.value }));
+                }}
+              />
+            </div>
+          )}
         </Field>
       </div>
+
+      <p className="form__receive" aria-live="polite">
+        You receive <strong className="num">{formatINR(feeNow && tdsNow !== null && tdsNow <= feeNow ? feeNow - tdsNow : 0)}</strong>
+        <span className="form__receive-hint">TDS is claimable when you file, so it isn’t counted as earned.</span>
+      </p>
+
+      <Field label="Date" error={errors.date}>
+        {(props) => <input {...props} type="date" className="input" value={form.date} onChange={set('date')} />}
+      </Field>
 
       <label className="check">
         <input type="checkbox" checked={form.paid} onChange={set('paid')} />

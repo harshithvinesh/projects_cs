@@ -3,10 +3,10 @@ import { useOutletContext } from 'react-router';
 import { BriefcaseBusiness, Plus, Users } from 'lucide-react';
 import { errorMessage } from '../../api/client';
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States';
-import { formatINR } from '../../lib/money';
+import { formatINR, paiseToInput, rupeesToPaiseOrZero } from '../../lib/money';
 import { daysAgo, formatDay } from '../../lib/dates';
 import { useSetConsultationStatus } from '../dashboard/useDashboard';
-import { useClients, useClientSessions, useCreateClient } from './useClients';
+import { useClients, useClientSessions, useCreateClient, useUpdateClient, useUpdateSession } from './useClients';
 import './clients.css';
 
 const STATUS_LABEL = { PAID: 'Paid', UNPAID: 'Unpaid', CANCELLED: 'Cancelled' };
@@ -45,11 +45,93 @@ function AddClient({ onAdded }) {
   );
 }
 
+// The client's TDS rate in %, saved on blur or Enter. Only new sessions use it.
+function TdsRate({ client }) {
+  const [text, setText] = useState(String(client.tdsRateBp / 100));
+  const [error, setError] = useState('');
+  const update = useUpdateClient();
+
+  function save() {
+    const pct = Number(text.trim());
+    if (text.trim() === '' || !Number.isFinite(pct) || pct < 0 || pct > 50 || Math.round(pct * 100) !== pct * 100) {
+      setError('Enter a rate from 0 to 50, e.g. 10');
+      return;
+    }
+    setError('');
+    const tdsRateBp = Math.round(pct * 100);
+    if (tdsRateBp === client.tdsRateBp) return;
+    update.mutate({ id: client.id, tdsRateBp }, { onError: (err) => setError(errorMessage(err)) });
+  }
+
+  return (
+    <div className="tds-rate">
+      <label className="mono" htmlFor={`tds-rate-${client.id}`}>
+        TDS rate
+      </label>
+      <div className="input-suffix">
+        <input
+          id={`tds-rate-${client.id}`}
+          className="input num"
+          inputMode="decimal"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          aria-describedby={`tds-rate-help-${client.id}`}
+          aria-invalid={error ? 'true' : undefined}
+        />
+        <span aria-hidden="true">%</span>
+      </div>
+      <p id={`tds-rate-help-${client.id}`} className={error ? 'field__error' : 'field__hint'} role={error ? 'alert' : undefined}>
+        {error || 'Used for new sessions. 0 if they don’t deduct.'}
+      </p>
+    </div>
+  );
+}
+
+// One session's TDS, editable in the table; saved on blur or Enter.
+function TdsCell({ session }) {
+  const [text, setText] = useState(paiseToInput(session.tdsPaise));
+  const [error, setError] = useState('');
+  const update = useUpdateSession();
+
+  function save() {
+    const tdsPaise = rupeesToPaiseOrZero(text);
+    if (tdsPaise === null) return setError('Enter an amount, or 0');
+    if (tdsPaise > session.feePaise) return setError('More than the fee');
+    setError('');
+    if (tdsPaise === session.tdsPaise) return undefined;
+    return update.mutate({ id: session.id, tdsPaise }, { onError: (err) => setError(errorMessage(err)) });
+  }
+
+  return (
+    <div className="tds-cell">
+      <input
+        className="input input--cell num"
+        inputMode="decimal"
+        aria-label={`TDS for the session on ${formatDay(session.date)}`}
+        aria-invalid={error ? 'true' : undefined}
+        value={text}
+        disabled={update.isPending}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+      {error && (
+        <span className="field__error" role="alert">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function Sessions({ client, onLogSession }) {
   const sessions = useClientSessions(client.id);
   const setStatus = useSetConsultationStatus();
   const rows = sessions.data || [];
-  const sum = (status) => rows.filter((s) => s.status === status).reduce((t, s) => t + s.feePaise, 0);
+  // What reaches the bank: fee − TDS (PRD F13).
+  const sum = (status) => rows.filter((s) => s.status === status).reduce((t, s) => t + s.feePaise - s.tdsPaise, 0);
 
   return (
     <section className="card client-detail" aria-label={`Sessions with ${client.name}`}>
@@ -58,6 +140,7 @@ function Sessions({ client, onLogSession }) {
           <p className="mono">Client / {rows.length} session{rows.length === 1 ? '' : 's'}</p>
           <h2 className="client-detail__name">{client.name}</h2>
         </div>
+        <TdsRate key={client.id} client={client} />
         <button type="button" className="btn btn--secondary btn--sm" onClick={onLogSession} aria-label="Log a session">
           <BriefcaseBusiness size={16} aria-hidden="true" />
           <span>Log a session</span>
@@ -98,6 +181,12 @@ function Sessions({ client, onLogSession }) {
                   Fee
                 </th>
                 <th scope="col" className="ta-right">
+                  TDS
+                </th>
+                <th scope="col" className="ta-right">
+                  Received
+                </th>
+                <th scope="col" className="ta-right">
                   <span className="visually-hidden">Actions</span>
                 </th>
               </tr>
@@ -119,6 +208,10 @@ function Sessions({ client, onLogSession }) {
                       </span>
                     </td>
                     <td className="ta-right num">{formatINR(s.feePaise)}</td>
+                    <td className="ta-right">
+                      <TdsCell key={`${s.id}:${s.tdsPaise}`} session={s} />
+                    </td>
+                    <td className="ta-right num">{formatINR(s.feePaise - s.tdsPaise)}</td>
                     <td className="ta-right">
                       {s.status === 'UNPAID' && (
                         <button type="button" className="mini-btn mini-btn--ink" disabled={busy} onClick={() => setStatus.mutate({ id: s.id, status: 'PAID' })}>
