@@ -55,3 +55,12 @@ export function rupeesToPaiseOrZero(input) {
   if (cleaned === '' || /^0+(\.0{1,2})?$/.test(cleaned)) return 0;
   return rupeesToPaise(cleaned);
 }
+
+// A TDS rate typed in % ("10", "7.5", "1.15") → basis points (1000, 750, 115).
+// null unless it's 0–50 with at most 2 decimals. Parsed as text so 1.1 isn't lost to floating point.
+export function percentToBp(input) {
+  const m = /^(\d{1,2})(?:\.(\d{1,2}))?$/.exec(String(input ?? '').trim());
+  if (!m) return null;
+  const bp = Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0'));
+  return bp <= 5000 ? bp : null;
+}

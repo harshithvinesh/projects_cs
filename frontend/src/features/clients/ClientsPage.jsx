@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router';
 import { BriefcaseBusiness, Plus, Users } from 'lucide-react';
 import { errorMessage } from '../../api/client';
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States';
-import { formatINR, paiseToInput, rupeesToPaiseOrZero } from '../../lib/money';
+import { formatINR, paiseToInput, percentToBp, rupeesToPaiseOrZero } from '../../lib/money';
 import { daysAgo, formatDay } from '../../lib/dates';
 import { useSetConsultationStatus } from '../dashboard/useDashboard';
 import { useClients, useClientSessions, useCreateClient, useUpdateClient, useUpdateSession } from './useClients';
@@ -52,13 +52,12 @@ function TdsRate({ client }) {
   const update = useUpdateClient();
 
   function save() {
-    const pct = Number(text.trim());
-    if (text.trim() === '' || !Number.isFinite(pct) || pct < 0 || pct > 50 || Math.round(pct * 100) !== pct * 100) {
+    const tdsRateBp = percentToBp(text);
+    if (tdsRateBp === null) {
       setError('Enter a rate from 0 to 50, e.g. 10');
       return;
     }
     setError('');
-    const tdsRateBp = Math.round(pct * 100);
     if (tdsRateBp === client.tdsRateBp) return;
     update.mutate({ id: client.id, tdsRateBp }, { onError: (err) => setError(errorMessage(err)) });
   }
