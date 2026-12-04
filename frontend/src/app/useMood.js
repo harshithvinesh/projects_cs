@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { authApi, keys } from '../api';
+import { celebrate, setCelebratePrefs } from '../lib/celebrate';
 import { moodAttr, moodById } from '../lib/moods';
 import { useCurrentUser } from './useAuth';
 
@@ -9,6 +10,7 @@ import { useCurrentUser } from './useAuth';
 // save, so its choice lives in this browser tab (sessionStorage), like its Overview layout.
 const KEY = 'kym:mood';
 const DEMO_EFFECTS_KEY = 'kym:effects';
+const PLAYED_KEY = 'kym:moodPlayed'; // the app-open effect plays once per browser session
 
 function store(storage, key, value) {
   try {
@@ -37,7 +39,9 @@ export function clearMoodCache() {
   store(localStorage, KEY, null);
   store(sessionStorage, KEY, null);
   store(sessionStorage, DEMO_EFFECTS_KEY, null);
+  store(sessionStorage, PLAYED_KEY, null); // the next login plays the open effect again
   delete document.documentElement.dataset.mood;
+  setCelebratePrefs({ mood: 'CLASSIC' });
 }
 
 function readDemo() {
@@ -86,7 +90,7 @@ export function useMood() {
 /** Mounted once in App: keeps <html data-mood> and the device cache in step with /auth/me. */
 export function MoodSync() {
   const { data: user, isPending } = useCurrentUser();
-  const { mood, isDemo } = useMood();
+  const { mood, effects, isDemo } = useMood();
   useEffect(() => {
     if (isPending) return;
     if (!user) {
@@ -94,12 +98,21 @@ export function MoodSync() {
       return;
     }
     setAttr(mood);
+    setCelebratePrefs({ mood, effects });
     if (isDemo) {
       store(sessionStorage, KEY, mood);
     } else {
       store(localStorage, KEY, mood);
       store(sessionStorage, KEY, null); // a demo tab's leftover must not win on the next load
     }
-  }, [user, isPending, mood, isDemo]);
+  }, [user, isPending, mood, effects, isDemo]);
+
+  // Once per browser session, when someone logged in opens the app.
+  const loggedIn = Boolean(user);
+  useEffect(() => {
+    if (!loggedIn || load(sessionStorage, PLAYED_KEY)) return;
+    store(sessionStorage, PLAYED_KEY, '1');
+    celebrate('open');
+  }, [loggedIn]);
   return null;
 }

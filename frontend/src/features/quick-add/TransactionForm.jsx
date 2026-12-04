@@ -8,6 +8,7 @@ import Field from '../../components/ui/Field';
 import { rupeesToPaise } from '../../lib/money';
 import { dateInputToIso, todayInputValue } from '../../lib/dates';
 import './forms.css';
+import { celebrate } from '../../lib/celebrate';
 
 const METHODS = [
   ['UPI', 'UPI'],
@@ -27,6 +28,7 @@ export default function TransactionForm({ type, onDone }) {
   const save = useMutation({
     mutationFn: transactionsApi.create,
     onSuccess: () => {
+      celebrate();
       queryClient.invalidateQueries({ queryKey: keys.dashboard });
       queryClient.invalidateQueries({ queryKey: keys.transactions });
       onDone();
