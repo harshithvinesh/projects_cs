@@ -25,7 +25,11 @@ services:
       - key: JWT_SECRET
         generateValue: true # random secret made by Render; never stored in git
       - key: DATABASE_URL
-        sync: false # paste the Neon/Supabase URL (with sslmode=require) in the Render dashboard
+        sync: false # Neon's POOLED address (host ends in -pooler), with sslmode=require; see docs/DEPLOY.md
+      - key: DIRECT_URL
+        sync: false # Neon's DIRECT address, used by `prisma migrate deploy`; must exist before deploying
+      - key: SENTRY_DSN
+        sync: false # optional; from your Sentry project. Without it, error tracking is off
       - key: FRONTEND_URL
         sync: false # e.g. https://know-your-money-iota.vercel.app
       - key: GOOGLE_CLIENT_ID
