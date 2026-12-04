@@ -11,7 +11,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:test": "docker run --rm -d --name expense_test_pg -e POSTGRES_USER=kym -e POSTGRES_PASSWORD=kym-local-dev -e POSTGRES_DB=expense_tracker_test -p 127.0.0.1:5433:5432 postgres:16-alpine",
     "migrate:expenses": "node prisma/migrate-expenses.js",
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed.js",
+    "lint": "eslint ."
   },
   "keywords": [],
   "author": "",
@@ -30,6 +31,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "nodemon": "^3.1.14",
     "prisma": "^6.19.0",
     "supertest": "^7.3.2",

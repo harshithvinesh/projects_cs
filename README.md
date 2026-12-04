@@ -56,7 +56,7 @@ Or everything at once: `docker compose up` (set `JWT_SECRET` in the root `.env`)
 
 ## Tests and checks
 ```bash
-cd backend && npm run db:test && npm test     # starts a throwaway PostgreSQL on :5433, runs all tests
+cd backend && npm run db:test && npm run lint && npm test     # starts a throwaway PostgreSQL on :5433, lints, runs all tests
 cd frontend && npm run lint && npm run build
 ```
 
