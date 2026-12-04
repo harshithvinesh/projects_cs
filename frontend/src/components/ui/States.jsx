@@ -34,6 +34,10 @@ export function ErrorState({ error, onRetry, compact = false }) {
     <div className={`state state--error ${compact ? 'state--compact' : ''}`} role="alert">
       <AlertCircle size={20} aria-hidden="true" className="state__icon" />
       <p className="state__text">{errorMessage(error)}</p>
+      {/* A server error carries an ID the owner can find in the logs. */}
+      {error?.response?.data?.error?.requestId && (
+        <p className="state__ref">Reference: {String(error.response.data.error.requestId).slice(0, 8)}</p>
+      )}
       {onRetry && (
         <Button variant="secondary" size="sm" icon={RotateCw} onClick={onRetry}>
           Retry
