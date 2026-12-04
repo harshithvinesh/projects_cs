@@ -30,6 +30,8 @@ services:
     environment:
       - PORT=4000
       - DATABASE_URL=postgresql://kym:kym-local-dev@postgres:5432/expense_tracker
+      # Migrations' direct connection; locally the same database (production: see docs/DEPLOY.md).
+      - DIRECT_URL=postgresql://kym:kym-local-dev@postgres:5432/expense_tracker
       # Read from the .env file next to this compose file (never commit it).
       # Generate one with: openssl rand -hex 32
       - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET (32+ characters) in .env}

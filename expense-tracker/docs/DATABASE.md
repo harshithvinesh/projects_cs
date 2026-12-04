@@ -170,6 +170,18 @@ Deliberately small: no statuses, tags or boards.
 
 Index: `(userId, done, dueDate)`.
 
+### RateLimitHit (rate limits and login lock, not user data)
+Fixed-window counters shared by every API copy (`src/lib/pgRateStore.js`, `src/lib/loginGuard.js`). Not tied to a user and not cascaded: keys are an IP, an anonymous user id or a keyed hash of an email, never the email itself.
+
+| Field | Type | Notes |
+|---|---|---|
+| key | String | e.g. `rl:general:user:<id>`, `rl:login-fail:<hash>` |
+| windowStart | timestamp | Start of the window (login lock rows use 1970-01-01) |
+| hits | Int | |
+| expiresAt | timestamp | Rows past this are deleted every 10 minutes by each API copy |
+
+Primary key `(key, windowStart)`; index `(expiresAt)`.
+
 ## 4. Indexes (based on the real queries)
 | Index | Serves |
 |---|---|

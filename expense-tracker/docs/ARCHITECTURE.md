@@ -135,7 +135,10 @@ REST + JSON under `/api`. Success: `{ data, meta? }`. Error: `{ error: { code, m
 
 ## 8. Errors and logging
 - Services throw an `AppError(code, status, message)`. Express 5 passes async errors through automatically, and one `errorHandler` turns them into the standard error shape. Unknown errors become a 500 with a generic message.
-- Structured logs (pino) with a request id. **Never log** request bodies on ingest or auth routes, tokens, or SMS text.
+- Every request gets an id (`X-Request-Id`, `src/middleware/requestId.js`) and one JSON log line (`src/lib/logger.js`): reqId, method, path **without the query string**, status, ms, and an anonymous user id (keyed hash, `src/lib/anonId.js`). Error lines carry the error's type, code and stack, **never its message**. A 500 response includes `requestId`, shown in the UI as *Reference*.
+- Unexpected errors and crashes go to Sentry when `SENTRY_DSN` is set (`src/lib/sentry.js`), scrubbed by `src/lib/scrub.js` (no bodies, cookies, headers, query strings, emails, IPs or messages). A crash exits the process after reporting; Render restarts it.
+- Rate limits and the login lock count in Postgres (`RateLimitHit`, `src/lib/pgRateStore.js`), so every API copy shares them and restarts keep them. If the database errors they fail open and report once per 5 minutes.
+- **Never log** request bodies, tokens, SMS text, emails or amounts.
 
 ## 9. Security checklist
 Full policy, accepted risks and the incident plan: `SECURITY.md`. Operations: `docs/DEPLOY.md`.
@@ -143,7 +146,7 @@ Full policy, accepted risks and the incident plan: `SECURITY.md`. Operations: `d
 - [x] CORS allow-list = `FRONTEND_URL`
 - [x] helmet (API) + strict CSP, HSTS, frame-ancestors, nosniff, Referrer/Permissions-Policy (website, `frontend/vercel.json`); secure cookie in production; no source maps
 - [x] zod validation on every body, query and param
-- [x] Rate limits: auth 10/min per IP; general 300/15 min per user (or IP); per-email lockout after 5 wrong passwords
+- [x] Rate limits: auth 10/min per IP; general 300/15 min per user (or IP); per-email lockout after 5 wrong passwords (current + previous 15-min window); all shared across API copies through Postgres
 - [ ] Rate limits still to add: AI 30/day per user, SMS ingest 120/hour per token
 - [x] Every query filtered by user, plus an automated test that user B can't read user A's data
 - [ ] Uploads: type and size checks, memory only, discarded after parsing
@@ -151,7 +154,7 @@ Full policy, accepted risks and the incident plan: `SECURITY.md`. Operations: `d
 - [x] CI: tests, `npm audit`, CodeQL; Dependabot weekly
 
 ## 10. Environment variables (names only)
-Backend: `NODE_ENV`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `TRUST_PROXY` (proxies in front of the API; 1 locally/Render only, 2 in production behind the Vercel rewrite), `GOOGLE_CLIENT_ID` (optional; enables Google sign-in), `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `COOKIE_DOMAIN` (optional).
+Backend: `NODE_ENV`, `PORT`, `DATABASE_URL` (the app's connection; Neon's pooled address in production), `DIRECT_URL` (direct connection for `prisma migrate`; same as `DATABASE_URL` locally), `SENTRY_DSN` (optional; turns on error tracking), `JWT_SECRET`, `FRONTEND_URL`, `TRUST_PROXY` (proxies in front of the API; 1 locally/Render only, 2 in production behind the Vercel rewrite), `GOOGLE_CLIENT_ID` (optional; enables Google sign-in), `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `COOKIE_DOMAIN` (optional).
 Frontend: `VITE_GOOGLE_CLIENT_ID` (optional; the same OAuth client ID, shows the Google button), `VITE_PROXY_TARGET` (dev only: where Vite forwards `/api`, default `http://localhost:4000`; production uses the Vercel `/api` rewrite). The browser always calls same-origin `/api`, so the httpOnly cookie works in both.
 Seed: `DEMO_PASSWORD` (optional; password for the made-up demo account created by `npm run seed`).
 
