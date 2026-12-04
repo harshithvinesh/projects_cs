@@ -28,7 +28,9 @@ const log = {
 function errorFields(err) {
   const fields = { errName: err?.name || 'Error' };
   if (err?.code !== undefined) fields.errCode = String(err.code);
-  if (err?.stack) fields.stack = String(err.stack).split('\n').slice(1).join('\n');
+  // Only the frame lines ("    at …"): a stack starts with the whole message, which can
+  // span many lines (Prisma prints the query's arguments there).
+  if (err?.stack) fields.stack = String(err.stack).split('\n').filter((l) => /^\s+at /.test(l)).join('\n');
   return fields;
 }
 

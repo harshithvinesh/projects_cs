@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
 import { createRequire } from 'node:module';
 import request from 'supertest';
 import { createApp, prisma, resetDb, signup } from '../../tests/helpers.js';
@@ -72,6 +72,29 @@ describe('Postgres rate-limit store', () => {
     expect(await deleteExpired(clock.t)).toBe(1);
     const keys = (await prisma.$queryRawUnsafe('SELECT key FROM "RateLimitHit"')).map((r) => r.key);
     expect(keys).toEqual(['p:new']);
+  });
+});
+
+describe('Postgres rate-limit store on a non-UTC database session', () => {
+  const { hitWindow, hitsIn } = require('./pgRateStore.js');
+  beforeAll(async () => {
+    await prisma.$executeRawUnsafe(`ALTER DATABASE expense_tracker_test SET timezone TO 'Asia/Kolkata'`);
+    await prisma.$disconnect(); // new connections pick up the time zone
+  });
+  afterAll(async () => {
+    await prisma.$executeRawUnsafe('ALTER DATABASE expense_tracker_test RESET timezone');
+    await prisma.$disconnect();
+  });
+
+  it('a raw write and a Prisma read agree on the window', async () => {
+    await prisma.$executeRawUnsafe('DELETE FROM "RateLimitHit"');
+    const [row] = await prisma.$queryRawUnsafe('SHOW timezone');
+    const tz = Object.values(row)[0];
+    expect(tz).toBe('Asia/Kolkata');
+    const now = T0 + 1000;
+    await hitWindow({ key: 'tz', windowMs: WINDOW, now });
+    await hitWindow({ key: 'tz', windowMs: WINDOW, now });
+    expect(await hitsIn({ key: 'tz', windowMs: WINDOW, now })).toBe(2);
   });
 });
 
