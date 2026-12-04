@@ -18,7 +18,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Role | Who | Notes |
 |---|---|---|
 | **Owner (MVP)** | Me | One account, all features |
-| **User (Later)** | Other freelancers and consultants who sign up | Same features. Each person sees **only their own data** |
+| **User (Later)** | Other freelancers and consultants who sign up, and (decided Dec 2026) students and salaried employees, e.g. a family member in a government job or a friend starting a first job | Same features. Each person sees **only their own data** |
 | Admin | None | Not needed. ASSUMPTION: no admin panel in year one |
 
 ## 3. As built (verified from code, Dec 2026)
@@ -31,13 +31,14 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
 | TDS on income (F13) | TDS rate per client (default 10%), TDS per session (prefilled, editable); a paid session's income is fee − TDS; *TDS this FY* widget with a link to the income-tax portal; TDS in CSV export | `backend/src/modules/clients/`, `frontend/src/features/dashboard/TdsCard.jsx` |
 | Editable Overview (F29) | Edit layout: drag, resize, add/remove widgets (plus Top categories and vs a year ago); layout saved per account via `/api/dashboard/layout` (demo: this tab only); water effect in edit mode | `frontend/src/features/dashboard/board/`, `backend/src/modules/dashboard/` |
+| Mood themes (F30) | Seven moods saved on the account (`PATCH /api/auth/preferences`); step 2 of register, a one-time prompt for older accounts, Settings → *Look and feel* with an effects switch; tint on five accents with no flash on load; a short weather effect on app open and after creating or marking paid (demo: this tab only) | `frontend/src/features/mood/`, `frontend/src/lib/moods.js`, `moodFx.js`, `celebrate.js`, `backend/src/modules/auth/` |
 | Export and delete account (F12) | One CSV per kind of record; deleting needs the email (and password if set) and removes everything by cascade; the demo account can't be deleted | `backend/src/modules/account/`, `frontend/src/features/settings/` |
 | Bills and to-dos (F18, F19) | Bills with a paid switch (paying creates the expense; monthly bills roll forward; undo), a small to-do list; both on the Overview | `backend/src/modules/bills/`, `tasks/` |
 | Frontend | Welcome, Login, Register, Dashboard on real data, Quick add (expense / session), Profile, Settings (export, delete account) | `frontend/src/features/*` |
 | Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
 | Local run | Docker Compose: PostgreSQL 16, backend on :4000, frontend on :5173 | `docker-compose.yml` |
 
-**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F20–F28 below (F13, F18 and F19 are built). The `transfer` type exists but nothing detects self-transfers yet.
+**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F20–F28 below (F13, F18, F19, F29 and F30 are built). The `transfer` type exists but nothing detects self-transfers yet.
 
 ## 4. Main user journeys
 
@@ -98,7 +99,7 @@ flowchart LR
 | F13 | **TDS on income:** a consultation records fee, TDS deducted (default 10%, section 194J, editable per client) and amount received. Year-end view to check against Form 26AS / AIS | ✅ |
 | F14 | **Indian financial year:** yearly views and totals run April–March (FY 2026–27), not calendar years | ✅ |
 | F15 | **Self-transfers and refunds:** moving money between my own accounts is a `TRANSFER` and never counts as earned or spent; refunds reduce spending instead of counting as income. Detected on import, editable | ✅ (with F8/F9) |
-| F16 | **Business vs personal:** every expense is tagged business or personal (category gives the default). Profit = earned − business spend | ✅ |
+| F16 | **Business vs personal:** every expense is tagged business or personal (category gives the default). Profit = earned − business spend. A freelancer feature (see F31) | ✅ |
 
 *Consultant workflow*
 | # | Requirement | MVP |
@@ -120,6 +121,10 @@ flowchart LR
 | F27 | Push notifications for bills due, late clients and tax dates; app lock (PIN / fingerprint) | Later |
 | F28 | Cash wallet (ATM withdrawals → cash balance) and reimbursable client expenses added to invoices | Later |
 | F29 | **Editable Overview:** *Edit layout* lets each account move, resize, add and remove widgets on a 12-column grid (reorder on phones and tablets); saved on the account; intro-water effect while editing. Spec: `docs/superpowers/specs/2026-12-04-editable-overview-design.md` | ✅ |
+| F30 | **Mood themes:** "What kind of person are you?" at signup (and once for older accounts, and any time in Settings): Rainy, Sunny, Spring, Autumn, Winter, Night owl or Classic. The mood tints five accents and plays a short weather effect when the app opens and after adding something (off switch; never with reduced motion). Saved on the account. Spec: `docs/superpowers/specs/2026-12-04-mood-themes-design.md` | ✅ |
+| F31 | **Roles** ("Who are you?"): student, salaried employee, freelancer; several allowed. A role turns on the features that fit it at the start, without locking anything. **DECISION NEEDED:** which features each role starts with | Next |
+| F32 | **Loans and EMIs:** loan amount, rate, tenure, EMI due date; interest paid so far and what's left. **DECISION NEEDED:** scope (EMI reminders only, or a full amortisation table) | Next |
+| F33 | **Subscriptions:** monthly and yearly repeats (OTT, phone, cloud) with a monthly total; builds on F18 bills. **DECISION NEEDED:** add a yearly repeat to bills, or a separate list | Next |
 
 ### Non-functional
 - **Privacy:** every query is filtered by the logged-in user. No bank login or credentials are ever stored. Uploaded files are deleted once they've been processed.
@@ -163,7 +168,7 @@ New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not sto
 
 ## 10. MVP vs later
 
-**MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, F29, security fixes, the dashboard on real data, deployed (Vercel + Render + Neon/Supabase PostgreSQL), basic tests.
+**MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, F29, F30, security fixes, the dashboard on real data, deployed (Vercel + Render + Neon/Supabase PostgreSQL), basic tests.
 **After MVP:** F20 invoices with UPI QR, F21 advance tax helper.
 **Later:** trading, budgets and alerts, F26–F28, savings goals, a monthly recap, GST threshold meter (registration above ₹20L of services), more bank or card accounts, a native Android app, Account Aggregator, multiple currencies, shared or family accounts.
 **Out of scope:** making payments, giving investment advice, storing bank logins.
@@ -182,5 +187,6 @@ New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not sto
 - **ASSUMPTION:** F21 shows estimates only and links to the official income-tax portal; it never files or pays anything.
 - **DECIDED (Dec 2026):** moved from MongoDB to **PostgreSQL 16**, for foreign keys, real unique and CHECK constraints, and SQL reporting.
 - **DECISION NEEDED:** should the public demo let real users sign up, or only use a read-only demo account at first?
+- **DECIDED (Dec 2026):** order of the next features: mood themes (F30, built) → roles (F31) → loans and EMIs (F32) and subscriptions (F33) → business vs personal (F16, for freelancers).
 - **ASSUMPTION:** single currency (INR); timezone Asia/Kolkata.
 - **ASSUMPTION:** a "consultation" is billed per session (not hourly or retainer).
