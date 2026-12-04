@@ -50,6 +50,14 @@ describe('dashboard layout', () => {
     }
   });
 
+  it('accepts the TDS widget', async () => {
+    const res = await request(app)
+      .put('/api/dashboard/layout')
+      .set(me.auth)
+      .send({ v: 1, desktop: [item('tds', 0, 0, 4, 3)], phone: null });
+    expect(res.status).toBe(200);
+  });
+
   it('keeps layouts per user', async () => {
     await request(app).put('/api/dashboard/layout').set(me.auth).send(LAYOUT);
     expect((await request(app).get('/api/dashboard/layout').set(other.auth)).body.data).toBeNull();
