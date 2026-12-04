@@ -7,6 +7,7 @@ import Field from '../../components/ui/Field';
 import { formatINR, paiseToInput, rupeesToPaise, rupeesToPaiseOrZero, tdsFor } from '../../lib/money';
 import { dateInputToIso, todayInputValue } from '../../lib/dates';
 import './forms.css';
+import { celebrate } from '../../lib/celebrate';
 
 const NEW_CLIENT = '__new__';
 const DEFAULT_TDS_BP = 1000; // a new client starts at 10% (194J), like the server
@@ -34,6 +35,7 @@ export default function ConsultationForm({ onDone }) {
       return consultationsApi.create({ ...consultation, clientId });
     },
     onSuccess: () => {
+      celebrate();
       queryClient.invalidateQueries({ queryKey: keys.dashboard });
       queryClient.invalidateQueries({ queryKey: keys.clients });
       queryClient.invalidateQueries({ queryKey: keys.transactions });
