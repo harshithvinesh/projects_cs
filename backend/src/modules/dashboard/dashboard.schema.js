@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 // Widgets the Overview board knows. Keep in sync with frontend/src/features/dashboard/board/layout.js.
-const WIDGET_IDS = ['earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy'];
+const WIDGET_IDS = ['earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy', 'tds'];
 const COLS = 12;
 
 const widgetId = z.enum(WIDGET_IDS);
