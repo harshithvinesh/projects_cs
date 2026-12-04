@@ -23,6 +23,12 @@ const schema = z.object({
     .trim()
     .optional()
     .transform((v) => v || undefined),
+  // Optional: Sentry project DSN. Without it, error tracking is off.
+  SENTRY_DSN: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
 });
 
 const parsed = schema.safeParse(process.env);

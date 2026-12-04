@@ -1,5 +1,6 @@
 const AppError = require('../lib/AppError');
 const { log, errorFields } = require('../lib/logger');
+const { captureError } = require('../lib/sentry');
 
 function send(res, status, code, message, details) {
   const error = { code, message };
@@ -29,6 +30,7 @@ function errorHandler(err, req, res, next) {
 
   // Only the error's type, code and stack are logged, never its message.
   log.error('unhandled', { reqId: req.id, ...errorFields(err) });
+  captureError(err, { reqId: req.id, userId: req.user?.id });
   return res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong', requestId: req.id } });
 }
 
