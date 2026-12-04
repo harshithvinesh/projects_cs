@@ -36,6 +36,7 @@ export const categoriesApi = {
 export const clientsApi = {
   list: () => get('/clients'),
   create: (body) => post('/clients', body),
+  update: (id, body) => patch(`/clients/${id}`, body),
 };
 
 export const consultationsApi = {

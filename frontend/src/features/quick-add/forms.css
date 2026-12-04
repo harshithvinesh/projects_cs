@@ -8,6 +8,22 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--sp-3);
 }
+.form__receive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-2);
+  margin: calc(var(--sp-2) * -1) 0 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+.form__receive strong {
+  color: var(--text);
+  font-size: var(--fs-body);
+}
+.form__receive-hint {
+  flex-basis: 100%;
+}
 .form__submit {
   margin-top: var(--sp-2);
   width: 100%;
