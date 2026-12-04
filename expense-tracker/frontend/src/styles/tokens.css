@@ -13,6 +13,8 @@
   --text-muted: #908f8a;
   --accent: var(--text); /* the "lime card": inverted ink */
   --accent-text: var(--bg);
+  --tint: var(--accent); /* mood tint (F30): only five accents use it; Classic = --accent */
+  --tint-text: var(--accent-text);
   --chart-1: var(--text);
   --chart-2: var(--text-muted);
   --positive: var(--text);
@@ -68,6 +70,68 @@
   --warning: #9a6a00;
   --shadow: 0 16px 48px rgba(0, 0, 0, 0.12);
   color-scheme: light;
+}
+
+/* Mood tints (F30). Values match src/lib/moods.js; every pair is >= 4.5:1. Set by data-mood on <html>. */
+:root[data-mood='rainy'] {
+  --tint: #6da0d6;
+  --tint-text: #0a0a0a;
+  --mood-rgb: 109, 160, 214;
+}
+:root[data-mood='sunny'] {
+  --tint: #f3b341;
+  --tint-text: #0a0a0a;
+  --mood-rgb: 243, 179, 65;
+}
+:root[data-mood='spring'] {
+  --tint: #9bd77e;
+  --tint-text: #0a0a0a;
+  --mood-rgb: 155, 215, 126;
+}
+:root[data-mood='autumn'] {
+  --tint: #e98a4f;
+  --tint-text: #0a0a0a;
+  --mood-rgb: 233, 138, 79;
+}
+:root[data-mood='winter'] {
+  --tint: #b9d8ee;
+  --tint-text: #0a0a0a;
+  --mood-rgb: 185, 216, 238;
+}
+:root[data-mood='night'] {
+  --tint: #c3b8ff;
+  --tint-text: #0a0a0a;
+  --mood-rgb: 195, 184, 255;
+}
+:root[data-theme='light'][data-mood='rainy'] {
+  --tint: #2f6fae;
+  --tint-text: #ffffff;
+  --mood-rgb: 47, 111, 174;
+}
+:root[data-theme='light'][data-mood='sunny'] {
+  --tint: #9a6400;
+  --tint-text: #ffffff;
+  --mood-rgb: 154, 100, 0;
+}
+:root[data-theme='light'][data-mood='spring'] {
+  --tint: #3f7d2a;
+  --tint-text: #ffffff;
+  --mood-rgb: 63, 125, 42;
+}
+:root[data-theme='light'][data-mood='autumn'] {
+  --tint: #b5501b;
+  --tint-text: #ffffff;
+  --mood-rgb: 181, 80, 27;
+}
+:root[data-theme='light'][data-mood='winter'] {
+  --tint: #3b7ba2;
+  --tint-text: #ffffff;
+  --mood-rgb: 59, 123, 162;
+}
+:root[data-theme='light'][data-mood='night'] {
+  --tint: #5b4bc4;
+  --tint-text: #ffffff;
+  --mood-rgb: 91, 75, 196;
 }
 
 @media (max-width: 767px) {

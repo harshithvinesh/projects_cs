@@ -78,6 +78,8 @@ async function seed() {
       username: 'demo',
       name: 'Demo Consultant',
       passwordHash: await bcrypt.hash(DEMO_PASSWORD, 12),
+      mood: 'RAINY', // already chosen, so visitors see a mood without being asked
+      moodChosenAt: new Date(),
       categories: { create: DEFAULT_CATEGORIES.map((c) => ({ ...c, rules: c.rules || [] })) },
     },
     include: { categories: true },

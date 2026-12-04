@@ -162,7 +162,7 @@ Seed: `DEMO_PASSWORD` (optional; password for the made-up demo account created b
 - **Unit:** money/date helpers, SMS parser (one test per SBI message format, using **fake** sample texts), fingerprinting, categorization rules.
 - **API:** Supertest against `app.js` with a test database: auth, user isolation, transaction CRUD, ingest skipping duplicates.
 - **E2E:** one Playwright smoke test: register → quick-add → appears on the dashboard.
-- **CI:** GitHub Actions on every push/PR touching `expense-tracker/`: backend tests on a real PostgreSQL, frontend lint + build, `npm audit`, CodeQL (`deploy/projects_cs-root/.github/workflows/`).
+- **CI:** GitHub Actions on every push/PR touching `expense-tracker/`: backend lint and tests on a real PostgreSQL, frontend lint + build, `npm audit`, CodeQL (`deploy/projects_cs-root/.github/workflows/`).
 
 ## 12. Deploy
 

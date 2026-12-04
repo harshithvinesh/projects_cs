@@ -75,21 +75,25 @@
 }
 /* The highlighted card is inverted ink (the "lime card" of the reference) */
 .stat-card--ink {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
+  background: var(--tint);
+  border-color: var(--tint);
+  color: var(--tint-text);
 }
 .stat-card--ink .mono,
 .stat-card--ink .stat-card__delta,
 .stat-card--ink .stat-card__delta strong {
-  color: var(--accent-text);
+  color: var(--tint-text);
 }
 .stat-card--ink .stat-card__delta {
   opacity: 0.72;
 }
+/* On a mood tint, faded text drops below 4.5:1 (light mode), so it stays at full strength. */
+:root[data-mood] .stat-card--ink .stat-card__delta {
+  opacity: 1;
+}
 .stat-card--ink .badge-icon {
-  color: var(--accent-text);
-  border-color: color-mix(in srgb, var(--accent-text) 25%, transparent);
+  color: var(--tint-text);
+  border-color: color-mix(in srgb, var(--tint-text) 25%, transparent);
 }
 .stat-card--ink .skeleton {
   opacity: 0.3;
@@ -493,12 +497,12 @@
   border: 1.5px solid var(--text-muted);
   border-radius: 5px;
   background: transparent;
-  color: var(--accent-text);
+  color: var(--tint-text);
   cursor: pointer;
 }
 .todo__check[aria-checked='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--tint);
+  border-color: var(--tint);
 }
 .todo__body p {
   margin: 0;
@@ -520,8 +524,8 @@
   letter-spacing: 0.08em;
 }
 .todo__today {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--tint);
+  color: var(--tint-text);
 }
 .todo__late {
   border: 1px solid var(--negative);

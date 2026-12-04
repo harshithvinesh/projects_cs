@@ -5,6 +5,7 @@ import { useCurrentUser, useLogout } from '../../app/useAuth';
 import { useHideAmounts, useTheme } from '../../app/usePrefs';
 import Avatar from '../ui/Avatar';
 import QuickAddModal from '../../features/quick-add/QuickAddModal';
+import MoodPrompt from '../../features/mood/MoodPrompt';
 import './AppShell.css';
 
 // Only screens that exist are listed; Inbox appears when it's built (docs/PRD.md §7).
@@ -109,6 +110,7 @@ export default function AppShell() {
       </nav>
 
       <QuickAddModal mode={quickAdd} onModeChange={setQuickAdd} onClose={() => setQuickAdd(null)} />
+      <MoodPrompt />
     </div>
   );
 }

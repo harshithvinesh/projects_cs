@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { consultationsApi, dashboardApi, keys, transactionsApi } from '../../api';
+import { celebrate } from '../../lib/celebrate';
 
 // Each card loads (and fails) on its own, so one slow query never blanks the page.
 export const useSummary = (params = {}) =>
@@ -73,7 +74,8 @@ export function useSetConsultationStatus() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, status }) => consultationsApi.update(id, { status }),
-    onSuccess: () => {
+    onSuccess: (_data, { status }) => {
+      if (status === 'PAID') celebrate();
       for (const key of [keys.consultations, keys.dashboard, keys.transactions, keys.clients]) {
         queryClient.invalidateQueries({ queryKey: key });
       }

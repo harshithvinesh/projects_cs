@@ -16,12 +16,13 @@
 | Transactions with search and filters; hide-all-amounts; light/dark | Installable app with Android share target |
 | Email + password or **Sign in with Google**; profile with photo | Categories and SMS setup in Settings |
 | Settings: download your data as CSV, delete your account | |
-| **Edit layout:** drag, resize, add or remove Overview widgets, saved to your account (with an intro-water effect while editing) | |
+| **Edit layout:** drag, resize, add or remove Overview widgets, saved to your account (with an intro-water effect while editing) | Roles (student, salaried, freelancer) |
+| **Mood themes:** pick Rainy, Sunny, Spring, Autumn, Winter, Night owl or Classic; it tints the app and plays a short weather effect | Loans and EMIs, subscriptions |
 
 ## Stack
 - **Frontend:** React 19, Vite, React Router, TanStack Query; plain CSS design tokens ("Lab notebook" style); hand-made SVG charts and a canvas landing page.
 - **Backend:** Node 20, Express 5, Prisma 6, **PostgreSQL 16**, zod validation.
-- **Tests:** Vitest + Supertest against a real PostgreSQL (111 tests: auth, user isolation, money rules, TDS, bills, Google sign-in tokens, lockout, demo account, export and account deletion, Overview layouts).
+- **Tests:** Vitest + Supertest against a real PostgreSQL (143 tests: auth, user isolation, money rules, TDS, bills, Google sign-in tokens, lockout, shared rate limits, demo account, export and account deletion, Overview layouts, mood preferences).
 - **Hosting:** Vercel (website) · Render (API, Singapore) · Neon (PostgreSQL, Singapore) · GitHub Actions CI · UptimeRobot.
 
 ```mermaid
@@ -55,7 +56,7 @@ Or everything at once: `docker compose up` (set `JWT_SECRET` in the root `.env`)
 
 ## Tests and checks
 ```bash
-cd backend && npm run db:test && npm test     # starts a throwaway PostgreSQL on :5433, runs all tests
+cd backend && npm run db:test && npm run lint && npm test     # starts a throwaway PostgreSQL on :5433, lints, runs all tests
 cd frontend && npm run lint && npm run build
 ```
 
