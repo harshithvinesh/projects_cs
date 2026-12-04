@@ -292,3 +292,14 @@ model Task {
 
   @@index([userId, done, dueDate])
 }
+
+// Shared rate-limit and login-lock counters (fixed windows). See src/lib/pgRateStore.js.
+model RateLimitHit {
+  key         String
+  windowStart DateTime
+  hits        Int
+  expiresAt   DateTime
+
+  @@id([key, windowStart])
+  @@index([expiresAt])
+}
