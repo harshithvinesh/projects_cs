@@ -81,7 +81,14 @@ export default function ConsultationForm({ onDone }) {
       {!noClients && (
         <Field label="Client" error={errors.clientId}>
           {(props) => (
-            <select {...props} className="input" value={form.clientId} onChange={set('clientId')} autoFocus>
+            <select {...props} className="input" value={form.clientId}
+              onChange={(e) => {
+                // A new client has its own rate, so a TDS typed for the old one no longer applies.
+                setTdsEdited(false);
+                setForm((f) => ({ ...f, clientId: e.target.value, tds: '' }));
+              }}
+              autoFocus
+            >
               <option value="">{clients.isPending ? 'Loading…' : 'Choose a client'}</option>
               {(clients.data || []).map((c) => (
                 <option key={c.id} value={c.id}>
