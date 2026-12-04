@@ -25,7 +25,15 @@ function rand() {
 const pick = (list) => list[Math.floor(rand() * list.length)];
 const between = (min, max) => Math.round(min + rand() * (max - min));
 
-const CLIENTS = ['Ravi Kumar', 'Meena Iyer', 'Arjun Rao', 'Priya Nair', 'Sanjay Gupta', 'Kavya Reddy'];
+// Made-up clients. The two firms deduct 10% TDS (194J); individuals don't (PRD F13).
+const CLIENTS = [
+  ['Kumar Exports Pvt Ltd', 1000],
+  ['Iyer & Co', 1000],
+  ['Arjun Rao', 0],
+  ['Priya Nair', 0],
+  ['Sanjay Gupta', 0],
+  ['Kavya Reddy', 0],
+];
 const FEES = [3000, 3500, 4000, 5000, 6000]; // ₹ per session
 
 // Regular payments, seeded as bills (F18) with their past monthly payments.
@@ -78,7 +86,7 @@ async function seed() {
   const category = Object.fromEntries(user.categories.map((c) => [c.name, c.id]));
 
   const clients = [];
-  for (const name of CLIENTS) clients.push(await prisma.client.create({ data: { userId, name } }));
+  for (const [name, tdsRateBp] of CLIENTS) clients.push(await prisma.client.create({ data: { userId, name, tdsRateBp } }));
 
   // Bills first, so their past payments can use the bill fingerprint.
   const bills = [];
@@ -96,13 +104,14 @@ async function seed() {
   let spends = 0;
 
   const addSession = async ({ client, date, feePaise, status }) => {
-    const c = await prisma.consultation.create({ data: { userId, clientId: client.id, date, feePaise, status } });
+    const tdsPaise = Math.round((feePaise * client.tdsRateBp) / 10000);
+    const c = await prisma.consultation.create({ data: { userId, clientId: client.id, date, feePaise, tdsPaise, status } });
     if (status === 'PAID') {
       const income = await prisma.transaction.create({
         data: {
           userId,
           type: 'INCOME',
-          amountPaise: feePaise,
+          amountPaise: feePaise - tdsPaise, // what reached the bank
           date,
           title: `Consultation – ${client.name}`,
           categoryId: category.Consulting,
@@ -219,7 +228,7 @@ async function seed() {
   const inDays = (n) => new Date(now.getTime() + n * DAY_MS);
   await prisma.task.createMany({
     data: [
-      { userId, title: 'Send invoice to Meena Iyer', clientId: byName['Meena Iyer'].id, dueDate: inDays(0) },
+      { userId, title: 'Send invoice to Iyer & Co', clientId: byName['Iyer & Co'].id, dueDate: inDays(0) },
       { userId, title: 'Prepare Q4 strategy deck', clientId: byName['Kavya Reddy'].id, dueDate: inDays(3) },
       { userId, title: 'Upload last month’s SBI statement', dueDate: inDays(4) },
       { userId, title: 'Renew website domain' },

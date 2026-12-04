@@ -106,3 +106,43 @@
     padding: 0;
   }
 }
+
+/* ---------- TDS (PRD F13) ---------- */
+.tds-rate {
+  display: grid;
+  gap: 4px;
+  max-width: 220px;
+}
+.tds-rate .input {
+  width: 96px;
+  min-height: 36px;
+  padding-right: 28px;
+}
+.input-suffix {
+  position: relative;
+  width: max-content;
+}
+.input-suffix > span {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.tds-cell {
+  display: inline-grid;
+  justify-items: end;
+  gap: 2px;
+}
+.input--cell {
+  width: 96px;
+  min-height: 32px;
+  padding: 0 8px;
+  text-align: right;
+}
+@media (max-width: 767px) {
+  .input--cell {
+    width: 72px;
+  }
+}

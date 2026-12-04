@@ -160,6 +160,51 @@
   background: var(--text-muted);
 }
 
+/* ---------- TDS this FY (PRD F13) ---------- */
+.tds__total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+.tds__total strong {
+  color: var(--text);
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+.tds__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+}
+.tds__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  font-size: var(--fs-small);
+}
+.tds__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tds__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+.tds__link:hover {
+  color: var(--text);
+}
+
 /* ---------- earned vs spent bars ---------- */
 .bars {
   display: block;

@@ -9,8 +9,8 @@
 |---|---|
 | Overview: earned · spent · saved for this month, last month or the FY | SBI SMS auto-import into an inbox |
 | Earned vs spent by month or financial year | SBI statement upload, duplicates skipped |
-| "When you spend": weekday × time-of-day heatmap | TDS on every fee, ready for Form 26AS |
-| Clients and sessions; marking one paid books the income | Matching payments to sessions |
+| "When you spend": weekday × time-of-day heatmap | Matching payments to sessions |
+| Clients and sessions; marking one paid books what you received (fee − TDS), with a yearly TDS total to check against Form 26AS | Business vs personal spending |
 | Bills with a paid switch (monthly ones roll forward), money owed to you with a WhatsApp reminder | Receipt photo → items; AI quick-add |
 | A small to-do list | Invoices with a UPI QR code |
 | Transactions with search and filters; hide-all-amounts; light/dark | Installable app with Android share target |
@@ -21,7 +21,7 @@
 ## Stack
 - **Frontend:** React 19, Vite, React Router, TanStack Query; plain CSS design tokens ("Lab notebook" style); hand-made SVG charts and a canvas landing page.
 - **Backend:** Node 20, Express 5, Prisma 6, **PostgreSQL 16**, zod validation.
-- **Tests:** Vitest + Supertest against a real PostgreSQL (96 tests: auth, user isolation, money rules, bills, Google sign-in tokens, lockout, demo account, export and account deletion, Overview layouts).
+- **Tests:** Vitest + Supertest against a real PostgreSQL (111 tests: auth, user isolation, money rules, TDS, bills, Google sign-in tokens, lockout, demo account, export and account deletion, Overview layouts).
 - **Hosting:** Vercel (website) · Render (API, Singapore) · Neon (PostgreSQL, Singapore) · GitHub Actions CI · UptimeRobot.
 
 ```mermaid

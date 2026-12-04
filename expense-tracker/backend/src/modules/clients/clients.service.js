@@ -1,5 +1,9 @@
 const prisma = require('../../config/prisma');
 const { findOwned, pageArgs, pageResult } = require('../../lib/common');
+const AppError = require('../../lib/AppError');
+
+// TDS a client at `rateBp` (1000 = 10%) deducts from a fee, to the nearest paisa.
+const tdsFor = (feePaise, rateBp) => Math.round((feePaise * rateBp) / 10000);
 
 // ---------- clients ----------
 
@@ -31,9 +35,10 @@ async function removeClient(userId, clientId) {
 const withClient = { client: { select: { id: true, name: true } } };
 
 // Keep the linked income transaction in step with the consultation:
-// PAID → income exists with the same fee/date; anything else → no income.
+// PAID → income exists for what you received (fee − TDS) on the same date; anything else → no income.
 async function syncIncome(tx, consultation, clientName) {
-  const { id, userId, status, feePaise, date, transactionId } = consultation;
+  const { id, userId, status, feePaise, tdsPaise, date, transactionId } = consultation;
+  const receivedPaise = feePaise - tdsPaise;
 
   if (status === 'PAID') {
     const consulting = await tx.category.findFirst({ where: { userId, name: 'Consulting' } });
@@ -42,14 +47,14 @@ async function syncIncome(tx, consultation, clientName) {
       create: {
         userId,
         type: 'INCOME',
-        amountPaise: feePaise,
+        amountPaise: receivedPaise,
         date,
         title: `Consultation – ${clientName}`,
         categoryId: consulting?.id,
         source: 'MANUAL',
         fingerprint: `consultation:${id}`,
       },
-      update: { amountPaise: feePaise, date, title: `Consultation – ${clientName}` },
+      update: { amountPaise: receivedPaise, date, title: `Consultation – ${clientName}` },
     });
     if (income.id !== transactionId) {
       return tx.consultation.update({ where: { id }, data: { transactionId: income.id }, include: withClient });
@@ -77,8 +82,9 @@ async function listConsultations(userId, { from, to, clientId, status, limit, cu
 
 async function createConsultation(userId, data) {
   const client = await findOwned(prisma.client, userId, data.clientId);
+  const tdsPaise = data.tdsPaise ?? tdsFor(data.feePaise, client.tdsRateBp);
   return prisma.$transaction(async (tx) => {
-    const consultation = await tx.consultation.create({ data: { ...data, userId } });
+    const consultation = await tx.consultation.create({ data: { ...data, tdsPaise, userId } });
     return syncIncome(tx, consultation, client.name);
   });
 }
@@ -87,6 +93,10 @@ async function updateConsultation(userId, consultationId, data) {
   const existing = await findOwned(prisma.consultation, userId, consultationId);
   // Moving it to another client is only allowed if that client is also the caller's.
   const client = await findOwned(prisma.client, userId, data.clientId ?? existing.clientId);
+  // TDS is never recalculated on edit; a lower fee that would leave it above the fee is refused.
+  if ((data.tdsPaise ?? existing.tdsPaise) > (data.feePaise ?? existing.feePaise)) {
+    throw new AppError('TDS_TOO_HIGH', 400, "TDS can't be more than the fee");
+  }
   return prisma.$transaction(async (tx) => {
     const consultation = await tx.consultation.update({ where: { id: consultationId }, data });
     return syncIncome(tx, consultation, client.name);

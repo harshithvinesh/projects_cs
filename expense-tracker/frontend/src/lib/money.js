@@ -37,3 +37,30 @@ export function rupeesToPaise(input) {
   const paise = Math.round(Number(cleaned) * 100);
   return paise > 0 ? paise : null;
 }
+
+// TDS a client at `rateBp` basis points (1000 = 10%) deducts from a fee, to the nearest paisa.
+// Same rule as the backend (clients.service.js).
+export function tdsFor(feePaise, rateBp) {
+  return Math.round((feePaise * rateBp) / 10000);
+}
+
+// 25556 paise → "255.56"; 30000 → "300" (what goes back into an amount field).
+export function paiseToInput(paise) {
+  return (paise / 100).toFixed(2).replace(/\.00$/, '');
+}
+
+// Like rupeesToPaise, but 0 (or an empty field) is a valid amount: used for TDS.
+export function rupeesToPaiseOrZero(input) {
+  const cleaned = String(input ?? '').replace(/[₹,\s]/g, '');
+  if (cleaned === '' || /^0+(\.0{1,2})?$/.test(cleaned)) return 0;
+  return rupeesToPaise(cleaned);
+}
+
+// A TDS rate typed in % ("10", "7.5", "1.15") → basis points (1000, 750, 115).
+// null unless it's 0–50 with at most 2 decimals. Parsed as text so 1.1 isn't lost to floating point.
+export function percentToBp(input) {
+  const m = /^(\d{1,2})(?:\.(\d{1,2}))?$/.exec(String(input ?? '').trim());
+  if (!m) return null;
+  const bp = Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0'));
+  return bp <= 5000 ? bp : null;
+}

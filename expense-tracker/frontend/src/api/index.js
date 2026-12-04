@@ -17,6 +17,7 @@ export const dashboardApi = {
   latestPurchase: () => get('/dashboard/latest-purchase'),
   recentPurchases: (limit = 8) => get('/dashboard/recent-purchases', { limit }),
   categories: (params) => get('/dashboard/categories', params),
+  tds: (params) => get('/dashboard/tds', params),
   layout: () => get('/dashboard/layout'),
   saveLayout: (layout) => put('/dashboard/layout', layout),
   resetLayout: () => del('/dashboard/layout'),
@@ -36,6 +37,7 @@ export const categoriesApi = {
 export const clientsApi = {
   list: () => get('/clients'),
   create: (body) => post('/clients', body),
+  update: (id, body) => patch(`/clients/${id}`, body),
 };
 
 export const consultationsApi = {
