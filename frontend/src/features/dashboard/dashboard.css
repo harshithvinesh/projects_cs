@@ -87,6 +87,10 @@
 .stat-card--ink .stat-card__delta {
   opacity: 0.72;
 }
+/* On a mood tint, faded text drops below 4.5:1 (light mode), so it stays at full strength. */
+:root[data-mood] .stat-card--ink .stat-card__delta {
+  opacity: 1;
+}
 .stat-card--ink .badge-icon {
   color: var(--tint-text);
   border-color: color-mix(in srgb, var(--tint-text) 25%, transparent);

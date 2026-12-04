@@ -9,17 +9,19 @@ import MoodPicker from './MoodPicker';
  * The question, the seven cards, Save and Skip. Used as the step after register and inside the
  * one-time prompt. Skip saves Classic, which marks the question answered so it never comes back.
  */
-export function MoodChooser({ onDone }) {
+export function MoodChooser({ onStart, onFail, onDone }) {
   const { save, saving } = useMood();
   const [picked, setPicked] = useState(null);
   const [error, setError] = useState(null);
 
   async function finish(mood) {
     setError(null);
+    onStart?.(); // before the request, so closing the dialog meanwhile can't also save Classic
     try {
       await save({ mood });
       onDone?.();
     } catch (err) {
+      onFail?.();
       setError(errorMessage(err, 'Could not save your mood. Please try again.'));
     }
   }
@@ -72,7 +74,7 @@ export default function MoodPrompt() {
         </>
       }
     >
-      <MoodChooser onDone={() => (answered.current = true)} />
+      <MoodChooser onStart={() => (answered.current = true)} onFail={() => (answered.current = false)} />
     </Modal>
   );
 }
