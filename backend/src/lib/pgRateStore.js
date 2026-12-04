@@ -8,9 +8,10 @@ const { reportOnce } = require('./reportOnce');
 const windowOf = (now, windowMs) => new Date(Math.floor(now / windowMs) * windowMs);
 
 // Adds one hit to `key` in the window containing `now`; returns the new count.
-async function hitWindow({ key, windowMs, now = Date.now() }) {
+// `keepMs` is how long the row outlives its window's start (the login lock keeps two windows).
+async function hitWindow({ key, windowMs, now = Date.now(), keepMs = windowMs }) {
   const windowStart = windowOf(now, windowMs);
-  const expiresAt = new Date(windowStart.getTime() + windowMs);
+  const expiresAt = new Date(windowStart.getTime() + keepMs);
   const rows = await prisma.$queryRaw`
     INSERT INTO "RateLimitHit" ("key", "windowStart", "hits", "expiresAt")
     VALUES (${key}, ${windowStart}, 1, ${expiresAt})
@@ -42,8 +43,8 @@ function createPgStore({ prefix, now = Date.now }) {
       windowMs = options.windowMs;
     },
     async increment(key) {
-      const { hits, expiresAt } = await hitWindow({ key: full(key), windowMs, now: now() });
-      return { totalHits: hits, resetTime: expiresAt };
+      const { hits, windowStart } = await hitWindow({ key: full(key), windowMs, now: now() });
+      return { totalHits: hits, resetTime: new Date(windowStart.getTime() + windowMs) };
     },
     async decrement(key) {
       await prisma.$executeRaw`

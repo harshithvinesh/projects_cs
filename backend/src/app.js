@@ -29,7 +29,7 @@ function createApp({ extraRoutes, limits } = {}) {
   // How many proxies sit in front of the API (Render's load balancer, plus Vercel's /api rewrite
   // in production), so req.ip is the visitor's real IP for rate limiting. See docs/DEPLOY.md.
   app.set('trust proxy', env.TRUST_PROXY);
-  app.locals.loginGuard = createLoginGuard(); // per app instance, so tests start fresh
+  app.locals.loginGuard = createLoginGuard({ prefix: ratePrefix }); // shares the limiters' prefix
   app.use(requestId);
   app.use(helmet());
   app.use(

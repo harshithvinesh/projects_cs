@@ -60,7 +60,7 @@ const DEMO_READ_ONLY = () =>
 // `guard` (lib/loginGuard) locks an email after repeated wrong passwords.
 async function login({ email, password }, { guard: lockGuard } = {}) {
   const guard = isDemoEmail(email) ? null : lockGuard;
-  const lockedMs = guard?.lockedFor(email) ?? 0;
+  const lockedMs = (await guard?.lockedFor(email)) ?? 0;
   if (lockedMs > 0) {
     const minutes = Math.ceil(lockedMs / 60000);
     throw new AppError('ACCOUNT_LOCKED', 429, `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
@@ -68,10 +68,10 @@ async function login({ email, password }, { guard: lockGuard } = {}) {
   const user = await prisma.user.findUnique({ where: { email } });
   const ok = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
   if (!user || !user.passwordHash || !ok) {
-    guard?.recordFailure(email);
+    await guard?.recordFailure(email);
     throw new AppError('UNAUTHORIZED', 401, 'Invalid email or password');
   }
-  guard?.recordSuccess(email);
+  await guard?.recordSuccess(email);
   return { token: signToken(user), user: publicUser(user) };
 }
 
