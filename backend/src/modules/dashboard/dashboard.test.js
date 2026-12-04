@@ -33,7 +33,8 @@ describe('dashboard', () => {
     me = await signup(request, app, 'me@example.com');
     other = await signup(request, app, 'noise@example.com');
 
-    const client = async (name) => (await request(app).post('/api/clients').set(me.auth).send({ name })).body.data;
+    // 0% TDS, so income equals the full fee in these totals (TDS has its own tests).
+    const client = async (name) => (await request(app).post('/api/clients').set(me.auth).send({ name, tdsRateBp: 0 })).body.data;
     const ravi = await client('Ravi');
     const meena = await client('Meena');
     const book = (c, date, feePaise, status = 'PAID') =>
