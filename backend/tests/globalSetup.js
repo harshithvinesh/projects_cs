@@ -10,7 +10,7 @@ export default function setup() {
   }
   try {
     execSync('npx prisma migrate deploy', {
-      env: { ...process.env, DATABASE_URL: url },
+      env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url },
       stdio: 'pipe',
     });
   } catch (err) {
