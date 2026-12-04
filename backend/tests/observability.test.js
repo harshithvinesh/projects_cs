@@ -1,0 +1,76 @@
+import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
+import { createRequire } from 'node:module';
+import request from 'supertest';
+import { createApp, prisma, resetDb, signup } from './helpers.js';
+
+const require = createRequire(import.meta.url);
+const { log } = require('../src/lib/logger.js');
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+describe('request IDs and request logs', () => {
+  let lines;
+  beforeEach(async () => {
+    await resetDb();
+    lines = [];
+    log.setSink((line) => lines.push(line));
+  });
+  afterEach(() => log.resetSink());
+  afterAll(() => prisma.$disconnect());
+
+  it('sets X-Request-Id on every response', async () => {
+    const res = await request(createApp()).get('/api/health');
+    expect(res.headers['x-request-id']).toMatch(UUID);
+  });
+
+  it('reuses a valid incoming id', async () => {
+    const res = await request(createApp()).get('/api/health').set('X-Request-Id', 'abcd1234-ok');
+    expect(res.headers['x-request-id']).toBe('abcd1234-ok');
+  });
+
+  it('replaces an invalid incoming id', async () => {
+    const bad = `<script>${'x'.repeat(80)}`;
+    const res = await request(createApp()).get('/api/health').set('X-Request-Id', bad);
+    expect(res.headers['x-request-id']).not.toBe(bad);
+    expect(res.headers['x-request-id']).toMatch(UUID);
+  });
+
+  it('logs one line per request without the query string', async () => {
+    const app = createApp();
+    const { auth } = await signup(request, app, 'log@example.com');
+    lines.length = 0;
+    const res = await request(app).get('/api/transactions?search=Zomato').set(auth);
+    expect(res.status).toBe(200);
+    const reqLines = lines.filter((l) => l.msg === 'request');
+    expect(reqLines).toHaveLength(1);
+    const [line] = reqLines;
+    expect(line).toMatchObject({ path: '/api/transactions', method: 'GET', status: 200, reqId: res.headers['x-request-id'] });
+    expect(typeof line.ms).toBe('number');
+    expect(line.user).toMatch(/^[0-9a-f]{12}$/);
+    expect(JSON.stringify(line)).not.toContain('Zomato');
+  });
+
+  it('does not log the health check', async () => {
+    await request(createApp()).get('/api/health');
+    expect(lines.filter((l) => l.msg === 'request')).toHaveLength(0);
+  });
+
+  it('500 hides the message and returns requestId', async () => {
+    const app = createApp({
+      extraRoutes(a) {
+        a.get('/api/boom', () => {
+          throw new Error('fee 255555 > tds');
+        });
+      },
+    });
+    const res = await request(app).get('/api/boom');
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({
+      error: { code: 'INTERNAL', message: 'Something went wrong', requestId: res.headers['x-request-id'] },
+    });
+    const err = lines.find((l) => l.level === 'error');
+    expect(err).toMatchObject({ errName: 'Error', reqId: res.headers['x-request-id'] });
+    expect(typeof err.stack).toBe('string');
+    expect(JSON.stringify(lines)).not.toContain('255555');
+  });
+});

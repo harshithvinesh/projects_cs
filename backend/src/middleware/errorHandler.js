@@ -1,4 +1,5 @@
 const AppError = require('../lib/AppError');
+const { log, errorFields } = require('../lib/logger');
 
 function send(res, status, code, message, details) {
   const error = { code, message };
@@ -26,8 +27,9 @@ function errorHandler(err, req, res, next) {
     return send(res, 409, 'CONFLICT', 'That record already exists');
   }
 
-  console.error('Unhandled error:', err);
-  return send(res, 500, 'INTERNAL', 'Something went wrong');
+  // Only the error's type, code and stack are logged, never its message.
+  log.error('unhandled', { reqId: req.id, ...errorFields(err) });
+  return res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong', requestId: req.id } });
 }
 
 module.exports = { errorHandler, notFound };
