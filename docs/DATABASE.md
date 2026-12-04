@@ -55,6 +55,9 @@ erDiagram
 | ingestTokenHash? | String, unique | sha256 of the SMS ingest token |
 | timezone | String, default `Asia/Kolkata` | |
 | dashboardLayout? | Json | The Overview layout `{v, desktop, phone}` chosen in edit mode; null = default layout. Removed with the account |
+| mood | enum `Mood`: `RAINY · SUNNY · SPRING · AUTUMN · WINTER · NIGHT · CLASSIC`, default `CLASSIC` | F30 mood theme |
+| effects | Boolean, default true | Weather effects on or off |
+| moodChosenAt? | DateTime (timestamptz) | Set whenever a mood is saved (Skip saves Classic). Null = never asked, so the app shows the one-time prompt |
 | createdAt, updatedAt | DateTime | |
 
 ### Client
