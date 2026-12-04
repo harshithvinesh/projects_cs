@@ -29,6 +29,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user | `backend/src/modules/transactions/`, `categories/` |
 | Clients and consultations | CRUD; a PAID session creates its linked income transaction | `backend/src/modules/clients/` |
 | Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
+| TDS on income (F13) | TDS rate per client (default 10%), TDS per session (prefilled, editable); a paid session's income is fee − TDS; *TDS this FY* widget with a link to the income-tax portal; TDS in CSV export | `backend/src/modules/clients/`, `frontend/src/features/dashboard/TdsCard.jsx` |
 | Editable Overview (F29) | Edit layout: drag, resize, add/remove widgets (plus Top categories and vs a year ago); layout saved per account via `/api/dashboard/layout` (demo: this tab only); water effect in edit mode | `frontend/src/features/dashboard/board/`, `backend/src/modules/dashboard/` |
 | Export and delete account (F12) | One CSV per kind of record; deleting needs the email (and password if set) and removes everything by cascade; the demo account can't be deleted | `backend/src/modules/account/`, `frontend/src/features/settings/` |
 | Bills and to-dos (F18, F19) | Bills with a paid switch (paying creates the expense; monthly bills roll forward; undo), a small to-do list; both on the Overview | `backend/src/modules/bills/`, `tasks/` |
@@ -36,7 +37,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
 | Local run | Docker Compose: PostgreSQL 16, backend on :4000, frontend on :5173 | `docker-compose.yml` |
 
-**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F13–F17, F20–F28 below (F18 and F19 are built). The `transfer` type exists but nothing detects self-transfers yet.
+**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F20–F28 below (F13, F18 and F19 are built). The `transfer` type exists but nothing detects self-transfers yet.
 
 ## 4. Main user journeys
 
@@ -147,7 +148,7 @@ Visual style: **Lab notebook** (dark editorial; see `docs/design/style-direction
 ## 8. Data (summary; details in DATABASE.md)
 
 User · Client · Consultation · Transaction · Category · PurchaseItem · ImportJob · ImportItem, plus **Bill** (F18) and **Task** (F19), and **Invoice** later (F20).
-New fields: Consultation `tdsPaise`, `receivedPaise`; Client `tdsRate`; Transaction `scope` (BUSINESS / PERSONAL, F16) and `isRefund` (F15).
+New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not stored); Client `tdsRateBp`; Transaction `scope` (BUSINESS / PERSONAL, F16) and `isRefund` (F15).
 **Sensitive:** amounts, merchant names, last 4 digits of the account number (from SMS), receipt images. The full account number, OTPs and balances are **never** stored.
 
 ## 9. Integrations

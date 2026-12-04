@@ -55,11 +55,11 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 ### Clients and consultations
 | Method | Path | Request | Response |
 |---|---|---|---|
-| GET / POST | `/clients` | `{name, phone?, note?}` | list / 201 (409 if the name already exists) |
+| GET / POST | `/clients` | `{name, phone?, note?, tdsRateBp?}` | list / 201 (409 if the name already exists). `tdsRateBp`: TDS the client deducts in basis points, 0–5000, default 1000 (10%) |
 | PATCH / DELETE | `/clients/:id` | — | — |
 | GET | `/consultations` | `from, to, clientId?, status?` | list |
-| POST | `/consultations` | `{clientId, date, feePaise, status, note?}` | 201. If `PAID`, an INCOME transaction is created and linked |
-| PATCH | `/consultations/:id` | e.g. `{status:"PAID"}`, `{feePaise}` | Keeps the linked income in step: PAID creates or updates it, anything else removes it |
+| POST | `/consultations` | `{clientId, date, feePaise, tdsPaise?, status, note?}` | 201. `tdsPaise` left out → `round(fee × client rate / 10000)`. If `PAID`, an INCOME transaction for **fee − TDS** (what you received) is created and linked. 400 if TDS > fee |
+| PATCH | `/consultations/:id` | e.g. `{status:"PAID"}`, `{feePaise}`, `{tdsPaise}` | Keeps the linked income (fee − TDS) in step: PAID creates or updates it, anything else removes it. TDS is never recalculated on edit; a change leaving TDS above the fee → 400 `TDS_TOO_HIGH` |
 | DELETE | `/consultations/:id` | — | 204; its income transaction is removed too |
 
 Deleting a consultation's income transaction directly sets that consultation back to `UNPAID`. Deleting a client deletes its consultations but keeps income already received.
@@ -98,8 +98,9 @@ Another user's bill, task or client always gives 404.
 | GET | `/dashboard/latest-purchase` | — | Latest EXPENSE transaction with `category` and `items[]`, or `null` |
 | GET | `/dashboard/recent-purchases` | `limit=10` (1–50) | Latest EXPENSE transactions with `category`, `items[]` and `spark`: 30 daily totals (paise) for that category, oldest first; `null` if uncategorised |
 | GET | `/dashboard/categories` | `from, to` (as summary), `limit=5` (1–10) | `[{categoryId, name, spentPaise}]`: EXPENSE totals per category, largest first; uncategorised spend is `{categoryId:null, name:"Uncategorized"}` |
+| GET | `/dashboard/tds` | `from, to` (both required) | `{totalPaise, clients:[{clientId, name, tdsPaise}]}`: TDS on PAID sessions dated in `[from, to)`, per client, largest first (PRD F13; the Overview sends the current FY) |
 | GET | `/dashboard/layout` | — | The account's Overview layout `{v:1, desktop:[{id,x,y,w,h}], phone:[id]\|null}`, or `null` (= default layout) |
-| PUT | `/dashboard/layout` | body: the layout | Saves it and returns it. 12 columns: `x+w ≤ 12`, `w` 1–12, `h` 1–12, `y` 0–500, ≤ 30 widgets, no duplicates, `phone` lists the same ids as `desktop`. Ids: `earned, spent, saved, bars, heat, dues, todo, latest, recent, topcats, yoy`. Errors: 400 `VALIDATION_ERROR`, 403 `DEMO_READ_ONLY` (shared demo account) |
+| PUT | `/dashboard/layout` | body: the layout | Saves it and returns it. 12 columns: `x+w ≤ 12`, `w` 1–12, `h` 1–12, `y` 0–500, ≤ 30 widgets, no duplicates, `phone` lists the same ids as `desktop`. Ids: `earned, spent, saved, bars, heat, dues, todo, latest, recent, topcats, yoy, tds`. Errors: 400 `VALIDATION_ERROR`, 403 `DEMO_READ_ONLY` (shared demo account) |
 | DELETE | `/dashboard/layout` | — | Back to the default layout, `204`. 403 `DEMO_READ_ONLY` for the demo account |
 
 ### Ingest (data import)
