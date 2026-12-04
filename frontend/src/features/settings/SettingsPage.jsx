@@ -9,6 +9,7 @@ import Field from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { PageLoader } from '../../components/ui/States';
+import MoodSettings from '../mood/MoodSettings';
 import '../quick-add/forms.css';
 import './settings.css';
 
@@ -151,6 +152,7 @@ export default function SettingsPage() {
           <span>Profile</span>
         </Link>
       </header>
+      <MoodSettings />
       <ExportCard />
       <DeleteCard user={user} />
     </div>
