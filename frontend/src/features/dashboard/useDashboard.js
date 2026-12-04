@@ -20,6 +20,13 @@ export const useTopCategories = (params = {}, limit = 5) =>
     placeholderData: (previous) => previous,
   });
 
+// TDS clients deducted in a range (PRD F13); the widget asks for the current FY.
+export const useTds = (params) =>
+  useQuery({
+    queryKey: [...keys.dashboard, 'tds', params.from, params.to],
+    queryFn: async () => (await dashboardApi.tds(params)).data,
+  });
+
 export const useLatestPurchase = () =>
   useQuery({ queryKey: [...keys.dashboard, 'latest'], queryFn: async () => (await dashboardApi.latestPurchase()).data });
 

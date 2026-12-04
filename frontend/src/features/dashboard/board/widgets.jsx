@@ -6,6 +6,7 @@ import TodoCard from '../TodoCard';
 import LatestPurchaseCard from '../LatestPurchaseCard';
 import RecentPurchases from '../RecentPurchases';
 import TopCategoriesCard from '../TopCategoriesCard';
+import TdsCard from '../TdsCard';
 import YearAgoCard from '../YearAgoCard';
 
 // Every widget the Overview board can show. ctx = { summary, range, period, openQuickAdd }.
@@ -38,5 +39,6 @@ export const WIDGETS = {
   latest: { title: 'Latest purchase', hint: 'What you bought last', render: ({ openQuickAdd }) => <LatestPurchaseCard onAdd={() => openQuickAdd('EXPENSE')} /> },
   recent: { title: 'Recent purchases', hint: 'Latest expenses with a 30-day trend', render: ({ openQuickAdd }) => <RecentPurchases onAdd={() => openQuickAdd('EXPENSE')} /> },
   topcats: { title: 'Top categories', hint: 'Your 5 biggest categories this period', render: ({ range }) => <TopCategoriesCard range={range} /> },
+  tds: { title: 'TDS this FY', hint: 'Tax clients deducted, to check against Form 26AS', render: () => <TdsCard /> },
   yoy: { title: 'vs a year ago', hint: 'Spent this period vs the same period last year', render: ({ period, summary }) => <YearAgoCard period={period} summary={summary} /> },
 };
