@@ -2,11 +2,19 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 const { readCookie, COOKIE_NAME } = require('./auth');
+const { createPgStore, withReporting } = require('../lib/pgRateStore');
 
-function limiter(windowMs, limit, keyGenerator) {
+// The library's own logger would print the raw store error (which can hold values);
+// withReporting already logs and reports it, scrubbed.
+const quietLogger = { warn: (...args) => console.warn(...args), error: () => {} };
+
+function limiter(windowMs, limit, keyGenerator, store) {
   return rateLimit({
     windowMs,
     limit,
+    store: withReporting(store),
+    passOnStoreError: true, // if Postgres is down the app is down anyway; never lock everyone out
+    logger: quietLogger,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     ...(keyGenerator && { keyGenerator }),
@@ -33,11 +41,14 @@ function userOrIp(req) {
   return `ip:${ipKeyGenerator(req.ip)}`;
 }
 
-// Created per app instance so tests get fresh counters.
-function createLimiters() {
+// Counts live in Postgres, shared by every server using the same `prefix` ('rl' in
+// production). Tests give each app its own prefix so counters never leak between tests.
+// `makeStore` and `generalLimit` are test hooks.
+function createLimiters({ prefix = 'rl', makeStore, generalLimit = 300 } = {}) {
+  const store = (name) => (makeStore ? makeStore(name) : createPgStore({ prefix: `${prefix}:${name}` }));
   return {
-    auth: limiter(60 * 1000, 10), // login/register/google/password: 10 per minute per IP
-    general: limiter(15 * 60 * 1000, 300, userOrIp), // everything else: 300 per 15 min per user (or IP)
+    auth: limiter(60 * 1000, 10, undefined, store('auth')), // login/register/google/password: 10 per minute per IP
+    general: limiter(15 * 60 * 1000, generalLimit, userOrIp, store('general')), // everything else: 300 per 15 min per user (or IP)
   };
 }
 

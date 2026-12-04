@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -17,10 +18,13 @@ const accountRoutes = require('./modules/account/account.routes');
 const expenseRoutes = require('../routes/expenseRoutes');
 
 // Builds the Express app without listening, so tests can use it directly.
-// `extraRoutes` is a test-only hook for mounting routes (e.g. one that throws).
-function createApp({ extraRoutes } = {}) {
+// Test-only hooks: `extraRoutes` mounts routes (e.g. one that throws); `limits` tunes the limiters.
+function createApp({ extraRoutes, limits } = {}) {
   const app = express();
-  const limiters = createLimiters();
+  // Every production server shares one prefix so their counts add up; each test app gets its own.
+  const ratePrefix = env.NODE_ENV === 'test' ? `rl-${crypto.randomUUID()}` : 'rl';
+  app.locals.ratePrefix = ratePrefix;
+  const limiters = createLimiters({ prefix: ratePrefix, ...limits });
 
   // How many proxies sit in front of the API (Render's load balancer, plus Vercel's /api rewrite
   // in production), so req.ip is the visitor's real IP for rate limiting. See docs/DEPLOY.md.
