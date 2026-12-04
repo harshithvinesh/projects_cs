@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import { createRequire } from 'node:module';
 import request from 'supertest';
 import { createApp, prisma, resetDb, signup } from './helpers.js';
@@ -53,6 +53,48 @@ describe('request IDs and request logs', () => {
   it('does not log the health check', async () => {
     await request(createApp()).get('/api/health');
     expect(lines.filter((l) => l.msg === 'request')).toHaveLength(0);
+  });
+
+  it('a multi-line error message never reaches the log', async () => {
+    const app = createApp({
+      extraRoutes(a) {
+        a.get('/api/boom', () => {
+          throw new Error('Invalid invocation:\n  data: {\n    feePaise: 255555,\n    note: "Ravi"\n  }');
+        });
+      },
+    });
+    await request(app).get('/api/boom');
+    const err = lines.find((l) => l.level === 'error');
+    expect(err.stack).toMatch(/^\s+at /);
+    expect(JSON.stringify(lines)).not.toContain('255555');
+    expect(JSON.stringify(lines)).not.toContain('Ravi');
+  });
+
+  it('database outage errors reach Sentry once, not once per request', async () => {
+    const sentry = require('../src/lib/sentry.js');
+    const { reportOnce } = require('../src/lib/reportOnce.js');
+    reportOnce.reset();
+    const spy = vi.spyOn(sentry, 'captureError').mockImplementation(() => {});
+    const app = createApp({
+      limits: { makeStore: () => ({ init() {}, increment: async () => ({ totalHits: 1, resetTime: undefined }), decrement() {}, resetKey() {} }) },
+      extraRoutes(a) {
+        a.get('/api/down', () => {
+          const err = new Error("Can't reach database server");
+          err.name = 'PrismaClientInitializationError';
+          err.errorCode = 'P1001';
+          throw err;
+        });
+        a.get('/api/other', () => {
+          throw new Error('real bug');
+        });
+      },
+    });
+    for (let i = 0; i < 10; i += 1) expect((await request(app).get('/api/down')).status).toBe(500);
+    expect(spy).toHaveBeenCalledTimes(1);
+    await request(app).get('/api/other');
+    await request(app).get('/api/other');
+    expect(spy).toHaveBeenCalledTimes(3); // ordinary bugs are still all reported
+    spy.mockRestore();
   });
 
   it('500 hides the message and returns requestId', async () => {

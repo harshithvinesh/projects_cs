@@ -7,6 +7,9 @@ const { reportOnce } = require('./reportOnce');
 
 const windowOf = (now, windowMs) => new Date(Math.floor(now / windowMs) * windowMs);
 
+// Columns are TIMESTAMP (no zone) holding UTC, as Prisma writes them. Raw SQL converts the
+// bound Date explicitly, so a database session in another time zone can't shift the windows.
+
 // Adds one hit to `key` in the window containing `now`; returns the new count.
 // `keepMs` is how long the row outlives its window's start (the login lock keeps two windows).
 async function hitWindow({ key, windowMs, now = Date.now(), keepMs = windowMs }) {
@@ -14,7 +17,7 @@ async function hitWindow({ key, windowMs, now = Date.now(), keepMs = windowMs })
   const expiresAt = new Date(windowStart.getTime() + keepMs);
   const rows = await prisma.$queryRaw`
     INSERT INTO "RateLimitHit" ("key", "windowStart", "hits", "expiresAt")
-    VALUES (${key}, ${windowStart}, 1, ${expiresAt})
+    VALUES (${key}, ${windowStart}::timestamptz AT TIME ZONE 'UTC', 1, ${expiresAt}::timestamptz AT TIME ZONE 'UTC')
     ON CONFLICT ("key", "windowStart") DO UPDATE SET "hits" = "RateLimitHit"."hits" + 1
     RETURNING "hits"`;
   return { hits: Number(rows[0].hits), windowStart, expiresAt };
@@ -49,7 +52,7 @@ function createPgStore({ prefix, now = Date.now }) {
     async decrement(key) {
       await prisma.$executeRaw`
         UPDATE "RateLimitHit" SET "hits" = GREATEST("hits" - 1, 0)
-        WHERE "key" = ${full(key)} AND "windowStart" = ${windowOf(now(), windowMs)}`;
+        WHERE "key" = ${full(key)} AND "windowStart" = (${windowOf(now(), windowMs)}::timestamptz AT TIME ZONE 'UTC')`;
     },
     async resetKey(key) {
       await prisma.rateLimitHit.deleteMany({ where: { key: full(key) } });

@@ -1,6 +1,14 @@
 const AppError = require('../lib/AppError');
 const { log, errorFields } = require('../lib/logger');
-const { captureError } = require('../lib/sentry');
+const sentry = require('../lib/sentry');
+const { reportOnce } = require('../lib/reportOnce');
+
+// The database is unreachable or overloaded: every request fails the same way, so Sentry
+// hears about it once per 5 minutes per server instead of once per request.
+const DB_DOWN_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2024']);
+function isDbUnavailable(err) {
+  return err?.name === 'PrismaClientInitializationError' || DB_DOWN_CODES.has(err?.errorCode) || DB_DOWN_CODES.has(err?.code);
+}
 
 function send(res, status, code, message, details) {
   const error = { code, message };
@@ -30,7 +38,9 @@ function errorHandler(err, req, res, next) {
 
   // Only the error's type, code and stack are logged, never its message.
   log.error('unhandled', { reqId: req.id, ...errorFields(err) });
-  captureError(err, { reqId: req.id, userId: req.user?.id });
+  const report = () => sentry.captureError(err, { reqId: req.id, userId: req.user?.id });
+  if (isDbUnavailable(err)) reportOnce('db-down-sentry', 300_000, report);
+  else report();
   return res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong', requestId: req.id } });
 }
 
