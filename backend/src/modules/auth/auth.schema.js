@@ -41,4 +41,15 @@ const passwordBody = z.object({
   newPassword: password,
 });
 
-module.exports = { registerBody, loginBody, googleBody, profileBody, passwordBody };
+// Mood theme and weather effects (spec: docs/superpowers/specs/2026-12-04-mood-themes-design.md).
+const MOODS = ['RAINY', 'SUNNY', 'SPRING', 'AUTUMN', 'WINTER', 'NIGHT', 'CLASSIC'];
+const preferencesBody = z
+  .object({
+    mood: z.enum(MOODS),
+    effects: z.boolean(),
+  })
+  .partial()
+  .strict()
+  .refine((body) => Object.keys(body).length > 0, 'Nothing to update');
+
+module.exports = { registerBody, loginBody, googleBody, profileBody, passwordBody, preferencesBody };

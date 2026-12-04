@@ -1,7 +1,7 @@
 const express = require('express');
 const { validate } = require('../../middleware/validate');
 const { protect } = require('../../middleware/auth');
-const { registerBody, loginBody, googleBody, profileBody, passwordBody } = require('./auth.schema');
+const { registerBody, loginBody, googleBody, profileBody, passwordBody, preferencesBody } = require('./auth.schema');
 const controller = require('./auth.controller');
 
 function authRoutes(limiters) {
@@ -12,6 +12,7 @@ function authRoutes(limiters) {
   router.post('/logout', controller.logout);
   router.get('/me', protect, controller.me);
   router.patch('/profile', protect, validate({ body: profileBody }), controller.updateProfile);
+  router.patch('/preferences', protect, validate({ body: preferencesBody }), controller.updatePreferences);
   router.post('/password', protect, limiters.auth, validate({ body: passwordBody }), controller.changePassword);
   return router;
 }
