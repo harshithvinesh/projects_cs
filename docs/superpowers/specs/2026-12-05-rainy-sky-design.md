@@ -17,7 +17,7 @@ Each mood gets a living background in the Overview header; Sunny has its sun and
 
 ## Calls I made (owner can correct)
 - **Where:** the same free space the sun uses (right of the welcome text; on phones the strip above the name), measured the same way, so cloud and rain never sit behind text. The measuring is shared with the summer sky.
-- **Look:** flat clouds (no gradients), 1–3 depending on room, drifting slowly sideways; 6 short streaks of rain under each. Drizzle clouds pale grey-blue (`#d5dde6` dark theme, `#aebccb` light); rain the intro water blue `#6da0d6`.
+- **Look (changed by the owner after the first build):** one group in the middle of the free area: **two clouds close together in front** with rain under them, and **a bigger cloud behind** them; all **foggy** (the back cloud soft and see-through, the front two slightly softened, a thin band of mist across their lower edges). Drifting slowly sideways; 6 short streaks of rain under each front cloud. No group if the free area is too small for it. Drizzle clouds pale grey-blue (`#d5dde6` dark theme, `#aebccb` light); rain the intro water blue `#6da0d6`.
 - **Storm:** darker clouds (`#5d6675` dark, `#6f7987` light), more rain (10 streaks per cloud), faster and slanted; a yellow bolt (`#ffe27a`) in one cloud flashes twice about every 7 s. Never more than 3 flashes a second, small area only (no full-screen flash).
 - **Still** with effects off or reduced motion: clouds and rain drawn in place; in a storm the bolt is shown, not flashing, so the meaning stays. Paused in a hidden tab. `aria-hidden`, `pointer-events: none`; the facts behind a storm are already on the cards, so nothing is lost for screen readers.
 - No storm while the data is loading or failed to load.
@@ -27,7 +27,7 @@ Each mood gets a living background in the Overview header; Sunny has its sun and
 ## Goals / non-goals / anti-goals
 - Goals: a calm rainy header; a storm that appears exactly when one of the three rules holds and clears when it stops; rain on the edit water.
 - Non-goals: budgets (F11), notifications, sound, other moods, a storm on other moods.
-- Anti-goals: anything over the welcome text; per-frame JavaScript; harsh flashing; a storm the owner can't explain (it must follow the three rules exactly).
+- Anti-goals: anything over the welcome text (the fog's soft edges are clipped to the free area); per-frame JavaScript; harsh flashing; a storm the owner can't explain (it must follow the three rules exactly).
 
 ## Approaches
 1. **Inline SVG + CSS (chosen),** same as the summer sky: cheap, sharp, easy to freeze.
