@@ -24,6 +24,12 @@ export const dashboardApi = {
   resetLayout: () => del('/dashboard/layout'),
 };
 
+export const budgetsApi = {
+  list: (params) => get('/budgets', params),
+  save: (month, body) => put(`/budgets/${month}`, body),
+  clear: (month) => del(`/budgets/${month}`),
+};
+
 export const transactionsApi = {
   list: (params) => get('/transactions', params),
   create: (body) => post('/transactions', body),
@@ -79,4 +85,5 @@ export const keys = {
   transactions: ['transactions'],
   bills: ['bills'],
   tasks: ['tasks'],
+  budgets: ['budgets'],
 };

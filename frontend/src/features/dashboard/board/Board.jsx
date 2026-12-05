@@ -398,8 +398,11 @@ export default function Board({ layout, editing, onChange, ctx }) {
           return { id: i.id, grid: true, style: { left: p.left, top: p.top, width: p.width, height: p.height } };
         })
       : order.map((id) => {
-          const h = itemOf(layout, id)?.h ?? SIZES[id].h;
-          return { id, grid: false, style: { '--card-h': `${h * ROW_PX + (h - 1) * GAP_PX}px` } };
+          const item = itemOf(layout, id);
+          const h = item?.h ?? SIZES[id].h;
+          // A full-width card (the Budget card) spans both columns of the stack too.
+          const full = (item?.w ?? SIZES[id].w) >= COLS;
+          return { id, grid: false, style: { '--card-h': `${h * ROW_PX + (h - 1) * GAP_PX}px`, ...(full && { gridColumn: '1 / -1' }) } };
         });
 
   return (
