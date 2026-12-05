@@ -71,15 +71,20 @@ function Editor({ n, onDone }) {
   const { setDraftPaise } = useBudgetDraft();
   const save = useSaveBudget();
   const id = useId();
-  const start =
-    n.savedPaise ??
-    Math.max(
-      STEP_PAISE,
-      Math.round(n.committedPaise / STEP_PAISE) * STEP_PAISE,
-    );
+  // Fixed when the editor opens, so a refetch while dragging can't reset the draft under the slider.
+  const [start] = useState(
+    () =>
+      n.savedPaise ??
+      Math.max(
+        STEP_PAISE,
+        Math.round(n.committedPaise / STEP_PAISE) * STEP_PAISE,
+      ),
+  );
   const [paise, setPaise] = useState(start);
   const [text, setText] = useState(String(start / 100));
   const [oneOff, setOneOff] = useState(n.source === "set" && n.oneOff);
+  const typed = rupeesToPaise(text);
+  const valid = typed !== null && typed >= 100 && typed <= 1000000000;
   const max = Math.max(
     2 * Math.max(n.savedPaise ?? 0, n.earnedPaise),
     FALLBACK_MAX,
@@ -98,6 +103,7 @@ function Editor({ n, onDone }) {
   };
   const submit = async (e) => {
     e.preventDefault();
+    if (!valid) return;
     try {
       await save.mutateAsync({ month: n.month, amountPaise: paise, oneOff });
       onDone();
@@ -169,7 +175,12 @@ function Editor({ n, onDone }) {
         <Button variant="ghost" size="sm" type="button" onClick={onDone}>
           Cancel
         </Button>
-        <Button size="sm" type="submit" loading={save.isPending}>
+        <Button
+          size="sm"
+          type="submit"
+          loading={save.isPending}
+          disabled={!valid}
+        >
           Save
         </Button>
       </div>
@@ -228,7 +239,7 @@ function History({ history }) {
         const s = spent.get(h.month) ?? 0;
         const label = `${shortMonth(h.month)}: spent ${formatINR(s)}${h.amountPaise ? ` of ${formatINR(h.amountPaise)}` : ", no budget"}`;
         return (
-          <li key={h.month} title={label}>
+          <li key={h.month}>
             <span className="budget-history__col" aria-hidden="true">
               <span
                 className={`budget-history__spent ${h.amountPaise && s > h.amountPaise ? "is-over" : ""}`}
