@@ -111,7 +111,8 @@ function measureArea(head, bodyPx) {
     return { left: fullLeft, right, height: box.height, body: bodyPx };
   }
   const bandH = name ? name.getBoundingClientRect().top - box.top - 4 : box.height;
-  const body = Math.max(28, Math.min(bodyPx, bandH));
+  // Smaller than the strip so the sun still rises and sets in it.
+  const body = Math.max(28, Math.min(bodyPx, bandH * 0.6));
   return { left: textRight(top, box.left) + pad, right, height: bandH, body };
 }
 
@@ -124,7 +125,8 @@ export default function SummerSky() {
   const ref = useRef(null);
   const on = mood === 'SUNNY';
 
-  // Measure the free space on mount, on resize, after fonts load, and when the name changes.
+  // Measure the free space on mount, on resize, after fonts load, and whenever the text changes
+  // (name, the clients/sessions line once the summary loads, the period in the crumb).
   const userName = user?.name;
   useLayoutEffect(() => {
     const el = ref.current;
@@ -132,14 +134,22 @@ export default function SummerSky() {
     if (!on || !head) return undefined;
     const measure = () => {
       const bodyPx = parseFloat(getComputedStyle(el).getPropertyValue('--body-max')) || 109;
-      setArea(measureArea(head, bodyPx));
+      const next = measureArea(head, bodyPx);
+      setArea((prev) =>
+        prev && ['left', 'right', 'height', 'body'].every((k) => Math.round(prev[k]) === Math.round(next[k])) ? prev : next,
+      );
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(head);
+    const mo = new MutationObserver(measure);
+    mo.observe(head, { childList: true, characterData: true, subtree: true });
     document.fonts?.ready.then(measure);
-    return () => ro.disconnect();
-  }, [on, userName, now]);
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, [on, userName]);
 
   useEffect(() => {
     if (!on) return undefined;
