@@ -1,0 +1,282 @@
+/* Budget card (spec: docs/superpowers/specs/2026-12-05-budget-weather-design.md). Tokens only. */
+.budget-card {
+  container-type: size;
+  height: 100%;
+  overflow: hidden;
+}
+.budget-card__amount {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.budget-card__amount:hover {
+  background: var(--surface-hover);
+}
+.budget-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: 0;
+}
+.budget-card__source {
+  margin: -6px 0 0;
+  color: var(--text-muted);
+}
+.budget-card__meter {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.budget-card__left {
+  margin: 0;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.budget-card__left strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.budget-card__over {
+  color: var(--negative);
+}
+.budget-card__figures {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.budget-card__figures .num {
+  color: var(--text);
+}
+
+/* The liquid bar: full-width layers revealed with clip-path, so the water surface is never stretched. */
+.budget-bar {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  border-radius: var(--r-pill);
+  background: var(--chip);
+  overflow: hidden;
+}
+.budget-bar__layer {
+  position: absolute;
+  inset: 0;
+  transition: clip-path 600ms ease-out;
+}
+.budget-bar__over {
+  background: var(--negative);
+}
+.budget-bar__due {
+  background: repeating-linear-gradient(-45deg, var(--tint) 0 3px, transparent 3px 7px);
+  opacity: 0.55;
+}
+.budget-bar__spent {
+  background: var(--tint);
+}
+.budget-bar__wave {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 7px;
+  fill: var(--bg);
+  opacity: 0.22;
+  animation: budget-wave 6s linear infinite;
+}
+@keyframes budget-wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.budget-bar__mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+.budget-bar__ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--text);
+  opacity: 0;
+  animation: budget-ripple 600ms ease-out;
+}
+@keyframes budget-ripple {
+  from {
+    opacity: 0.6;
+    transform: scaleY(1.6);
+  }
+  to {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+/* Editor */
+.budget-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.budget-edit__range {
+  flex: 1 1 220px;
+  accent-color: var(--tint);
+}
+.budget-edit__amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+.budget-edit__input {
+  width: 9ch;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.budget-edit__input:focus {
+  outline: none;
+}
+.budget-edit__amount:focus-within {
+  outline: 1.5px solid var(--text);
+}
+.budget-edit__actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+.budget-edit .form-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Categories */
+.budget-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.budget-cats li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.budget-cats__name {
+  color: var(--text-muted);
+}
+.budget-cats__bar {
+  width: 48px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--chip);
+  position: relative;
+  overflow: hidden;
+}
+.budget-cats__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--text-muted);
+  transform-origin: left;
+  transform: scaleX(var(--share));
+}
+
+/* History: one small column per month, the budget as a tick. */
+.budget-history {
+  display: flex;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.budget-history li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+}
+.budget-history__col {
+  position: relative;
+  width: 14px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--chip);
+  overflow: hidden;
+}
+.budget-history__spent {
+  position: absolute;
+  inset: 0;
+  background: var(--text-muted);
+  transform-origin: bottom;
+  transform: scaleY(var(--h));
+}
+.budget-history__spent.is-over {
+  background: var(--negative);
+}
+.budget-history__budget {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: calc(var(--h) * 100%);
+  height: 2px;
+  background: var(--text);
+}
+/* On phones the card grows with its content (the stack has no fixed card height), so no size
+   container there: everything shows. */
+@media (max-width: 767px) {
+  .budget-card {
+    container-type: normal;
+    height: auto;
+  }
+}
+@container (max-height: 199px) {
+  .budget-history {
+    display: none;
+  }
+}
+@container (max-height: 140px) {
+  .budget-cats {
+    display: none;
+  }
+}
+
+/* Still with effects off or reduced motion; paused in a hidden tab. */
+.budget-card--still .budget-bar__wave,
+.budget-card--still .budget-bar__ripple {
+  animation: none;
+}
+.budget-card--still .budget-bar__layer {
+  transition: none;
+}
+.budget-card--paused .budget-bar__wave {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .budget-bar__wave,
+  .budget-bar__ripple {
+    animation: none;
+  }
+  .budget-bar__layer {
+    transition: none;
+  }
+}

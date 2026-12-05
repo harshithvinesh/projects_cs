@@ -32,14 +32,16 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | TDS on income (F13) | TDS rate per client (default 10%), TDS per session (prefilled, editable); a paid session's income is fee − TDS; *TDS this FY* widget with a link to the income-tax portal; TDS in CSV export | `backend/src/modules/clients/`, `frontend/src/features/dashboard/TdsCard.jsx` |
 | Editable Overview (F29) | Edit layout: drag, resize, add/remove widgets (plus Top categories and vs a year ago); layout saved per account via `/api/dashboard/layout` (demo: this tab only); water effect in edit mode | `frontend/src/features/dashboard/board/`, `backend/src/modules/dashboard/` |
 | Mood themes (F30) | Seven moods saved on the account (`PATCH /api/auth/preferences`); step 2 of register, a one-time prompt for older accounts, Settings → *Look and feel* with an effects switch; tint on five accents with no flash on load; a short weather effect on app open and after creating or marking paid (demo: this tab only) | `frontend/src/features/mood/`, `frontend/src/lib/moods.js`, `moodFx.js`, `celebrate.js`, `backend/src/modules/auth/` |
-| Summer sky (F30, Sunny) | On the Sunny mood, a flat hand-drawn sun with breathing rays crosses the Overview header with India time (06:00–18:30, deeper and dimmer from 16:30) and a moon in its real phase follows at night; it stays in the free space beside the welcome text. Edit layout water glints gold by day and silver at night. Still with effects off or reduced motion | `frontend/src/features/mood/SummerSky.jsx`, `sky.css`, `frontend/src/lib/sky.js`, `skyClock.js`, `frontend/src/features/dashboard/board/water.js` |
+| Summer sky (F30, Sunny) | On the Sunny mood, a flat hand-drawn sun with breathing rays sits at one spot in the free space beside the Overview's welcome text, with an ink cloud (chalk on dark, paper on light) over its lower left, a smaller one to its right, and by day three small marker-drawn birds flapping in place beside it. India time sets its look (deeper and dimmer from 16:30) and a moon in its real phase takes the same spot from 18:30 to 06:00. It never reacts to money. Edit layout water glints gold by day and silver at night. Still with effects off or reduced motion | `frontend/src/features/mood/SummerSky.jsx`, `sky.css`, `frontend/src/lib/sky.js`, `skyClock.js`, `frontend/src/features/dashboard/board/water.js` |
+| Rainy sky (F30, Rainy) | On the Rainy mood, an ink-drawn group beside the Overview's welcome text (chalk on dark, paper and ink on light) works as a **budget gauge** in four steps, from committed ÷ budget (spent + bills still due this month): an ink sun under 60%, a huge cloud over the sun from 60%, drizzle from 80%, a thunderstorm (darker clouds, heavier slanted rain, a flashing bolt) over 100%. With no budget it uses spent ÷ earned. A bill past due or a session unpaid over 7 days also brings the storm. It follows the budget slider live while editing. Edit layout water gets rain drops only on rain and storm. Still with effects off or reduced motion | `frontend/src/features/mood/RainySky.jsx`, `InkSun.jsx`, `rain.css`, `useSkyArea.js`, `frontend/src/lib/inkCloud.js`, `budget.js`, `storm.js`, `frontend/src/features/dashboard/useWeather.js` |
+| Monthly budget (part of F11) | One total budget per month that carries forward until changed, or a different amount for one month only; history per month; `GET/PUT/DELETE /api/budgets`; in the CSV export. A full-width *Budget* card at the top of the Overview: a liquid bar (spent, bills still due, anything over), % and amount left, Spent · Bills still due · Earned · Fixed costs, top categories, the last 6 months; an inline editor with a slider (demo: this tab only) | `backend/src/modules/budgets/`, `frontend/src/features/dashboard/BudgetCard.jsx`, `useBudget.js`, `frontend/src/lib/budget.js` |
 | Export and delete account (F12) | One CSV per kind of record; deleting needs the email (and password if set) and removes everything by cascade; the demo account can't be deleted | `backend/src/modules/account/`, `frontend/src/features/settings/` |
 | Bills and to-dos (F18, F19) | Bills with a paid switch (paying creates the expense; monthly bills roll forward; undo), a small to-do list; both on the Overview | `backend/src/modules/bills/`, `tasks/` |
 | Frontend | Welcome, Login, Register, Dashboard on real data, Quick add (expense / session), Profile, Settings (export, delete account) | `frontend/src/features/*` |
 | Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
 | Local run | Docker Compose: PostgreSQL 16, backend on :4000, frontend on :5173 | `docker-compose.yml` |
 
-**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F20–F28 below (F13, F18, F19, F29 and F30 are built). The `transfer` type exists but nothing detects self-transfers yet.
+**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F20–F28 below (F13, F18, F19, F29, F30 and the monthly budget part of F11 are built). The `transfer` type exists but nothing detects self-transfers yet.
 
 ## 4. Main user journeys
 
@@ -89,7 +91,7 @@ flowchart LR
 | F8 | SBI statement upload → transactions, with duplicates removed | ✅ |
 | F9 | SBI SMS auto-import through an Android forwarder → Import inbox | ✅ (after F8) |
 | F10 | Trading: import a broker statement (P/L per trade, realized only) | Later |
-| F11 | Budgets and alerts ("food is over budget") | Later |
+| F11 | Budgets and alerts ("food is over budget"). **Monthly budget** (one total, carried forward, one-off months, history; drives the Rainy sky) is built. Spec: `docs/superpowers/specs/2026-12-05-budget-weather-design.md`. Per-category budgets and alerts stay Later | ✅ monthly budget · Later for the rest |
 | F12 | Data export as CSV, and account deletion | ✅ (before public launch) |
 
 #### Added Dec 2026: consultant and India features
@@ -141,7 +143,7 @@ Visual style: **Lab notebook** (dark editorial; see `docs/design/style-direction
 
 | Screen | Contents |
 |---|---|
-| **Overview (dashboard)** | **Top:** welcome + name + clients/sessions count, then 3 stat cards *Earned · Spent · Saved* (Saved highlighted, with runway). **Filters:** All / Earnings / Spending / Clients, period, download. **Row:** *Earned vs spent* bars (monthly / FY), *When you spend* heatmap (F22), *Due & owed* (F18). **Below:** small *To do* list (F19), *Latest purchase* and *Recent purchases*. **Edit layout** (F29) turns everything below the filters into widgets each account can arrange |
+| **Overview (dashboard)** | **Top:** welcome + name + clients/sessions count, then the full-width *Budget* card (this month against the budget), then 3 stat cards *Earned · Spent · Saved* (Saved highlighted, with runway). **Filters:** All / Earnings / Spending / Clients, period, download. **Row:** *Earned vs spent* bars (monthly / FY), *When you spend* heatmap (F22), *Due & owed* (F18). **Below:** small *To do* list (F19), *Latest purchase* and *Recent purchases*. **Edit layout** (F29) turns everything below the filters into widgets each account can arrange |
 | Transactions | Filterable list with add, edit and delete |
 | Clients | Client list → sessions and earnings for each |
 | Import inbox | Items waiting for review from SMS, statements and receipts, with a confidence badge; confirm, edit or skip |
@@ -153,7 +155,7 @@ Visual style: **Lab notebook** (dark editorial; see `docs/design/style-direction
 
 ## 8. Data (summary; details in DATABASE.md)
 
-User · Client · Consultation · Transaction · Category · PurchaseItem · ImportJob · ImportItem, plus **Bill** (F18) and **Task** (F19), and **Invoice** later (F20).
+User · Client · Consultation · Transaction · Category · PurchaseItem · ImportJob · ImportItem, plus **Bill** (F18), **Task** (F19) and **Budget** (monthly budget, part of F11), and **Invoice** later (F20).
 New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not stored); Client `tdsRateBp`; Transaction `scope` (BUSINESS / PERSONAL, F16) and `isRefund` (F15).
 **Sensitive:** amounts, merchant names, last 4 digits of the account number (from SMS), receipt images. The full account number, OTPs and balances are **never** stored.
 
@@ -171,7 +173,7 @@ New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not sto
 
 **MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, F29, F30, security fixes, the dashboard on real data, deployed (Vercel + Render + Neon/Supabase PostgreSQL), basic tests.
 **After MVP:** F20 invoices with UPI QR, F21 advance tax helper.
-**Later:** trading, budgets and alerts, F26–F28, savings goals, a monthly recap, GST threshold meter (registration above ₹20L of services), more bank or card accounts, a native Android app, Account Aggregator, multiple currencies, shared or family accounts.
+**Later:** trading, per-category budgets and alerts, F26–F28, savings goals, a monthly recap, GST threshold meter (registration above ₹20L of services), more bank or card accounts, a native Android app, Account Aggregator, multiple currencies, shared or family accounts.
 **Out of scope:** making payments, giving investment advice, storing bank logins.
 
 ## 11. Success criteria
