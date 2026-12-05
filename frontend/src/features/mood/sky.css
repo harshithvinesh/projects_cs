@@ -70,14 +70,60 @@
 .sky-moon-lit {
   fill: var(--moon-lit);
 }
-.summer-sky--still .sky-ray {
+/* Ink clouds the sun passes behind: chalk on dark (the surface with a light outline), paper on light. */
+.summer-cloud {
+  position: absolute;
+  will-change: transform;
+  animation: summer-cloud-drift 22s ease-in-out infinite alternate;
+}
+.summer-cloud + .summer-cloud {
+  animation-duration: 17s;
+  animation-direction: alternate-reverse;
+}
+.summer-cloud svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@keyframes summer-cloud-drift {
+  from {
+    transform: translateX(-4%);
+  }
+  to {
+    transform: translateX(4%);
+  }
+}
+.summer-cloud__fill {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.summer-cloud__hatch,
+.summer-cloud__crease {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.summer-cloud__crease {
+  stroke: var(--text);
+  stroke-width: 1;
+}
+.summer-sky--still .sky-ray,
+.summer-sky--still .summer-cloud {
   animation: none;
 }
-.summer-sky--paused .sky-ray {
+.summer-sky--paused .sky-ray,
+.summer-sky--paused .summer-cloud {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sky-ray {
+  .sky-ray,
+  .summer-cloud {
     animation: none;
   }
 }

@@ -1,9 +1,11 @@
 // Summer sky (spec: docs/superpowers/specs/2026-12-05-summer-sky-design.md). On the Sunny mood, a flat
 // hand-drawn sun crosses the Overview header with India time and a moon in its real phase follows at
-// night. JavaScript only places it (once a minute); the rays breathe with CSS keyframes.
-import { useEffect, useRef, useState } from 'react';
+// night, passing behind two ink clouds (spec: 2026-12-05-budget-weather-design.md). JavaScript only
+// places it (once a minute); the rays breathe and the clouds drift with CSS keyframes.
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMood } from '../../app/useMood';
-import { moonPhaseAt, skyAt } from '../../lib/sky';
+import { moonPhaseAt, skyAt, summerClouds } from '../../lib/sky';
+import { FRONT, cloudCreases, cloudHatching, cloudOutline } from '../../lib/inkCloud';
 import { skyNow } from '../../lib/skyClock';
 import { DISC, R, RAY_IN, RAY_SET, moonLitPath } from '../../lib/sunShape';
 import { skyAreaVars, useSkyArea } from './useSkyArea';
@@ -29,6 +31,33 @@ function Sun() {
       </g>
       <path className="sky-disc" d={DISC} />
     </svg>
+  );
+}
+
+const CLOUD_D = cloudOutline(FRONT);
+const CLOUD_CREASES = cloudCreases(FRONT);
+const CLOUD_H = 112;
+
+/** A chalk (dark) or paper (light) ink cloud, the same drawing as the Rainy sky's, without rain. */
+function InkCloud({ cloud }) {
+  const clip = useId();
+  const hatch = useMemo(() => cloudHatching(cloud.size, cloud.seed, 26), [cloud.size, cloud.seed]);
+  return (
+    <div
+      className="summer-cloud"
+      style={{ left: cloud.left, top: cloud.top, width: cloud.size, height: Math.round((cloud.size * CLOUD_H) / 200) }}
+    >
+      <svg viewBox={`0 0 200 ${CLOUD_H}`}>
+        <defs>
+          <clipPath id={clip}>
+            <path d={CLOUD_D} />
+          </clipPath>
+        </defs>
+        <path className="summer-cloud__fill" d={CLOUD_D} />
+        <path className="summer-cloud__hatch" d={hatch} clipPath={`url(#${clip})`} />
+        <path className="summer-cloud__crease" d={CLOUD_CREASES} />
+      </svg>
+    </div>
   );
 }
 
@@ -80,6 +109,9 @@ export default function SummerSky() {
   return (
     <div ref={ref} className={cls.join(' ')} aria-hidden="true" style={vars}>
       {sky.body === 'sun' ? <Sun /> : <Moon phase={moonPhaseAt(now)} />}
+      {summerClouds(area).map((c) => (
+        <InkCloud key={c.key} cloud={c} />
+      ))}
     </div>
   );
 }
