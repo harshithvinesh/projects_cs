@@ -1,11 +1,11 @@
 // Summer sky (spec: docs/superpowers/specs/2026-12-05-summer-sky-design.md). On the Sunny mood, a flat
 // hand-drawn sun crosses the Overview header with India time and a moon in its real phase follows at
 // night. JavaScript only places it (once a minute); the rays breathe with CSS keyframes.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useCurrentUser } from '../../app/useAuth';
+import { useEffect, useRef, useState } from 'react';
 import { useMood } from '../../app/useMood';
 import { moonPhaseAt, skyAt } from '../../lib/sky';
 import { skyNow } from '../../lib/skyClock';
+import { skyAreaVars, useSkyArea } from './useSkyArea';
 import './sky.css';
 
 const R = 100; // disc radius in SVG units
@@ -77,79 +77,13 @@ function Moon({ phase }) {
   );
 }
 
-// Right edge of the text inside `els`, relative to `left` (element boxes are full width; text isn't).
-function textRight(els, left) {
-  let right = 0;
-  for (const el of els) {
-    if (!el) continue;
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!n.textContent.trim()) continue;
-      const range = document.createRange();
-      range.selectNodeContents(n);
-      for (const r of range.getClientRects()) right = Math.max(right, r.right - left);
-    }
-    for (const chip of el.querySelectorAll('.chip')) right = Math.max(right, chip.getBoundingClientRect().right - left);
-  }
-  return right;
-}
-
-/**
- * Where the arc may go so it never sits behind text. Prefer the full height to the right of all the
- * welcome text; if a long name leaves no room there, use the strip above the name (crumb and
- * "Welcome back," rows) with a smaller body.
- */
-function measureArea(head, bodyPx) {
-  const box = head.getBoundingClientRect();
-  const pad = 12;
-  const name = head.querySelector('.ov-hello__name');
-  const meta = head.querySelector('.ov-hello__meta');
-  const top = [head.querySelector('.overview__crumb'), head.querySelector('.ov-hello > p')];
-  const right = box.width - 4;
-  const fullLeft = textRight([...top, name, meta], box.left) + pad;
-  if (right - fullLeft >= bodyPx * 2.2) {
-    return { left: fullLeft, right, height: box.height, body: bodyPx };
-  }
-  const bandH = name ? name.getBoundingClientRect().top - box.top - 4 : box.height;
-  // Smaller than the strip so the sun still rises and sets in it.
-  const body = Math.max(28, Math.min(bodyPx, bandH * 0.6));
-  return { left: textRight(top, box.left) + pad, right, height: bandH, body };
-}
-
 export default function SummerSky() {
   const { mood, effects } = useMood();
-  const { data: user } = useCurrentUser();
   const [now, setNow] = useState(skyNow);
   const [hidden, setHidden] = useState(() => document.hidden);
-  const [area, setArea] = useState(null);
   const ref = useRef(null);
   const on = mood === 'SUNNY';
-
-  // Measure the free space on mount, on resize, after fonts load, and whenever the text changes
-  // (name, the clients/sessions line once the summary loads, the period in the crumb).
-  const userName = user?.name;
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const head = el?.parentElement;
-    if (!on || !head) return undefined;
-    const measure = () => {
-      const bodyPx = parseFloat(getComputedStyle(el).getPropertyValue('--body-max')) || 109;
-      const next = measureArea(head, bodyPx);
-      setArea((prev) =>
-        prev && ['left', 'right', 'height', 'body'].every((k) => Math.round(prev[k]) === Math.round(next[k])) ? prev : next,
-      );
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(head);
-    const mo = new MutationObserver(measure);
-    mo.observe(head, { childList: true, characterData: true, subtree: true });
-    document.fonts?.ready.then(measure);
-    return () => {
-      ro.disconnect();
-      mo.disconnect();
-    };
-  }, [on, userName]);
+  const area = useSkyArea(ref, on);
 
   useEffect(() => {
     if (!on) return undefined;
@@ -177,14 +111,7 @@ export default function SummerSky() {
   ].filter(Boolean);
 
   const vars = { '--sky-x': sky.x.toFixed(4), '--sky-y': sky.y.toFixed(4), '--sky-dim': sky.dim.toFixed(3) };
-  if (area) {
-    Object.assign(vars, {
-      '--c0': `${Math.round(area.left + area.body / 2)}px`,
-      '--c1': `${Math.round(Math.max(area.left + area.body / 2, area.right - area.body / 2))}px`,
-      '--sky-h': `${Math.round(area.height)}px`,
-      '--body': `${Math.round(area.body)}px`,
-    });
-  }
+  Object.assign(vars, skyAreaVars(area));
 
   return (
     <div ref={ref} className={cls.join(' ')} aria-hidden="true" style={vars}>

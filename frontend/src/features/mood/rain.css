@@ -1,0 +1,126 @@
+/* Rainy sky (Rainy mood). Flat clouds, no gradients; only transform/opacity animate. */
+.rainy-sky {
+  --body-max: 109px;
+  --sky-h: 100%;
+  --cloud: #d5dde6;
+  --rain: #6da0d6;
+  --bolt: #ffe27a;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--sky-h);
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+:root[data-theme='light'] .rainy-sky {
+  --cloud: #aebccb;
+}
+.rainy-sky--storm {
+  --cloud: #5d6675;
+}
+:root[data-theme='light'] .rainy-sky--storm {
+  --cloud: #6f7987;
+}
+.rainy-cloud {
+  position: absolute;
+  top: 0;
+  animation: rain-cloud-drift 16s ease-in-out infinite alternate;
+}
+.rainy-cloud svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@keyframes rain-cloud-drift {
+  from {
+    transform: translateX(-6%);
+  }
+  to {
+    transform: translateX(6%);
+  }
+}
+.rain-cloud {
+  fill: var(--cloud);
+}
+.rain-drop {
+  stroke: var(--rain);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform: translateY(12px);
+  opacity: 0.8;
+  animation: rain-fall 0.9s linear infinite;
+}
+.rain-drop--storm {
+  display: none;
+}
+@keyframes rain-fall {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(36px);
+    opacity: 0;
+  }
+}
+.rainy-sky--storm .rain-drop--storm {
+  display: inline;
+}
+.rainy-sky--storm .rain-drop {
+  animation-duration: 0.55s;
+}
+.rainy-sky--storm .rain-drops {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transform: skewX(-14deg);
+}
+.rain-bolt {
+  display: none;
+  fill: var(--bolt);
+  opacity: 0;
+}
+.rainy-sky--storm .rain-bolt {
+  display: inline;
+  animation: rain-flash 7s linear infinite;
+}
+/* Two quick flashes about every 7 s; never more than three a second. */
+@keyframes rain-flash {
+  0%,
+  90%,
+  92.5%,
+  95%,
+  100% {
+    opacity: 0;
+  }
+  91%,
+  94% {
+    opacity: 1;
+  }
+}
+.rainy-sky--still *,
+.rainy-sky--still .rainy-cloud {
+  animation: none;
+}
+.rainy-sky--storm.rainy-sky--still .rain-bolt {
+  opacity: 1;
+}
+.rainy-sky--paused * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rainy-sky *,
+  .rainy-cloud {
+    animation: none;
+  }
+  .rainy-sky--storm .rain-bolt {
+    opacity: 1;
+  }
+}
+@media (max-width: 767px) {
+  .rainy-sky {
+    --body-max: 70px;
+  }
+}
