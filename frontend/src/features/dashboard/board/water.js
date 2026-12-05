@@ -26,7 +26,7 @@ export function glintAmount(spec) {
   return clamp((spec - 40) / 80, 0, 1);
 }
 
-export function createWaterFx({ glints = null } = {}) {
+export function createWaterFx({ glints = null, rain = false } = {}) {
   const reduced = reducedMotion();
   const glint = glints ? GLINT_RGB[glints] : null;
   const overlay = document.createElement('canvas');
@@ -277,6 +277,8 @@ export function createWaterFx({ glints = null } = {}) {
         poke(cx + Math.cos(a) * R, cy + Math.sin(a) * R, mode === 'flood' ? 1.1 : -0.8, 2.2);
       }
       if (Math.random() < 0.2) poke(Math.random() * W, Math.random() * H, (Math.random() - 0.5) * 0.9, 2.2);
+      // Rainy mood: small drops land on the water, about six a second
+      if (rain && Math.random() < 0.1) poke(Math.random() * W, Math.random() * H, -3.2, 1.8);
     }
 
     function edge(R) {

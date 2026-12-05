@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import BoardCard from './BoardCard';
 import WidgetLibrary from './WidgetLibrary';
 import { useMood } from '../../../app/useMood';
-import { glintsFor } from '../../../lib/sky';
+import { glintsFor, rainOnWater } from '../../../lib/sky';
 import { skyNow } from '../../../lib/skyClock';
 import { createWaterFx } from './water';
 import { WIDGETS } from './widgets';
@@ -309,7 +309,10 @@ export default function Board({ layout, editing, onChange, ctx }) {
   useEffect(() => {
     if (!editing) return undefined;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fx = createWaterFx({ glints: glintsFor({ ...moodRef.current, reducedMotion, date: skyNow() }) });
+    const fx = createWaterFx({
+      glints: glintsFor({ ...moodRef.current, reducedMotion, date: skyNow() }),
+      rain: rainOnWater({ ...moodRef.current, reducedMotion }),
+    });
     const wired = new Map(); // its own map, so a late cleanup never touches the next session's cards
     wiredRef.current = wired;
     fxRef.current = fx;
