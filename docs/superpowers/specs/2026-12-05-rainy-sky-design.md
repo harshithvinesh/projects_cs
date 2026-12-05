@@ -12,6 +12,7 @@ Each mood gets a living background in the Overview header; Sunny has its sun and
   2. a client session has been **unpaid for more than 7 days** (`daysAgo(date) > 7`);
   3. **spent more than earned this month** (this month's Saved < ₹0), whatever period the page shows.
   There are no budgets yet (F11 is "Later"); "budget low" means rule 3 until budgets exist.
+  **Superseded (Dec 2026):** the monthly budget now drives the Rainy sky in four steps, and rule 3 is replaced by the budget; see `2026-12-05-budget-weather-design.md`.
 - **Approach:** like the summer sky, an inline SVG drawing animated with CSS; JavaScript only decides drizzle vs storm and where the clouds go. The storm check runs in the browser from data the Overview already loads, so paying a bill or marking a session paid clears the storm at once.
 - **Edit layout water on Rainy:** small rain-drop ripples land on wet cards (my call, accepted).
 
