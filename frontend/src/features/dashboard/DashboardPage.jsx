@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { periodRange } from "../../lib/dates";
 import OverviewTop from "./OverviewTop";
+import ClassicSky from "../mood/ClassicSky";
 import RainySky from "../mood/RainySky";
 import SpringSky from "../mood/SpringSky";
 import SummerSky from "../mood/SummerSky";
@@ -70,6 +71,7 @@ export default function DashboardPage() {
           <SummerSky />
           <RainySky />
           <SpringSky />
+          <ClassicSky />
           <p className="mono overview__crumb">
             Overview / <b>{range.label}</b>
           </p>
