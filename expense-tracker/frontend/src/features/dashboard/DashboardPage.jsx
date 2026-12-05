@@ -11,6 +11,7 @@ import {
 import { periodRange } from "../../lib/dates";
 import OverviewTop from "./OverviewTop";
 import ClassicSky from "../mood/ClassicSky";
+import NightOwlSky from "../mood/NightOwlSky";
 import RainySky from "../mood/RainySky";
 import SpringSky from "../mood/SpringSky";
 import SummerSky from "../mood/SummerSky";
@@ -72,6 +73,7 @@ export default function DashboardPage() {
           <RainySky />
           <SpringSky />
           <ClassicSky />
+          <NightOwlSky />
           <p className="mono overview__crumb">
             Overview / <b>{range.label}</b>
           </p>
