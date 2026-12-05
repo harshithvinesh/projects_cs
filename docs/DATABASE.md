@@ -39,6 +39,7 @@ erDiagram
   Bill |o--o| Transaction : "last paid by"
   User ||--o{ Task : "to do"
   Client |o--o{ Task : "about"
+  User ||--o{ Budget : sets
 ```
 
 ## 3. Models
@@ -172,6 +173,19 @@ Deliberately small: no statuses, tags or boards.
 | createdAt, updatedAt | | |
 
 Index: `(userId, done, dueDate)`.
+
+### Budget (monthly budget, part of F11)
+One row per IST month the owner set. A month without a row uses the latest earlier row that isn't one-off ("carried"); with none, there's no budget. Spec: `docs/superpowers/specs/2026-12-05-budget-weather-design.md`.
+
+| Field | Type | Notes |
+|---|---|---|
+| id, userId | uuid | Owned by the user (cascade) |
+| month | varchar(7) | `YYYY-MM`, Asia/Kolkata; CHECK on the format |
+| amountPaise | Int | CHECK 100 to 1,000,000,000 |
+| oneOff | Boolean | true = this month only; later months skip it |
+| createdAt, updatedAt | | |
+
+Unique: `(userId, month)`.
 
 ### RateLimitHit (rate limits and login lock, not user data)
 Fixed-window counters shared by every API copy (`src/lib/pgRateStore.js`, `src/lib/loginGuard.js`). Not tied to a user and not cascaded: keys are an IP, an anonymous user id or a keyed hash of an email, never the email itself.

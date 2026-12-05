@@ -126,6 +126,19 @@ const EXPORTS = {
       rows,
     );
   },
+
+  async budgets(userId) {
+    const rows = await prisma.budget.findMany({ where: { userId }, orderBy: { month: 'asc' } });
+    return toCsv(
+      [
+        { header: 'month', value: (b) => b.month },
+        { header: 'budget_inr', value: (b) => rupees(b.amountPaise) },
+        { header: 'budget_paise', value: (b) => b.amountPaise },
+        { header: 'one_off', value: (b) => b.oneOff },
+      ],
+      rows,
+    );
+  },
 };
 
 async function exportCsv(userId, dataset, now = new Date()) {
