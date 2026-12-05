@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router';
 import { BriefcaseBusiness, Check, LayoutGrid, Plus, RotateCcw, X } from 'lucide-react';
 import { periodRange } from '../../lib/dates';
 import OverviewTop from './OverviewTop';
+import RainySky from '../mood/RainySky';
 import SummerSky from '../mood/SummerSky';
 import { useSummary } from './useDashboard';
 import Board from './board/Board';
@@ -57,6 +58,7 @@ export default function DashboardPage() {
     <div className="overview">
       <div className="ov-head">
         <SummerSky />
+        <RainySky />
         <p className="mono overview__crumb">
           Overview / <b>{range.label}</b>
         </p>
