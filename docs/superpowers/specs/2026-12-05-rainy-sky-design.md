@@ -17,9 +17,9 @@ Each mood gets a living background in the Overview header; Sunny has its sun and
 
 ## Calls I made (owner can correct)
 - **Where:** the same free space the sun uses (right of the welcome text; on phones the strip above the name), measured the same way, so cloud and rain never sit behind text. The measuring is shared with the summer sky.
-- **Look (changed by the owner after the first build):** one group in the middle of the free area: **two clouds close together in front** with rain under them, and **a bigger cloud behind** them; all **foggy** (the back cloud soft and see-through, the front two slightly softened, a thin band of mist across their lower edges). Drifting slowly sideways; 6 short streaks of rain under each front cloud. No group if the free area is too small for it.
-- **Colours (changed by the owner: "match the website theme"):** only the site's tokens, so it reads like the cards and follows light/dark. Front clouds `--surface-hover` with a 1px `--text-muted` hairline; back cloud and mist `--faint`, no outline; rain the mood's `--tint`.
-- **Storm:** heavier clouds (`--faint` fill, `--text` outline), more rain (10 streaks per cloud), faster and slanted; a bolt in `--negative` (the site's overspend red) in one cloud flashes twice about every 7 s. Never more than 3 flashes a second, small area only (no full-screen flash).
+- **Look (changed by the owner after the first build):** one group in the middle of the free area: **two clouds close together in front** with rain under them, and **a bigger cloud behind** them. Drifting slowly sideways; short rain streaks under each front cloud. No group if the free area is too small for it.
+- **Style (owner, from a reference picture, then "go with chalk" after a demo):** ink-drawn clouds: round puffs drawn as arcs, short creases where two puffs meet, a soft rounded underside with pen hatching that follows it and thins out going up (rows at least ~4.5 px apart at any size). Dark theme is **chalk** (dark `--surface` clouds, `--text` outline, `--text-muted` hatching); light theme is **paper** (near-white `--surface` clouds, dark ink), since chalk only exists on a dark page. Rain the mood's `--tint`. The earlier fog was dropped: the ink style reads cleaner without it.
+- **Storm:** heavier clouds (`--chip` fill in dark, `--faint` in light; hatching in `--text` reaching higher up the cloud), more rain (10 streaks per cloud), faster and slanted; a bolt in `--negative` (the site's overspend red) in one cloud flashes twice about every 7 s. Never more than 3 flashes a second, small area only (no full-screen flash).
 - **Still** with effects off or reduced motion: clouds and rain drawn in place; in a storm the bolt is shown, not flashing, so the meaning stays. Paused in a hidden tab. `aria-hidden`, `pointer-events: none`; the facts behind a storm are already on the cards, so nothing is lost for screen readers.
 - No storm while the data is loading or failed to load.
 - No day/night for rain (the clock is a summer thing); same clouds all day.
@@ -28,7 +28,7 @@ Each mood gets a living background in the Overview header; Sunny has its sun and
 ## Goals / non-goals / anti-goals
 - Goals: a calm rainy header; a storm that appears exactly when one of the three rules holds and clears when it stops; rain on the edit water.
 - Non-goals: budgets (F11), notifications, sound, other moods, a storm on other moods.
-- Anti-goals: anything over the welcome text (the fog's soft edges are clipped to the free area); per-frame JavaScript; harsh flashing; a storm the owner can't explain (it must follow the three rules exactly).
+- Anti-goals: anything over the welcome text (the drift is clipped to the free area); per-frame JavaScript; harsh flashing; a storm the owner can't explain (it must follow the three rules exactly).
 
 ## Approaches
 1. **Inline SVG + CSS (chosen),** same as the summer sky: cheap, sharp, easy to freeze.
