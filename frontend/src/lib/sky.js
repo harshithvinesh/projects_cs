@@ -58,3 +58,19 @@ export function glintsFor({ mood, effects, reducedMotion, date }) {
 export function rainOnWater({ mood, effects, reducedMotion, step }) {
   return mood === 'RAINY' && (step === 'rain' || step === 'storm') && Boolean(effects) && !reducedMotion;
 }
+
+/**
+ * The Sunny sky's two ink clouds: a quarter and three quarters of the way across the free area, tops
+ * at 45% of the sky's height, each min(body × 1.6, room / 3) wide. None when that is under 28 px.
+ */
+export function summerClouds(area) {
+  if (!area) return [];
+  const room = Math.max(0, area.right - area.left);
+  const size = Math.min(area.body * 1.6, room / 3);
+  if (size < 28) return [];
+  const top = Math.round(area.height * 0.45);
+  return [
+    { key: 'a', left: Math.round(area.left + room * 0.25 - size / 2), top, size: Math.round(size), seed: 5 },
+    { key: 'b', left: Math.round(area.left + room * 0.75 - size / 2), top, size: Math.round(size), seed: 13 },
+  ];
+}
