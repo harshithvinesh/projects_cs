@@ -3,6 +3,7 @@ import BoardCard from './BoardCard';
 import WidgetLibrary from './WidgetLibrary';
 import { useMood } from '../../../app/useMood';
 import { glintsFor, rainOnWater } from '../../../lib/sky';
+import { useWeather } from '../useWeather';
 import { skyNow } from '../../../lib/skyClock';
 import { createWaterFx } from './water';
 import { WIDGETS } from './widgets';
@@ -301,10 +302,11 @@ export default function Board({ layout, editing, onChange, ctx }) {
   const wiredRef = useRef(new Map()); // this edit session's card element → { water, off }
   // Summer glints are picked when an edit session starts and kept for that session.
   const { mood, effects } = useMood();
-  const moodRef = useRef({ mood, effects });
+  const step = useWeather(); // the Rainy sky's step: rain falls on the water only when it rains up there
+  const moodRef = useRef({ mood, effects, step });
   useEffect(() => {
-    moodRef.current = { mood, effects };
-  }, [mood, effects]);
+    moodRef.current = { mood, effects, step };
+  }, [mood, effects, step]);
   const cardIds = (wide ? layout.desktop.map((i) => i.id) : stackedOrder(layout)).join(',');
   useEffect(() => {
     if (!editing) return undefined;

@@ -241,6 +241,14 @@
   height: 2px;
   background: var(--text);
 }
+/* On phones the card grows with its content (the stack has no fixed card height), so no size
+   container there: everything shows. */
+@media (max-width: 767px) {
+  .budget-card {
+    container-type: normal;
+    height: auto;
+  }
+}
 @container (max-height: 199px) {
   .budget-history {
     display: none;

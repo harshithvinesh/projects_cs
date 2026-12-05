@@ -160,7 +160,100 @@
 .rainy-sky--paused.rainy-sky--storm .rain-bolt {
   animation-play-state: paused;
 }
+/* Budget steps (spec: 2026-12-05-budget-weather-design.md). The step transforms sit on each cloud's svg,
+   so they don't fight the drift on the cloud's box. */
+.rainy-cloud svg,
+.ink-sun,
+.rain-drops {
+  transition:
+    transform 1.2s ease,
+    opacity 1.2s ease;
+}
+.rainy-cloud--back svg {
+  transform-origin: 50% 0;
+}
+.rainy-sky--sun .rainy-cloud--back svg {
+  transform: translate(22%, -4%) scale(0.55);
+}
+.rainy-sky--cloud .rainy-cloud--back svg {
+  transform: scale(1.27); /* the huge cloud that covers the sun */
+}
+.rainy-sky--sun .rain-drops,
+.rainy-sky--cloud .rain-drops {
+  opacity: 0;
+}
+.ink-sun {
+  position: absolute;
+  overflow: visible;
+  transform-origin: 50% 60%;
+  --sun-fill: #f3b341; /* the Sunny tint: the sun keeps its colour in every mood */
+  --sun-hatch: color-mix(in srgb, var(--bg) 45%, transparent);
+}
+:root[data-theme='light'] .ink-sun {
+  --sun-hatch: color-mix(in srgb, var(--text) 40%, transparent);
+}
+.rainy-sky:not(.rainy-sky--sun) .ink-sun {
+  opacity: 0;
+  transform: translateY(14%) scale(0.6);
+}
+.ink-sun__disc {
+  fill: var(--sun-fill);
+  stroke: var(--text);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.ink-sun__hatch {
+  fill: none;
+  stroke: var(--sun-hatch);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.ink-sun__ray,
+.ink-sun__ray-ink {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ink-sun-ray 5s ease-in-out infinite;
+}
+.ink-sun__ray {
+  stroke: var(--sun-fill);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.ink-sun__ray-ink {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+@keyframes ink-sun-ray {
+  0%,
+  100% {
+    transform: scaleY(0.5);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+/* The ray rule above uses the animation shorthand, which would beat the earlier still and paused rules. */
+.rainy-sky--still .ink-sun__ray,
+.rainy-sky--still .ink-sun__ray-ink {
+  animation: none;
+  transform: scaleY(1);
+}
+.rainy-sky--paused .ink-sun__ray,
+.rainy-sky--paused .ink-sun__ray-ink {
+  animation-play-state: paused;
+}
+.rainy-sky--still * {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .rainy-sky * {
+    transition: none;
+  }
   .rainy-sky *,
   .rainy-cloud,
   .rainy-cloud--front + .rainy-cloud--front,

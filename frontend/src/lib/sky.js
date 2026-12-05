@@ -51,7 +51,10 @@ export function glintsFor({ mood, effects, reducedMotion, date }) {
   return skyAt(date).body;
 }
 
-/** Whether the Edit layout water gets rain drops: only on Rainy with effects on and motion allowed. */
-export function rainOnWater({ mood, effects, reducedMotion }) {
-  return mood === 'RAINY' && Boolean(effects) && !reducedMotion;
+/**
+ * Whether the Edit layout water gets rain drops: only on Rainy while its sky is raining (the rain or
+ * storm step), with effects on and motion allowed.
+ */
+export function rainOnWater({ mood, effects, reducedMotion, step }) {
+  return mood === 'RAINY' && (step === 'rain' || step === 'storm') && Boolean(effects) && !reducedMotion;
 }

@@ -1,10 +1,12 @@
-// Rainy sky (spec: docs/superpowers/specs/2026-12-05-rainy-sky-design.md). On the Rainy mood, ink-drawn
-// clouds with a drizzle sit beside the Overview's welcome text; when money needs attention (a late
-// bill, a client late paying, an overspent month) it turns into a thunderstorm. CSS animates it all.
+// Rainy sky (specs: docs/superpowers/specs/2026-12-05-rainy-sky-design.md, 2026-12-05-budget-weather-design.md).
+// On the Rainy mood, an ink-drawn group beside the Overview's welcome text works as a budget gauge:
+// an ink sun (calm), a huge cloud over the sun (getting close), rain (dangerously close), and a
+// thunderstorm (over budget, a late bill or a client late paying). CSS animates it all.
 import { useId, useMemo, useRef } from 'react';
 import { BACK, FRONT, cloudCreases, cloudHatching, cloudOutline } from '../../lib/inkCloud';
 import { useMood } from '../../app/useMood';
-import { useStorm } from '../dashboard/useStorm';
+import { useWeather } from '../dashboard/useWeather';
+import InkSun from './InkSun';
 import { skyAreaVars, useSkyArea, useTabHidden } from './useSkyArea';
 import './rain.css';
 
@@ -32,6 +34,8 @@ function cloudGroup(area) {
   const cx = area.left + room / 2;
   return {
     back: { left: Math.round(cx - big / 2), top: 0, size: Math.round(big), seed: 7 },
+    // The calm step's sun: disc radius 0.3 s (its box is 3.2 × the radius), just right of the middle.
+    sun: { left: Math.round(cx + 0.15 * s - 0.48 * s), top: Math.round(big * 0.36 - 0.48 * s), size: Math.round(0.96 * s) },
     fronts: [
       { key: 'left', left: Math.round(cx - 0.36 * s - s / 2), top: Math.round(big * 0.2), size: Math.round(s), seed: 11, bolt: false },
       { key: 'right', left: Math.round(cx + 0.36 * s - s / 2), top: Math.round(big * 0.26), size: Math.round(s), seed: 23, bolt: true },
@@ -79,15 +83,17 @@ function Cloud({ cloud, rain, stormy }) {
 function RainyScene({ effects }) {
   const ref = useRef(null);
   const area = useSkyArea(ref, true);
-  const stormy = useStorm();
+  const step = useWeather() ?? 'sun';
+  const stormy = step === 'storm';
   const hidden = useTabHidden();
   const group = cloudGroup(area);
-  const cls = ['rainy-sky', stormy && 'rainy-sky--storm', !effects && 'rainy-sky--still', hidden && 'rainy-sky--paused'].filter(Boolean);
+  const cls = ['rainy-sky', `rainy-sky--${step}`, !effects && 'rainy-sky--still', hidden && 'rainy-sky--paused'].filter(Boolean);
   return (
     <div ref={ref} className={cls.join(' ')} aria-hidden="true" style={skyAreaVars(area)}>
       {group && (
         <>
           <Cloud cloud={group.back} stormy={stormy} />
+          <InkSun px={group.sun.size} style={{ left: group.sun.left, top: group.sun.top, width: group.sun.size, height: group.sun.size }} />
           {group.fronts.map((c) => (
             <Cloud key={c.key} cloud={c} stormy={stormy} rain />
           ))}
