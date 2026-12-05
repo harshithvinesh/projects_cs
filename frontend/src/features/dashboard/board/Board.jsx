@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import BoardCard from './BoardCard';
 import WidgetLibrary from './WidgetLibrary';
+import { useMood } from '../../../app/useMood';
+import { glintsFor } from '../../../lib/sky';
+import { skyNow } from '../../../lib/skyClock';
 import { createWaterFx } from './water';
 import { WIDGETS } from './widgets';
 import {
@@ -296,10 +299,17 @@ export default function Board({ layout, editing, onChange, ctx }) {
   // One water system per edit session; each card gets its own water as it appears.
   const fxRef = useRef(null);
   const wiredRef = useRef(new Map()); // this edit session's card element → { water, off }
+  // Summer glints are picked when an edit session starts and kept for that session.
+  const { mood, effects } = useMood();
+  const moodRef = useRef({ mood, effects });
+  useEffect(() => {
+    moodRef.current = { mood, effects };
+  }, [mood, effects]);
   const cardIds = (wide ? layout.desktop.map((i) => i.id) : stackedOrder(layout)).join(',');
   useEffect(() => {
     if (!editing) return undefined;
-    const fx = createWaterFx();
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fx = createWaterFx({ glints: glintsFor({ ...moodRef.current, reducedMotion, date: skyNow() }) });
     const wired = new Map(); // its own map, so a late cleanup never touches the next session's cards
     wiredRef.current = wired;
     fxRef.current = fx;

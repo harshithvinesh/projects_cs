@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCurrentUser } from '../../app/useAuth';
 import { useMood } from '../../app/useMood';
 import { moonPhaseAt, skyAt } from '../../lib/sky';
+import { skyNow } from '../../lib/skyClock';
 import './sky.css';
 
 const R = 100; // disc radius in SVG units
@@ -42,13 +43,6 @@ function moonLitPath(p, r) {
   const outer = waxing ? 1 : 0;
   const inner = waxing ? (crescent ? 0 : 1) : crescent ? 1 : 0;
   return `M0,${-r}A${r},${r} 0 0 ${outer} 0,${r}A${rx.toFixed(1)},${r} 0 0 ${inner} 0,${-r}Z`;
-}
-
-// Dev only: `?skyAt=<ISO time>` starts the clock at that moment and keeps it running from there.
-function clockOffset() {
-  if (!import.meta.env.DEV) return 0;
-  const at = Date.parse(new URLSearchParams(window.location.search).get('skyAt') || '');
-  return Number.isNaN(at) ? 0 : at - Date.now();
 }
 
 function Sun() {
@@ -124,8 +118,7 @@ function measureArea(head, bodyPx) {
 export default function SummerSky() {
   const { mood, effects } = useMood();
   const { data: user } = useCurrentUser();
-  const [offset] = useState(clockOffset);
-  const [now, setNow] = useState(() => new Date(Date.now() + offset));
+  const [now, setNow] = useState(skyNow);
   const [hidden, setHidden] = useState(() => document.hidden);
   const [area, setArea] = useState(null);
   const ref = useRef(null);
@@ -150,7 +143,7 @@ export default function SummerSky() {
 
   useEffect(() => {
     if (!on) return undefined;
-    const tick = () => setNow(new Date(Date.now() + offset));
+    const tick = () => setNow(skyNow());
     const onVisibility = () => {
       setHidden(document.hidden);
       if (!document.hidden) tick();
@@ -162,7 +155,7 @@ export default function SummerSky() {
       clearInterval(id);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [on, offset]);
+  }, [on]);
 
   if (!on) return null;
   const sky = skyAt(now);
