@@ -11,6 +11,7 @@ import {
 import { periodRange } from "../../lib/dates";
 import OverviewTop from "./OverviewTop";
 import RainySky from "../mood/RainySky";
+import SpringSky from "../mood/SpringSky";
 import SummerSky from "../mood/SummerSky";
 import { useSummary } from "./useDashboard";
 import Board from "./board/Board";
@@ -68,6 +69,7 @@ export default function DashboardPage() {
         <div className="ov-head">
           <SummerSky />
           <RainySky />
+          <SpringSky />
           <p className="mono overview__crumb">
             Overview / <b>{range.label}</b>
           </p>
