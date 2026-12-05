@@ -7,6 +7,16 @@
 .overview__crumb {
   margin-bottom: -4px;
 }
+/* Crumb + welcome, with the Sunny sky behind them (summer sky spec) */
+.ov-head {
+  position: relative;
+  display: grid;
+  gap: 14px;
+}
+.ov-head > :not(.summer-sky) {
+  position: relative;
+  z-index: 1;
+}
 
 /* ---------- top: hello + stat cards ---------- */
 .ov-top {
