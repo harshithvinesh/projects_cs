@@ -22,7 +22,9 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend lint + tests + audit
+    # Vercel's Deployment Checks require a check with exactly this name before promoting to
+    # production; renaming it blocks every deploy (it did, Dec 2026). The job also runs lint.
+    name: Backend tests + audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
