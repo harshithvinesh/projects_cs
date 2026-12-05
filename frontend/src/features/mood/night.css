@@ -1,0 +1,332 @@
+/* Night owl sky (Night owl mood): an owl keeping watch over late-night buys (spec: 2026-12-06-night-owl-design.md).
+   Ink and paper; Night owl's --tint only for the lantern's glow and the hoo. */
+.night-sky {
+  --body-max: 109px; /* useSkyArea's measure; the drawing is fitted to the area in NightOwlSky.jsx */
+  --sky-h: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--sky-h);
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.night-sky__drawing {
+  position: absolute;
+  overflow: visible;
+}
+
+/* ink */
+.night-ink {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.night-ink--thin {
+  stroke-width: 0.8;
+}
+.night-hatch {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+.night-paper {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.night-paper--thin {
+  stroke-width: 1;
+}
+.night-solid {
+  fill: var(--text);
+}
+.night-hole {
+  fill: var(--bg);
+}
+.night-owl__crown {
+  fill: var(--surface);
+}
+
+/* moon and stars: out at night, a faint moon by day */
+.night-moon {
+  transition: opacity 1s;
+}
+.night-moon__lit {
+  fill: var(--text);
+}
+.night-moon__dark {
+  fill: color-mix(in srgb, var(--text) 12%, var(--bg));
+  stroke: var(--text-muted);
+  stroke-width: 0.8;
+}
+.night-sky--day .night-moon {
+  opacity: 0.28;
+}
+.night-star {
+  fill: var(--text);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 1s;
+  animation: night-twinkle 3.4s ease-in-out infinite;
+}
+.night-sky--day .night-star {
+  opacity: 0;
+}
+@keyframes night-twinkle {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+
+/* the lantern: lit in the tint at night */
+.night-lantern {
+  transform-box: view-box;
+  transform-origin: 300px 172px;
+  animation: night-swing 6s ease-in-out infinite alternate;
+}
+@keyframes night-swing {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+.night-glow__stop {
+  stop-color: var(--tint);
+}
+.night-glow {
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+.night-sky--night .night-glow {
+  opacity: 0.5;
+  animation: night-glow 3s ease-in-out infinite alternate;
+}
+@keyframes night-glow {
+  to {
+    opacity: 0.7;
+  }
+}
+.night-lantern__paper {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.3;
+  transition: fill 1.2s;
+}
+.night-sky--night .night-lantern__paper {
+  fill: color-mix(in srgb, var(--tint) 38%, var(--surface));
+}
+
+/* moths: round the lantern at night, resting on the branch by day */
+.night-moth__wing {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.night-moth__rest,
+.night-moth__fly {
+  transition: opacity 0.8s;
+}
+.night-moth.is-off .night-moth__rest,
+.night-moth.is-off .night-moth__fly,
+.night-sky--day .night-moth__fly,
+.night-sky--night .night-moth__rest {
+  opacity: 0;
+}
+.night-moth__orbit {
+  transform-box: view-box;
+  transform-origin: 300px 210px;
+  animation: night-orbit var(--dur, 6s) linear infinite;
+}
+@keyframes night-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.night-moth__bob {
+  animation: night-bob 1.3s ease-in-out infinite alternate;
+}
+@keyframes night-bob {
+  to {
+    transform: translateY(6px);
+  }
+}
+.night-moth__flap {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: night-flap 0.22s ease-in-out infinite alternate;
+}
+@keyframes night-flap {
+  to {
+    transform: scaleX(0.35);
+  }
+}
+
+/* the owl: content, watching, wide-eyed, puffed up; asleep by day */
+.night-owl {
+  transform-box: view-box;
+  transform-origin: 205px 168px;
+  transition: transform 0.9s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.night-sky--night.night-sky--puffed .night-owl {
+  transform: scale(1.07, 1.04);
+}
+.night-owl__head {
+  transform-box: view-box;
+  transform-origin: 205px 118px;
+  transition: transform 1s ease;
+}
+.night-sky--night:not(.night-sky--content) .night-owl__head {
+  animation: night-watch 9s ease-in-out infinite;
+}
+@keyframes night-watch {
+  0%,
+  100% {
+    transform: rotate(3deg);
+  }
+  40% {
+    transform: rotate(9deg) translateX(2px);
+  }
+  70% {
+    transform: rotate(-2deg);
+  }
+}
+.night-owl__tufts {
+  transition: transform 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.night-sky--night.night-sky--puffed .night-owl__tufts {
+  transform: translateY(-4px);
+}
+.night-owl__eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.5s;
+  animation: night-blink 6s infinite;
+}
+@keyframes night-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+.night-owl__pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.night-sky--night:not(.night-sky--content) .night-owl__pupil {
+  transform: translateX(1.5px);
+}
+.night-sky--night.night-sky--wide .night-owl__pupil,
+.night-sky--night.night-sky--puffed .night-owl__pupil {
+  transform: translateX(1.5px) scale(1.35);
+}
+.night-owl__lid {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.night-sky--night.night-sky--content .night-owl__lid {
+  opacity: 1;
+}
+.night-owl__shut {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.night-sky--day .night-owl__shut {
+  opacity: 1;
+}
+.night-sky--day .night-owl__eye {
+  opacity: 0;
+  animation: none;
+}
+
+/* z by day, hoo for a buy tonight */
+.night-zzz text {
+  font-family: var(--font-serif);
+  font-style: italic;
+  fill: var(--text-muted);
+  opacity: 0;
+}
+.night-sky--day .night-zzz text {
+  animation: night-zz 4.5s ease-in infinite;
+}
+@keyframes night-zz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -22px);
+  }
+}
+.night-hoo {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  fill: var(--tint);
+  opacity: 0;
+}
+.night-sky--hoo .night-hoo {
+  animation: night-hoo 5s ease-out infinite;
+}
+@keyframes night-hoo {
+  0%,
+  50%,
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  10%,
+  36% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* still: effects off; paused: hidden tab. These come after every animation above. */
+.night-sky--paused * {
+  animation-play-state: paused !important;
+}
+.night-sky--still * {
+  animation: none !important;
+}
+.night-sky--still .night-moth__orbit {
+  transform: rotate(var(--angle));
+}
+.night-sky--still.night-sky--day .night-zzz text:first-child,
+.night-sky--still.night-sky--hoo .night-hoo {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-sky * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .night-sky .night-moth__orbit {
+    transform: rotate(var(--angle));
+  }
+  .night-sky--day .night-zzz text:first-child,
+  .night-sky--hoo .night-hoo {
+    opacity: 1;
+  }
+}
