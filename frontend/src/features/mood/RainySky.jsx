@@ -12,38 +12,43 @@ const DRIZZLE = [26, 36, 46, 56, 66, 76];
 const STORM_ONLY = [31, 51, 71, 41];
 const BOLT = 'M52,40L44,62L52,62L46,84L62,56L54,56L60,40Z';
 
-/** 1–3 clouds of size s, evenly spaced in the free area, with room to drift. */
-function cloudLayout(area) {
-  if (!area) return [];
+/**
+ * One group in the middle of the free area: a big, foggy cloud behind and two smaller clouds close
+ * together in front (rain falls from these). Sizes come from the room; no group if there's no room.
+ */
+function cloudGroup(area) {
+  if (!area) return null;
   const room = Math.max(0, area.right - area.left);
-  let s = Math.min(area.body * 1.3, area.height);
-  const n = Math.max(1, Math.min(3, Math.floor(room / (s * 1.12))));
-  s = Math.max(24, Math.min(s, room / n / 1.12));
-  const slot = room / n;
-  return Array.from({ length: n }, (_, i) => ({
-    left: Math.round(area.left + slot * (i + 0.5) - s / 2),
-    size: Math.round(s),
-    bolt: i === Math.floor(n / 2),
-    delay: -i * 5.3,
-    drift: 16 + i * 2,
-  }));
+  const s = Math.min(area.body * 1.3, area.height / 1.5, room / 2);
+  if (s < 20) return null;
+  const big = s * 1.5;
+  const cx = area.left + room / 2;
+  return {
+    back: { left: Math.round(cx - big / 2), top: 0, size: Math.round(big) },
+    fronts: [
+      { key: 'left', left: Math.round(cx - 0.36 * s - s / 2), top: Math.round(big * 0.2), size: Math.round(s), bolt: false },
+      { key: 'right', left: Math.round(cx + 0.36 * s - s / 2), top: Math.round(big * 0.26), size: Math.round(s), bolt: true },
+    ],
+    fog: { left: Math.round(cx - s), top: Math.round(big * 0.2 + s * 0.36), width: Math.round(s * 2), height: Math.round(s * 0.24) },
+  };
 }
 
-function Cloud({ cloud }) {
+const box = (c) => ({ left: c.left, top: c.top, width: c.size, height: c.size });
+
+function Cloud({ cloud, rain }) {
   return (
-    <div
-      className="rainy-cloud"
-      style={{ left: cloud.left, width: cloud.size, height: cloud.size, animationDuration: `${cloud.drift}s`, animationDelay: `${cloud.delay}s` }}
-    >
+    <div className={`rainy-cloud ${rain ? 'rainy-cloud--front' : 'rainy-cloud--back'}`} style={box(cloud)}>
       <svg viewBox="0 0 100 100">
-        <g className="rain-drops">
-          {DRIZZLE.map((x, i) => (
-            <line key={x} className="rain-drop" x1={x} y1="52" x2={x} y2="60" style={{ animationDelay: `${-i * 0.37}s` }} />
-          ))}
-          {STORM_ONLY.map((x, i) => (
-            <line key={x} className="rain-drop rain-drop--storm" x1={x} y1="52" x2={x} y2="60" style={{ animationDelay: `${-i * 0.23 - 0.1}s` }} />
-          ))}
-        </g>
+        {rain && (
+          <g className="rain-drops">
+            {DRIZZLE.map((x, i) => (
+              <line key={x} className="rain-drop" x1={x} y1="52" x2={x} y2="60" style={{ animationDelay: `${-i * 0.37}s` }} />
+            ))}
+            {STORM_ONLY.map((x, i) => (
+              <line key={x} className="rain-drop rain-drop--storm" x1={x} y1="52" x2={x} y2="60" style={{ animationDelay: `${-i * 0.23 - 0.1}s` }} />
+            ))}
+          </g>
+        )}
         {cloud.bolt && <path className="rain-bolt" d={BOLT} />}
         <path className="rain-cloud" d={CLOUD} />
       </svg>
@@ -56,12 +61,19 @@ function RainyScene({ effects }) {
   const area = useSkyArea(ref, true);
   const stormy = useStorm();
   const hidden = useTabHidden();
+  const group = cloudGroup(area);
   const cls = ['rainy-sky', stormy && 'rainy-sky--storm', !effects && 'rainy-sky--still', hidden && 'rainy-sky--paused'].filter(Boolean);
   return (
     <div ref={ref} className={cls.join(' ')} aria-hidden="true" style={skyAreaVars(area)}>
-      {cloudLayout(area).map((c) => (
-        <Cloud key={c.left} cloud={c} />
-      ))}
+      {group && (
+        <>
+          <Cloud cloud={group.back} />
+          {group.fronts.map((c) => (
+            <Cloud key={c.key} cloud={c} rain />
+          ))}
+          <div className="rainy-fog" style={group.fog} />
+        </>
+      )}
     </div>
   );
 }
