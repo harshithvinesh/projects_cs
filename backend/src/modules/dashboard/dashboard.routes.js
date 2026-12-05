@@ -4,6 +4,7 @@ const { protect } = require('../../middleware/auth');
 const { validate } = require('../../middleware/validate');
 const service = require('./dashboard.service');
 const { layoutBody } = require('./dashboard.schema');
+const { currentFyStart } = require('../../lib/dates');
 
 const summaryQuery = z
   .object({ from: z.coerce.date().optional(), to: z.coerce.date().optional() })
@@ -13,6 +14,10 @@ const trendQuery = z.object({ months: z.coerce.number().int().min(1).max(24).def
 const categoriesQuery = summaryQuery.and(z.object({ limit: z.coerce.number().int().min(1).max(10).default(5) }));
 // TDS totals need an explicit range (the Overview sends the current financial year).
 const tdsQuery = summaryQuery.and(z.object({ from: z.coerce.date(), to: z.coerce.date() }));
+// A financial year by its April start year; not one that hasn't started yet.
+const yearQuery = z
+  .object({ fy: z.coerce.number().int().min(2000).optional() })
+  .refine((q) => q.fy === undefined || q.fy <= currentFyStart(), 'That financial year has not started yet');
 const recentQuery = z.object({ limit: z.coerce.number().int().min(1).max(50).default(10) });
 
 const router = express.Router();
@@ -37,6 +42,11 @@ router.get('/categories', validate({ query: categoriesQuery }), async (req, res)
 
 router.get('/tds', validate({ query: tdsQuery }), async (req, res) => {
   res.json({ data: await service.tdsTotals(req.user.id, req.valid.query) });
+});
+
+// One whole financial year, for the Analytics page.
+router.get('/year', validate({ query: yearQuery }), async (req, res) => {
+  res.json({ data: await service.yearOverview(req.user.id, { fy: req.valid.query.fy ?? currentFyStart() }) });
 });
 
 // Each account's Overview layout.

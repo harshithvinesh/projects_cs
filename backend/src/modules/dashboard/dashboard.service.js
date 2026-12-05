@@ -11,6 +11,8 @@ const {
   istDayKey,
   currentIstMonth,
   previousPeriod,
+  yearRange,
+  IST_OFFSET_MS,
 } = require('../../lib/dates');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -206,4 +208,104 @@ async function tdsTotals(userId, { from, to }) {
   return { totalPaise: clients.reduce((t, c) => t + c.tdsPaise, 0), clients };
 }
 
-module.exports = { summary, trend, latestPurchase, recentPurchases, topCategories, tdsTotals, getLayout, saveLayout, resetLayout };
+// ---------- Analytics: one Indian financial year (Autumn's "Your year" page) ----------
+// The same IST wall-clock moment one year earlier.
+const yearEarlier = (date) => {
+  const d = new Date(date.getTime() + IST_OFFSET_MS);
+  d.setUTCFullYear(d.getUTCFullYear() - 1);
+  return new Date(d.getTime() - IST_OFFSET_MS);
+};
+
+// Weekday (0 = Monday) and 4-hour slot (0–5) of an instant, in IST.
+function istWeekSlot(date) {
+  const d = new Date(date.getTime() + IST_OFFSET_MS);
+  return { weekday: (d.getUTCDay() + 6) % 7, slot: Math.floor(d.getUTCHours() / 4) };
+}
+
+async function yearOverview(userId, { fy }) {
+  const { from, to, compareTo, monthsIn } = yearRange(fy);
+  const [transactions, lastYear, consultations, tds] = await Promise.all([
+    prisma.transaction.findMany({
+      where: { userId, date: inRange(from, to), type: { in: ['INCOME', 'EXPENSE'] } },
+      select: { date: true, type: true, amountPaise: true, categoryId: true, consultation: { select: { clientId: true } } },
+    }),
+    prisma.transaction.groupBy({
+      by: ['categoryId'],
+      where: { userId, type: 'EXPENSE', date: inRange(yearEarlier(from), yearEarlier(compareTo)) },
+      _sum: { amountPaise: true },
+    }),
+    prisma.consultation.findMany({
+      where: { userId, date: inRange(from, to), status: { not: 'CANCELLED' } },
+      select: { clientId: true },
+    }),
+    tdsTotals(userId, { from, to }),
+  ]);
+
+  const months = new Map();
+  for (let i = 0; i < 12; i += 1) {
+    const key = istMonthKey(istMonthStart(fy, 3 + i));
+    months.set(key, { month: key, earnedPaise: 0, spentPaise: 0, byCategory: new Map() });
+  }
+  const yearByCategory = new Map();
+  const byClient = new Map();
+  let otherIncomePaise = 0;
+  const heat = Array.from({ length: 7 }, () => [0, 0, 0, 0, 0, 0]);
+  const add = (map, key, n) => map.set(key, (map.get(key) ?? 0) + n);
+
+  for (const t of transactions) {
+    const m = months.get(istMonthKey(t.date));
+    if (!m) continue;
+    if (t.type === 'INCOME') {
+      m.earnedPaise += t.amountPaise;
+      if (t.consultation) add(byClient, t.consultation.clientId, t.amountPaise);
+      else otherIncomePaise += t.amountPaise;
+    } else {
+      m.spentPaise += t.amountPaise;
+      add(m.byCategory, t.categoryId, t.amountPaise);
+      add(yearByCategory, t.categoryId, t.amountPaise);
+      const { weekday, slot } = istWeekSlot(t.date);
+      heat[weekday][slot] += t.amountPaise;
+    }
+  }
+
+  const categoryIds = [...yearByCategory.keys()].filter(Boolean);
+  const clientIds = [...byClient.keys()];
+  const [categoryRows, clientRows] = await Promise.all([
+    categoryIds.length ? prisma.category.findMany({ where: { userId, id: { in: categoryIds } }, select: { id: true, name: true } }) : [],
+    clientIds.length ? prisma.client.findMany({ where: { userId, id: { in: clientIds } }, select: { id: true, name: true } }) : [],
+  ]);
+  const categoryName = new Map(categoryRows.map((c) => [c.id, c.name]));
+  const nameOfCategory = (id) => categoryName.get(id) ?? 'Uncategorized';
+  const clientName = new Map(clientRows.map((c) => [c.id, c.name]));
+  const lastYearOf = new Map(lastYear.map((g) => [g.categoryId, g._sum.amountPaise ?? 0]));
+
+  const monthRows = [...months.values()].map(({ byCategory, ...m }) => {
+    const top = [...byCategory.entries()].sort((a, b) => b[1] - a[1])[0];
+    return { ...m, topCategory: top ? { name: nameOfCategory(top[0]), spentPaise: top[1] } : null };
+  });
+  const earnedPaise = monthRows.reduce((n, m) => n + m.earnedPaise, 0);
+  const spentPaise = monthRows.reduce((n, m) => n + m.spentPaise, 0);
+
+  return {
+    fy,
+    from,
+    to,
+    monthsIn,
+    clients: new Set(consultations.map((c) => c.clientId)).size,
+    consultations: consultations.length,
+    months: monthRows,
+    totals: { earnedPaise, spentPaise, savedPaise: earnedPaise - spentPaise },
+    categories: [...yearByCategory.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([categoryId, paise]) => ({ categoryId, name: nameOfCategory(categoryId), spentPaise: paise, lastYearPaise: lastYearOf.get(categoryId) ?? 0 })),
+    clientEarnings: [...byClient.entries()]
+      .map(([clientId, paise]) => ({ clientId, name: clientName.get(clientId) ?? 'Client', earnedPaise: paise }))
+      .sort((a, b) => b.earnedPaise - a.earnedPaise || a.name.localeCompare(b.name)),
+    otherIncomePaise,
+    heat,
+    tdsPaise: tds.totalPaise,
+  };
+}
+
+module.exports = { summary, trend, latestPurchase, recentPurchases, topCategories, tdsTotals, yearOverview, getLayout, saveLayout, resetLayout };
