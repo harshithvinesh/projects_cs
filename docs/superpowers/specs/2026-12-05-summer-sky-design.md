@@ -10,6 +10,7 @@ Reference, frame by frame (from the owner's 10 s video, sampled every 1.25 s): t
 ## Decided with the owner
 - **Sunny only, for now.** The sky appears only when the account's mood is `SUNNY` (the golden one). Other moods look exactly as today.
 - **The sun travels on its own with the real time** (not draggable): rises in the morning, crosses, sets in the evening; as evening comes the light gets dimmer; at night a moon comes up.
+  **Changed by the owner (Dec 2026):** the sun now stays at one spot with clouds and birds around it (`summerScene` in `src/lib/sky.js`); the time still sets its colour and dimming and brings the moon to the same spot at night.
 - **Small light around the sun = the drawn rays**, breathing in and out as in the video. Never a radial-gradient glow.
 - **Edit layout water reacts to the season:** in summer it shows light catching the water (reflection / refraction glints).
 - **Approach 1:** an inline SVG drawing animated with CSS; JavaScript only moves it along the arc (about once a minute) and sets the time-of-day state.
