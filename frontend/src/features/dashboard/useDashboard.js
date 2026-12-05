@@ -10,6 +10,14 @@ export const useSummary = (params = {}) =>
     placeholderData: (previous) => previous, // keep the old numbers on screen while a new period loads
   });
 
+// Autumn's Analytics page: one whole financial year (undefined = the current FY).
+export const useYear = (fy) =>
+  useQuery({
+    queryKey: [...keys.dashboard, 'year', fy ?? 'current'],
+    queryFn: async () => (await dashboardApi.year(fy)).data,
+    placeholderData: (previous) => previous,
+  });
+
 export const useTrend = (months = 12) =>
   useQuery({ queryKey: [...keys.dashboard, 'trend', months], queryFn: async () => (await dashboardApi.trend(months)).data });
 

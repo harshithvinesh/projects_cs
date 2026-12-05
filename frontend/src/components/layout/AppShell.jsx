@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Eye, EyeOff, LayoutGrid, List, LogOut, Moon, Plus, Settings, Sun, UserRound, Users } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, Leaf, List, LogOut, Moon, Plus, Settings, Sun, UserRound, Users } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../app/useAuth';
 import { useHideAmounts, useTheme } from '../../app/usePrefs';
 import Avatar from '../ui/Avatar';
 import QuickAddModal from '../../features/quick-add/QuickAddModal';
 import MoodPrompt from '../../features/mood/MoodPrompt';
+import { useMood } from '../../app/useMood';
 import './AppShell.css';
 
 // Only screens that exist are listed; Inbox appears when it's built (docs/PRD.md §7).
@@ -16,18 +17,23 @@ const NAV = [
   { to: '/clients', label: 'Clients', icon: Users },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
+// Autumn's own page (spec: docs/superpowers/specs/2026-12-06-autumn-analytics-design.md): only on that mood.
+const ANALYTICS = { to: '/analytics', label: 'Analytics', icon: Leaf };
 
 export default function AppShell() {
   const { data: user } = useCurrentUser();
   const logout = useLogout();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { mood } = useMood();
+  const autumn = mood === 'AUTUMN';
+  const nav = autumn ? [...NAV.slice(0, 3), ANALYTICS, ...NAV.slice(3)] : NAV;
   const [theme, toggleTheme] = useTheme();
   const [hidden, toggleHidden] = useHideAmounts();
   const [quickAdd, setQuickAdd] = useState(null); // null | 'EXPENSE' | 'INCOME' | 'CONSULTATION'
 
   const handleLogout = () => logout.mutate(undefined, { onSettled: () => navigate('/welcome', { replace: true }) });
-  const current = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
+  const current = nav.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
 
   return (
     <div className="shell">
@@ -36,7 +42,7 @@ export default function AppShell() {
           KYM<i aria-hidden="true" />
         </span>
         <nav className="topbar__nav" aria-label="Main navigation">
-          {NAV.map(({ to, label, end }) => (
+          {nav.map(({ to, label, end }) => (
             <NavLink key={to} to={to} end={end} className="topbar__link">
               {label}
             </NavLink>
@@ -103,6 +109,12 @@ export default function AppShell() {
             <span>{label}</span>
           </NavLink>
         ))}
+        {autumn && (
+          <NavLink to={ANALYTICS.to} className="tabbar__link">
+            <Leaf size={20} aria-hidden="true" />
+            <span>{ANALYTICS.label}</span>
+          </NavLink>
+        )}
         <NavLink to="/profile" className="tabbar__link">
           <UserRound size={20} aria-hidden="true" />
           <span>Profile</span>

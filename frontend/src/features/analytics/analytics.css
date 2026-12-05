@@ -1,0 +1,31 @@
+/* Autumn's Analytics page, "Your year" (spec: 2026-12-06-autumn-analytics-design.md). */
+.analytics {
+  display: grid;
+  gap: 16px;
+}
+.an-title {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.an-title__h {
+  font-size: clamp(32px, 5vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  margin: 0 0 6px;
+}
+.an-title__h em {
+  font-family: var(--font-serif);
+  font-weight: 400;
+}
+.an-title__sub {
+  color: var(--text-muted);
+  margin: 0;
+}
+.an-loading {
+  display: grid;
+  gap: 16px;
+}
