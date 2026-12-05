@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 // Widgets the Overview board knows. Keep in sync with frontend/src/features/dashboard/board/layout.js.
-const WIDGET_IDS = ['earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy', 'tds'];
+const WIDGET_IDS = ['budget', 'earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy', 'tds'];
 const COLS = 12;
 
 const widgetId = z.enum(WIDGET_IDS);
@@ -12,10 +12,10 @@ const layoutItem = z
   .strict()
   .refine((i) => i.x + i.w <= COLS, { message: `x + w must be at most ${COLS}`, path: ['w'] });
 
-// { v: 1, desktop: [{ id, x, y, w, h }], phone: [id] | null } — see the editable Overview spec §5.5.
+// { v: 1 | 2, desktop: [{ id, x, y, w, h }], phone: [id] | null } — see the editable Overview spec §5.5.
 const layoutBody = z
   .object({
-    v: z.literal(1),
+    v: z.union([z.literal(1), z.literal(2)]), // 1 = before the Budget card (an older open tab)
     desktop: z.array(layoutItem).max(30),
     phone: z.array(widgetId).max(30).nullable(),
   })

@@ -33,13 +33,21 @@ describe('dashboard layout', () => {
     expect(get.body.data).toEqual(LAYOUT);
   });
 
+  it('accepts a v2 layout with the budget card, and still a v1 one from an older tab', async () => {
+    const v2 = { v: 2, desktop: [item('budget', 0, 0, 12, 3), item('earned', 0, 3, 4, 2)], phone: ['budget', 'earned'] };
+    const put = await request(app).put('/api/dashboard/layout').set(me.auth).send(v2);
+    expect(put.status).toBe(200);
+    expect((await request(app).get('/api/dashboard/layout').set(me.auth)).body.data).toEqual(v2);
+    expect((await request(app).put('/api/dashboard/layout').set(me.auth).send(LAYOUT)).status).toBe(200);
+  });
+
   it('rejects bad layouts', async () => {
     const bad = [
       { ...LAYOUT, desktop: [item('runway', 0, 0, 4, 2)] },
       { ...LAYOUT, desktop: [item('earned', 0, 0, 4, 2), item('earned', 4, 0, 4, 2)] },
       { ...LAYOUT, desktop: [item('earned', 10, 0, 4, 2)] },
       { ...LAYOUT, desktop: [item('earned', 0, 0, 4, 13)] },
-      { ...LAYOUT, v: 2 },
+      { ...LAYOUT, v: 3 },
       { ...LAYOUT, phone: ['earned'] },
       { ...LAYOUT, desktop: Array.from({ length: 31 }, (_, i) => item('earned', 0, i, 4, 1)) },
     ];
