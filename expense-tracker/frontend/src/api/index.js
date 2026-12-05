@@ -19,6 +19,7 @@ export const dashboardApi = {
   recentPurchases: (limit = 8) => get('/dashboard/recent-purchases', { limit }),
   categories: (params) => get('/dashboard/categories', params),
   tds: (params) => get('/dashboard/tds', params),
+  year: (fy) => get('/dashboard/year', fy ? { fy } : {}),
   layout: () => get('/dashboard/layout'),
   saveLayout: (layout) => put('/dashboard/layout', layout),
   resetLayout: () => del('/dashboard/layout'),

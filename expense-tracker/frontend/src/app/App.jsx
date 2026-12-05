@@ -13,6 +13,8 @@ import TransactionsPage from '../features/transactions/TransactionsPage';
 import ClientsPage from '../features/clients/ClientsPage';
 import ProfilePage from '../features/profile/ProfilePage';
 import SettingsPage from '../features/settings/SettingsPage';
+import AnalyticsPage from '../features/analytics/AnalyticsPage';
+import AutumnOnly from '../features/analytics/AutumnOnly';
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -71,6 +73,14 @@ export default function App() {
             <Route index element={<DashboardPage />} />
             <Route path="transactions" element={<TransactionsPage />} />
             <Route path="clients" element={<ClientsPage />} />
+            <Route
+              path="analytics"
+              element={
+                <AutumnOnly>
+                  <AnalyticsPage />
+                </AutumnOnly>
+              }
+            />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
