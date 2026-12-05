@@ -4,15 +4,28 @@ import { daysAgo, daysUntil } from './dates.js';
 
 const CLIENT_LATE_DAYS = 7;
 
+/** True when a bill still needs paying (the Due & owed card's rule). */
+export const billUnpaid = (b) => !b.settled && !b.paidRecently;
+
+/**
+ * The two "late" storm rules, in order: a bill past due, a session unpaid over 7 days. Empty while
+ * either list is missing.
+ */
+export function lateReasons({ bills, owed, now = new Date() }) {
+  if (!bills || !owed) return [];
+  const reasons = [];
+  if (bills.some((b) => billUnpaid(b) && daysUntil(b.dueDate, now) < 0)) reasons.push('bill-late');
+  if (owed.some((c) => daysAgo(c.date, now) > CLIENT_LATE_DAYS)) reasons.push('client-late');
+  return reasons;
+}
+
 /**
  * Why the rainy sky should storm, in a fixed order; empty when nothing needs attention or the data
  * isn't loaded yet. `bills` from /bills, `owed` = unpaid consultations, `summary` = this month's.
  */
 export function stormReasons({ bills, owed, summary, now = new Date() }) {
   if (!bills || !owed || !summary) return [];
-  const reasons = [];
-  if (bills.some((b) => !b.settled && !b.paidRecently && daysUntil(b.dueDate, now) < 0)) reasons.push('bill-late');
-  if (owed.some((c) => daysAgo(c.date, now) > CLIENT_LATE_DAYS)) reasons.push('client-late');
+  const reasons = lateReasons({ bills, owed, now });
   if (summary.savedPaise < 0) reasons.push('overspent');
   return reasons;
 }
