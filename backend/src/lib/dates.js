@@ -61,8 +61,27 @@ function istDateTime(date) {
   return `${istDayKey(date)} ${hh}:${mm}`;
 }
 
+// Indian financial year (April–March): the April start year containing `now` in IST.
+function currentFyStart(now = new Date()) {
+  const { year, month } = toIstFields(now);
+  return month >= 3 ? year : year - 1;
+}
+
+// FY `fy` as [from, to); compareTo ends at the month after `now` for the current FY (so it can be compared
+// with the same months a year earlier), else `to`. monthsIn counts April up to and including that month.
+function yearRange(fy, now = new Date()) {
+  const from = istMonthStart(fy, 3);
+  const to = istMonthStart(fy + 1, 3);
+  if (fy !== currentFyStart(now)) return { from, to, compareTo: to, monthsIn: 12 };
+  const { year, month } = toIstFields(now);
+  const monthsIn = (year - fy) * 12 + month - 3 + 1;
+  return { from, to, compareTo: istMonthStart(year, month + 1), monthsIn };
+}
+
 module.exports = {
   IST_OFFSET_MS,
+  currentFyStart,
+  yearRange,
   istDateTime,
   addIstMonth,
   toIstFields,
