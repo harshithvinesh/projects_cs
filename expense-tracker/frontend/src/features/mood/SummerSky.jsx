@@ -1,53 +1,23 @@
 // Summer sky (spec: docs/superpowers/specs/2026-12-05-summer-sky-design.md). On the Sunny mood, a flat
-// hand-drawn sun crosses the Overview header with India time and a moon in its real phase follows at
-// night. JavaScript only places it (once a minute); the rays breathe with CSS keyframes.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useCurrentUser } from '../../app/useAuth';
+// hand-drawn sun sits at one spot beside the Overview's welcome text (the owner's drawing, Dec 2026),
+// with an ink cloud in front of its lower left, a smaller one to its right and birds flapping beside it.
+// India time still sets its colour (deeper and dimmer from 16:30) and puts a moon in its real phase in
+// the same spot at night. The rays breathe, the clouds drift and the birds flap with CSS keyframes.
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMood } from '../../app/useMood';
-import { moonPhaseAt, skyAt } from '../../lib/sky';
+import { moonPhaseAt, skyAt, summerScene } from '../../lib/sky';
+import { FRONT, cloudCreases, cloudHatching, cloudOutline } from '../../lib/inkCloud';
 import { skyNow } from '../../lib/skyClock';
+import { DISC, R, RAY_IN, RAY_SET, moonLitPath } from '../../lib/sunShape';
+import { skyAreaVars, useSkyArea } from './useSkyArea';
 import './sky.css';
 
-const R = 100; // disc radius in SVG units
-const RAY_IN = 112; // rays start a small gap outside the disc
-const RAYS = 11;
+// Box for a body of `size` px centred on (x, y).
+const boxAt = ({ x, y }, size) => ({ left: x - size / 2, top: y - size / 2, width: size, height: size });
 
-// A slightly uneven, hand-cut edge; fixed shape, built once.
-const DISC = (() => {
-  const pts = [];
-  for (let i = 0; i < 72; i += 1) {
-    const a = (i / 72) * Math.PI * 2;
-    const r = R + 2.6 * Math.sin(3 * a + 1) + 1.6 * Math.sin(7 * a + 2) + 0.8 * Math.sin(13 * a);
-    pts.push(`${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`);
-  }
-  return `M${pts.join('L')}Z`;
-})();
-
-// Long rays alternate with short dashes; lengths, widths and timing vary a little, like the reference.
-const RAY_SET = Array.from({ length: RAYS * 2 }, (_, i) => {
-  const long = i % 2 === 0;
-  const wobble = Math.sin(i * 2.3 + 0.7);
-  return {
-    angle: (i * 360) / (RAYS * 2),
-    len: long ? 40 + 5 * wobble : 17 + 3 * wobble,
-    width: long ? 13 + 2 * Math.sin(i * 1.7) : 10,
-    delay: (-0.12 * ((i * 7) % 5)).toFixed(2),
-  };
-});
-
-/** Lit part of a moon of radius r at phase p (0 new, 0.5 full); waxing lit on the right. */
-function moonLitPath(p, r) {
-  const rx = Math.abs(Math.cos(2 * Math.PI * p)) * r;
-  const waxing = p < 0.5;
-  const crescent = waxing ? p < 0.25 : p > 0.75;
-  const outer = waxing ? 1 : 0;
-  const inner = waxing ? (crescent ? 0 : 1) : crescent ? 1 : 0;
-  return `M0,${-r}A${r},${r} 0 0 ${outer} 0,${r}A${rx.toFixed(1)},${r} 0 0 ${inner} 0,${-r}Z`;
-}
-
-function Sun() {
+function Sun({ style }) {
   return (
-    <svg className="summer-sky__body summer-sky__sun" viewBox="-160 -160 320 320">
+    <svg className="summer-sky__body summer-sky__sun" viewBox="-160 -160 320 320" style={style}>
       <g className="sky-rays">
         {RAY_SET.map((ray) => (
           <g key={ray.angle} transform={`rotate(${ray.angle})`}>
@@ -68,88 +38,71 @@ function Sun() {
   );
 }
 
-function Moon({ phase }) {
+const CLOUD_D = cloudOutline(FRONT);
+const CLOUD_CREASES = cloudCreases(FRONT);
+const CLOUD_H = 112;
+
+/** A chalk (dark) or paper (light) ink cloud, the same drawing as the Rainy sky's, without rain. */
+function InkCloud({ cloud }) {
+  const clip = useId();
+  const hatch = useMemo(() => cloudHatching(cloud.size, cloud.seed, 26), [cloud.size, cloud.seed]);
   return (
-    <svg className="summer-sky__body summer-sky__moon" viewBox="-110 -110 220 220">
+    <div
+      className="summer-cloud"
+      style={{ left: cloud.left, top: cloud.top, width: cloud.size, height: Math.round((cloud.size * CLOUD_H) / 200) }}
+    >
+      <svg viewBox={`0 0 200 ${CLOUD_H}`}>
+        <defs>
+          <clipPath id={clip}>
+            <path d={CLOUD_D} />
+          </clipPath>
+        </defs>
+        <path className="summer-cloud__fill" d={CLOUD_D} />
+        <path className="summer-cloud__hatch" d={hatch} clipPath={`url(#${clip})`} />
+        <path className="summer-cloud__crease" d={CLOUD_CREASES} />
+      </svg>
+    </div>
+  );
+}
+
+// A bird in one marker stroke: two curved wings meeting at the body (0, 0).
+const BIRD_D = 'M-11,-2.5Q-6,-8 0,0Q6,-8 11,-2.5';
+
+/** A small bird that only flaps its wings in place (no flying across). */
+function Bird({ bird }) {
+  return (
+    <svg
+      className="summer-bird"
+      viewBox="-12 -9 24 12"
+      style={{
+        left: bird.x - bird.size / 2,
+        top: bird.y - bird.size * 0.375,
+        width: bird.size,
+        height: bird.size / 2,
+        animationDelay: `${bird.delay}s`,
+      }}
+    >
+      <path d={BIRD_D} />
+    </svg>
+  );
+}
+
+function Moon({ phase, style }) {
+  return (
+    <svg className="summer-sky__body summer-sky__moon" viewBox="-110 -110 220 220" style={style}>
       <circle className="sky-moon-dark" r={R} />
       <path className="sky-moon-lit" d={moonLitPath(phase, R)} />
     </svg>
   );
 }
 
-// Right edge of the text inside `els`, relative to `left` (element boxes are full width; text isn't).
-function textRight(els, left) {
-  let right = 0;
-  for (const el of els) {
-    if (!el) continue;
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!n.textContent.trim()) continue;
-      const range = document.createRange();
-      range.selectNodeContents(n);
-      for (const r of range.getClientRects()) right = Math.max(right, r.right - left);
-    }
-    for (const chip of el.querySelectorAll('.chip')) right = Math.max(right, chip.getBoundingClientRect().right - left);
-  }
-  return right;
-}
-
-/**
- * Where the arc may go so it never sits behind text. Prefer the full height to the right of all the
- * welcome text; if a long name leaves no room there, use the strip above the name (crumb and
- * "Welcome back," rows) with a smaller body.
- */
-function measureArea(head, bodyPx) {
-  const box = head.getBoundingClientRect();
-  const pad = 12;
-  const name = head.querySelector('.ov-hello__name');
-  const meta = head.querySelector('.ov-hello__meta');
-  const top = [head.querySelector('.overview__crumb'), head.querySelector('.ov-hello > p')];
-  const right = box.width - 4;
-  const fullLeft = textRight([...top, name, meta], box.left) + pad;
-  if (right - fullLeft >= bodyPx * 2.2) {
-    return { left: fullLeft, right, height: box.height, body: bodyPx };
-  }
-  const bandH = name ? name.getBoundingClientRect().top - box.top - 4 : box.height;
-  // Smaller than the strip so the sun still rises and sets in it.
-  const body = Math.max(28, Math.min(bodyPx, bandH * 0.6));
-  return { left: textRight(top, box.left) + pad, right, height: bandH, body };
-}
-
 export default function SummerSky() {
   const { mood, effects } = useMood();
-  const { data: user } = useCurrentUser();
   const [now, setNow] = useState(skyNow);
   const [hidden, setHidden] = useState(() => document.hidden);
-  const [area, setArea] = useState(null);
   const ref = useRef(null);
   const on = mood === 'SUNNY';
-
-  // Measure the free space on mount, on resize, after fonts load, and whenever the text changes
-  // (name, the clients/sessions line once the summary loads, the period in the crumb).
-  const userName = user?.name;
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const head = el?.parentElement;
-    if (!on || !head) return undefined;
-    const measure = () => {
-      const bodyPx = parseFloat(getComputedStyle(el).getPropertyValue('--body-max')) || 109;
-      const next = measureArea(head, bodyPx);
-      setArea((prev) =>
-        prev && ['left', 'right', 'height', 'body'].every((k) => Math.round(prev[k]) === Math.round(next[k])) ? prev : next,
-      );
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(head);
-    const mo = new MutationObserver(measure);
-    mo.observe(head, { childList: true, characterData: true, subtree: true });
-    document.fonts?.ready.then(measure);
-    return () => {
-      ro.disconnect();
-      mo.disconnect();
-    };
-  }, [on, userName]);
+  const area = useSkyArea(ref, on);
 
   useEffect(() => {
     if (!on) return undefined;
@@ -176,19 +129,22 @@ export default function SummerSky() {
     hidden ? 'summer-sky--paused' : '',
   ].filter(Boolean);
 
-  const vars = { '--sky-x': sky.x.toFixed(4), '--sky-y': sky.y.toFixed(4), '--sky-dim': sky.dim.toFixed(3) };
-  if (area) {
-    Object.assign(vars, {
-      '--c0': `${Math.round(area.left + area.body / 2)}px`,
-      '--c1': `${Math.round(Math.max(area.left + area.body / 2, area.right - area.body / 2))}px`,
-      '--sky-h': `${Math.round(area.height)}px`,
-      '--body': `${Math.round(area.body)}px`,
-    });
-  }
+  const vars = { '--sky-dim': sky.dim.toFixed(3) };
+  Object.assign(vars, skyAreaVars(area));
+  const scene = summerScene(area);
 
   return (
     <div ref={ref} className={cls.join(' ')} aria-hidden="true" style={vars}>
-      {sky.body === 'sun' ? <Sun /> : <Moon phase={moonPhaseAt(now)} />}
+      {scene &&
+        (sky.body === 'sun' ? (
+          <Sun style={boxAt(scene.sun, scene.sun.size)} />
+        ) : (
+          <Moon phase={moonPhaseAt(now)} style={boxAt(scene.sun, scene.sun.size * 0.62)} />
+        ))}
+      {scene?.clouds.map((c) => (
+        <InkCloud key={c.key} cloud={c} />
+      ))}
+      {sky.body === 'sun' && scene?.birds.map((b) => <Bird key={b.key} bird={b} />)}
     </div>
   );
 }

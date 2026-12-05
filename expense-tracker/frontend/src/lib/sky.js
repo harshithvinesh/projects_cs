@@ -50,3 +50,69 @@ export function glintsFor({ mood, effects, reducedMotion, date }) {
   if (mood !== 'SUNNY' || !effects || reducedMotion) return null;
   return skyAt(date).body;
 }
+
+/**
+ * Whether the Edit layout water gets rain drops: only on Rainy while its sky is raining (the rain or
+ * storm step), with effects on and motion allowed.
+ */
+export function rainOnWater({ mood, effects, reducedMotion, step }) {
+  return mood === 'RAINY' && (step === 'rain' || step === 'storm') && Boolean(effects) && !reducedMotion;
+}
+
+// The Sunny sky's fixed scene, as shares of the free area (the owner's drawing, Dec 2026).
+const SUN_AT = [0.525, 0.42];
+const CLOUDS = [
+  { key: 'front', across: 0.45, scale: 1, seed: 5 }, // in front of the sun's lower left
+  { key: 'right', across: 0.71, scale: 0.65, seed: 13 }, // smaller, to its right
+];
+const CLOUD_MID = 0.7; // cloud boxes centred this far down
+const CLOUD_H = 0.56; // cloud box height ÷ width (inkCloud's 200 × 112 box)
+// Birds beside the sun: [offset across, offset down (× body), size (× body), flap delay in s].
+const BIRDS = [
+  ['a', -1, -0.25, 0.3, 0],
+  ['b', -0.78, 0, 0.24, -0.35],
+  ['c', -0.62, -0.38, 0.27, -0.7],
+];
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+
+/**
+ * The Sunny sky laid out in the free area: the sun (or moon) stays at one spot, centred at
+ * (sun.x, sun.y) with a `size` px box kept inside the area; a cloud in front of its lower left and a
+ * smaller one to its right, each min(body × 0.95, room / 4) wide (none under 28 px); three birds
+ * beside the sun that only flap (none under 10 px). Null until the area is measured.
+ */
+export function summerScene(area) {
+  if (!area) return null;
+  const room = Math.max(0, area.right - area.left);
+  const half = area.body / 2;
+  const sun = {
+    x: Math.round(clamp(area.left + room * SUN_AT[0], area.left + half, area.right - half)),
+    y: Math.round(Math.max(half, Math.min(area.height * SUN_AT[1], area.height - half))),
+    size: Math.round(area.body),
+  };
+  const cloudPx = Math.min(area.body * 0.95, room / 4);
+  const clouds =
+    cloudPx < 28
+      ? []
+      : CLOUDS.map(({ key, across, scale, seed }) => {
+          const size = cloudPx * scale;
+          return {
+            key,
+            seed,
+            left: Math.round(area.left + room * across - size / 2),
+            top: Math.round(area.height * CLOUD_MID - (size * CLOUD_H) / 2),
+            size: Math.round(size),
+          };
+        });
+  const birds =
+    area.body * 0.24 < 10
+      ? []
+      : BIRDS.map(([key, dx, dy, k, delay]) => ({
+          key,
+          x: Math.round(sun.x + dx * area.body),
+          y: Math.round(sun.y + dy * area.body),
+          size: Math.round(area.body * k),
+          delay,
+        }));
+  return { sun, clouds, birds };
+}

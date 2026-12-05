@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import BoardCard from './BoardCard';
 import WidgetLibrary from './WidgetLibrary';
 import { useMood } from '../../../app/useMood';
-import { glintsFor } from '../../../lib/sky';
+import { glintsFor, rainOnWater } from '../../../lib/sky';
+import { useWeather } from '../useWeather';
 import { skyNow } from '../../../lib/skyClock';
 import { createWaterFx } from './water';
 import { WIDGETS } from './widgets';
@@ -301,15 +302,19 @@ export default function Board({ layout, editing, onChange, ctx }) {
   const wiredRef = useRef(new Map()); // this edit session's card element → { water, off }
   // Summer glints are picked when an edit session starts and kept for that session.
   const { mood, effects } = useMood();
-  const moodRef = useRef({ mood, effects });
+  const step = useWeather(); // the Rainy sky's step: rain falls on the water only when it rains up there
+  const moodRef = useRef({ mood, effects, step });
   useEffect(() => {
-    moodRef.current = { mood, effects };
-  }, [mood, effects]);
+    moodRef.current = { mood, effects, step };
+  }, [mood, effects, step]);
   const cardIds = (wide ? layout.desktop.map((i) => i.id) : stackedOrder(layout)).join(',');
   useEffect(() => {
     if (!editing) return undefined;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fx = createWaterFx({ glints: glintsFor({ ...moodRef.current, reducedMotion, date: skyNow() }) });
+    const fx = createWaterFx({
+      glints: glintsFor({ ...moodRef.current, reducedMotion, date: skyNow() }),
+      rain: rainOnWater({ ...moodRef.current, reducedMotion }),
+    });
     const wired = new Map(); // its own map, so a late cleanup never touches the next session's cards
     wiredRef.current = wired;
     fxRef.current = fx;
@@ -395,8 +400,11 @@ export default function Board({ layout, editing, onChange, ctx }) {
           return { id: i.id, grid: true, style: { left: p.left, top: p.top, width: p.width, height: p.height } };
         })
       : order.map((id) => {
-          const h = itemOf(layout, id)?.h ?? SIZES[id].h;
-          return { id, grid: false, style: { '--card-h': `${h * ROW_PX + (h - 1) * GAP_PX}px` } };
+          const item = itemOf(layout, id);
+          const h = item?.h ?? SIZES[id].h;
+          // A full-width card (the Budget card) spans both columns of the stack too.
+          const full = (item?.w ?? SIZES[id].w) >= COLS;
+          return { id, grid: false, style: { '--card-h': `${h * ROW_PX + (h - 1) * GAP_PX}px`, ...(full && { gridColumn: '1 / -1' }) } };
         });
 
   return (

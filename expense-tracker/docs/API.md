@@ -41,7 +41,7 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 ### Account (F12: export and delete)
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/account/export/:dataset` | cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
+| GET | `/account/export/:dataset` | cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
 | DELETE | `/account` | cookie | JSON `{email, password?}`: the account's email typed to confirm; `password` required when the account has one (Google-only accounts confirm with the email) | 204, login cookie cleared. The User row is deleted and every table cascades with it | 400 (`email` or `password` field error), 403 `DEMO_READ_ONLY` for the demo account, 429 |
 
 ### Transactions
@@ -84,6 +84,15 @@ Deleting a consultation's income transaction directly sets that consultation bac
 | DELETE | `/tasks/:id` | — | 204 |
 
 Another user's bill, task or client always gives 404.
+
+### Budgets (monthly budget, part of F11)
+| Method | Path | Request / Query | Response |
+|---|---|---|---|
+| GET | `/budgets` | `from`, `to` = `YYYY-MM` (default: the 6 months up to this IST month; at most 24 months; within 24 months back to 12 ahead) | `{data:[{month, amountPaise\|null, source:'set'\|'carried'\|'none', oneOff}]}`, one per month, oldest first |
+| PUT | `/budgets/:month` | `{amountPaise (100–1,000,000,000), oneOff}`: `oneOff:false` = every month from this one on, `true` = this month only | `{data:entry}` |
+| DELETE | `/budgets/:month` | — | 204 (also when nothing was set); the month inherits again |
+
+Budgets are keyed by the logged-in user and the month, so another user's are never reachable. The demo account gets 403 `DEMO_READ_ONLY` on PUT and DELETE.
 
 ### Categories
 | Method | Path | Notes |

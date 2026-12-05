@@ -1,0 +1,271 @@
+/* Rainy sky (Rainy mood): ink-drawn clouds in the site's own palette. Dark theme: "chalk" (dark
+   clouds, light outline and pen hatching); light theme: "paper" (white clouds, dark ink). Rain in
+   the mood tint, the bolt in the overspend red. */
+.rainy-sky {
+  --body-max: 109px;
+  --sky-h: 100%;
+  --cloud: var(--surface);
+  --cloud-line: var(--text);
+  --hatch: var(--text-muted);
+  --rain: var(--tint);
+  --bolt: var(--negative);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--sky-h);
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rainy-sky {
+  /* the drift reaches a few px past each cloud; keep it inside the free area */
+  clip-path: inset(0 0 0 calc(var(--c0, 0px) - var(--body, 0px) / 2));
+}
+.rainy-sky--storm {
+  --cloud: var(--chip);
+  --hatch: var(--text);
+}
+:root[data-theme='light'] .rainy-sky--storm {
+  --cloud: var(--faint);
+}
+.rainy-cloud {
+  position: absolute;
+  will-change: transform;
+  animation: rain-cloud-drift 18s ease-in-out infinite alternate;
+}
+.rainy-cloud--back {
+  animation-duration: 26s;
+  animation-direction: alternate-reverse;
+}
+.rainy-cloud--front {
+  animation-name: rain-cloud-bob;
+}
+.rainy-cloud--front + .rainy-cloud--front {
+  animation-duration: 15s;
+  animation-delay: -6s;
+}
+@keyframes rain-cloud-bob {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%);
+  }
+}
+.rainy-cloud svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@keyframes rain-cloud-drift {
+  from {
+    transform: translateX(-4%);
+  }
+  to {
+    transform: translateX(4%);
+  }
+}
+.rain-cloud {
+  fill: var(--cloud);
+  stroke: var(--cloud-line);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.rainy-cloud--back .rain-cloud {
+  stroke-width: 1;
+}
+.rain-hatch,
+.rain-crease {
+  fill: none;
+  stroke: var(--hatch);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.rain-crease {
+  stroke: var(--cloud-line);
+  stroke-width: 1;
+}
+.rain-drop {
+  stroke: var(--rain);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  transform: translateY(12px);
+  opacity: 0.8;
+  animation: rain-fall 0.9s linear infinite;
+}
+.rain-drop--storm {
+  display: none;
+}
+@keyframes rain-fall {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(36px);
+    opacity: 0;
+  }
+}
+.rainy-sky--storm .rain-drop--storm {
+  display: inline;
+}
+.rainy-sky--storm .rain-drop {
+  animation-duration: 0.55s;
+}
+.rainy-sky--storm .rain-drops {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transform: skewX(-14deg);
+}
+.rain-bolt {
+  display: none;
+  fill: var(--bolt);
+  opacity: 0;
+}
+.rainy-sky--storm .rain-bolt {
+  display: inline;
+}
+/* The bolt only flashes when motion is allowed; otherwise it is shown, still (see below). */
+.rainy-sky--storm:not(.rainy-sky--still) .rain-bolt {
+  animation: rain-flash 7s linear infinite;
+}
+/* Two quick flashes about every 7 s; never more than three a second. */
+@keyframes rain-flash {
+  0%,
+  90%,
+  92.5%,
+  95%,
+  100% {
+    opacity: 0;
+  }
+  91%,
+  94% {
+    opacity: 1;
+  }
+}
+.rainy-sky--still *,
+.rainy-sky--still .rainy-cloud,
+.rainy-sky--still .rainy-cloud--front + .rainy-cloud--front {
+  animation: none;
+}
+.rainy-sky--storm.rainy-sky--still .rain-bolt {
+  opacity: 1;
+}
+.rainy-sky--paused *,
+.rainy-sky--paused.rainy-sky--storm .rain-bolt {
+  animation-play-state: paused;
+}
+/* Budget steps (spec: 2026-12-05-budget-weather-design.md). The step transforms sit on each cloud's svg,
+   so they don't fight the drift on the cloud's box. */
+.rainy-cloud svg,
+.ink-sun,
+.rain-drops {
+  transition:
+    transform 1.2s ease,
+    opacity 1.2s ease;
+}
+.rainy-cloud--back svg {
+  transform-origin: 50% 0;
+}
+.rainy-sky--sun .rainy-cloud--back svg {
+  transform: translate(22%, -4%) scale(0.55);
+}
+.rainy-sky--cloud .rainy-cloud--back svg {
+  transform: scale(1.27); /* the huge cloud that covers the sun */
+}
+.rainy-sky--sun .rain-drops,
+.rainy-sky--cloud .rain-drops {
+  opacity: 0;
+}
+.ink-sun {
+  position: absolute;
+  overflow: visible;
+  transform-origin: 50% 60%;
+  --sun-fill: #f3b341; /* the Sunny tint: the sun keeps its colour in every mood */
+  --sun-hatch: color-mix(in srgb, var(--bg) 45%, transparent);
+}
+:root[data-theme='light'] .ink-sun {
+  --sun-hatch: color-mix(in srgb, var(--text) 40%, transparent);
+}
+.rainy-sky:not(.rainy-sky--sun) .ink-sun {
+  opacity: 0;
+  transform: translateY(14%) scale(0.6);
+}
+.ink-sun__disc {
+  fill: var(--sun-fill);
+  stroke: var(--text);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.ink-sun__hatch {
+  fill: none;
+  stroke: var(--sun-hatch);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.ink-sun__ray,
+.ink-sun__ray-ink {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ink-sun-ray 5s ease-in-out infinite;
+}
+.ink-sun__ray {
+  stroke: var(--sun-fill);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.ink-sun__ray-ink {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+@keyframes ink-sun-ray {
+  0%,
+  100% {
+    transform: scaleY(0.5);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+/* The ray rule above uses the animation shorthand, which would beat the earlier still and paused rules. */
+.rainy-sky--still .ink-sun__ray,
+.rainy-sky--still .ink-sun__ray-ink {
+  animation: none;
+  transform: scaleY(1);
+}
+.rainy-sky--paused .ink-sun__ray,
+.rainy-sky--paused .ink-sun__ray-ink {
+  animation-play-state: paused;
+}
+.rainy-sky--still * {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rainy-sky * {
+    transition: none;
+  }
+  .rainy-sky *,
+  .rainy-cloud,
+  .rainy-cloud--front + .rainy-cloud--front,
+  .rainy-sky--storm:not(.rainy-sky--still) .rain-bolt {
+    animation: none;
+  }
+  .rainy-sky--storm .rain-bolt {
+    opacity: 1;
+  }
+}
+@media (max-width: 767px) {
+  .rainy-sky {
+    --body-max: 70px;
+  }
+}
