@@ -38,7 +38,7 @@ Each mood gets a living background in the Overview header; Sunny has its sun and
 - `src/lib/storm.js` (pure, Node-checkable): `stormReasons({ bills, owed, summary, now }) → Array<'bill-late'|'client-late'|'overspent'>`; empty when any input is missing.
 - `src/features/dashboard/useStorm.js`: `useStorm() → boolean` from `useBills()`, `useOwed()`, `useSummary()` (this month).
 - `src/features/mood/useSkyArea.js`: the free-space measuring moved out of `SummerSky.jsx`, shared by both skies.
-- `src/features/mood/RainySky.jsx` + `rain.css`: renders only on Rainy; `stormy` prop from `DashboardPage`.
+- `src/features/mood/RainySky.jsx` + `rain.css`: renders only on Rainy and calls `useStorm()` itself, so the storm queries run only on the Rainy mood.
 - `water.js`: `createWaterFx({ glints, rain })`; `src/lib/sky.js` gets `rainOnWater({ mood, effects, reducedMotion })`.
 - Docs: PRD as-built row, DESIGN motion line.
 
