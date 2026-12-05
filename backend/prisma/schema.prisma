@@ -111,6 +111,7 @@ model User {
   importItems   ImportItem[]
   bills         Bill[]
   tasks         Task[]
+  budgets       Budget[]
 }
 
 // Legacy — migrated into Transaction by prisma/migrate-expenses.js, removed after the frontend switches.
@@ -290,6 +291,21 @@ model Bill {
   updatedAt         DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([userId, dueDate])
+}
+
+// Monthly budget (docs/superpowers/specs/2026-12-05-budget-weather-design.md). One row per IST month the
+// owner set; a month without a row inherits the latest earlier row that isn't one-off.
+model Budget {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month       String   @db.VarChar(7) // "YYYY-MM", Asia/Kolkata
+  amountPaise Int // 100 to 1,000,000,000 (CHECK in the migration)
+  oneOff      Boolean  @default(false) // true = this month only; later months skip it
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, month])
 }
 
 // F19 "To do": a small checklist, nothing more.

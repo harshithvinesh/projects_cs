@@ -14,6 +14,7 @@ const { clientRoutes, consultationRoutes } = require('./modules/clients/clients.
 const dashboardRoutes = require('./modules/dashboard/dashboard.routes');
 const billRoutes = require('./modules/bills/bills.routes');
 const taskRoutes = require('./modules/tasks/tasks.routes');
+const budgetRoutes = require('./modules/budgets/budgets.routes');
 const accountRoutes = require('./modules/account/account.routes');
 const expenseRoutes = require('../routes/expenseRoutes');
 
@@ -57,6 +58,7 @@ function createApp({ extraRoutes, limits } = {}) {
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/bills', billRoutes);
   app.use('/api/tasks', taskRoutes);
+  app.use('/api/budgets', budgetRoutes);
   app.use('/api/account', accountRoutes(limiters));
   app.use('/api/expenses', expenseRoutes); // legacy, removed once the frontend switches
 
