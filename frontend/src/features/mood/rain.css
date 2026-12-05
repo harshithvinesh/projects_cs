@@ -1,11 +1,12 @@
-/* Rainy sky (Rainy mood), drawn in the site's own palette: card-tone clouds with a 1px hairline
-   (like the cards), soft grey fog, rain in the mood tint, and a bolt in the overspend red. */
+/* Rainy sky (Rainy mood): ink-drawn clouds in the site's own palette. Dark theme: "chalk" (dark
+   clouds, light outline and pen hatching); light theme: "paper" (white clouds, dark ink). Rain in
+   the mood tint, the bolt in the overspend red. */
 .rainy-sky {
   --body-max: 109px;
   --sky-h: 100%;
-  --cloud: var(--surface-hover);
-  --cloud-line: var(--text-muted);
-  --fog: var(--faint);
+  --cloud: var(--surface);
+  --cloud-line: var(--text);
+  --hatch: var(--text-muted);
   --rain: var(--tint);
   --bolt: var(--negative);
   position: absolute;
@@ -18,26 +19,22 @@
   pointer-events: none;
 }
 .rainy-sky {
-  /* the soft edges reach a few px past each cloud; keep them inside the free area */
+  /* the drift reaches a few px past each cloud; keep it inside the free area */
   clip-path: inset(0 0 0 calc(var(--c0, 0px) - var(--body, 0px) / 2));
 }
 .rainy-sky--storm {
-  --cloud: var(--faint);
-  --cloud-line: var(--text);
+  --cloud: var(--chip);
+  --hatch: var(--text);
 }
-.rainy-cloud,
-.rainy-fog {
+:root[data-theme='light'] .rainy-sky--storm {
+  --cloud: var(--faint);
+}
+.rainy-cloud {
   position: absolute;
   will-change: transform;
   animation: rain-cloud-drift 18s ease-in-out infinite alternate;
 }
-/* Fog: the big cloud behind is soft and see-through; the front two are slightly softened; a thin
-   band of mist hangs across their lower edges. */
 .rainy-cloud--back {
-  --cloud: var(--fog);
-  --cloud-line: transparent;
-  opacity: 0.55;
-  filter: blur(4px);
   animation-duration: 26s;
   animation-direction: alternate-reverse;
 }
@@ -47,13 +44,6 @@
 .rainy-cloud--front + .rainy-cloud--front {
   animation-duration: 15s;
   animation-delay: -6s;
-}
-.rainy-fog {
-  border-radius: 50%;
-  background: var(--fog);
-  opacity: 0.45;
-  filter: blur(8px);
-  animation-duration: 21s;
 }
 @keyframes rain-cloud-bob {
   from {
@@ -80,12 +70,28 @@
 .rain-cloud {
   fill: var(--cloud);
   stroke: var(--cloud-line);
-  stroke-width: 1;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+}
+.rainy-cloud--back .rain-cloud {
+  stroke-width: 1;
+}
+.rain-hatch,
+.rain-crease {
+  fill: none;
+  stroke: var(--hatch);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.rain-crease {
+  stroke: var(--cloud-line);
+  stroke-width: 1;
 }
 .rain-drop {
   stroke: var(--rain);
-  stroke-width: 1.5;
+  stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
   stroke-linecap: round;
   transform: translateY(12px);
