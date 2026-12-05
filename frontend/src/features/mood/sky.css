@@ -1,11 +1,8 @@
 /* Summer sky (Sunny mood). Flat sun, no glow or gradient; only transform/opacity animate. */
 .summer-sky {
-  /* SummerSky.jsx measures the free space beside the text and sets --c0/--c1 (first and last centre
-     of the arc), --sky-h and --body; these are the fallbacks before it has measured. */
-  --body-max: 109px; /* sun disc radius ≈ 34px */
-  --body: var(--body-max);
-  --c0: 60%;
-  --c1: 90%;
+  /* useSkyArea reads --body-max (the sun's box) and SummerSky.jsx sets --sky-h from the free space
+     beside the text; the sun, clouds and birds are placed in px from that measure. */
+  --body-max: 125px; /* sun disc radius ≈ 39px */
   --sky-h: 100%;
   --sun: color-mix(in srgb, #e2552c calc(var(--sky-dim) * 100%), #f3b341);
   --ray-max: calc(1 - var(--sky-dim) * 0.45);
@@ -25,21 +22,12 @@
   --moon-dark: #9b9a94;
 }
 .summer-sky__body {
+  /* placed by SummerSky.jsx (summerScene in lib/sky.js) */
   position: absolute;
-  width: var(--body);
-  height: var(--body);
-  left: calc(var(--c0) + (var(--c1) - var(--c0)) * var(--sky-x) - var(--body) / 2);
-  top: calc((100% - var(--body)) * (1 - var(--sky-y)));
   overflow: visible;
 }
 .summer-sky__sun {
   opacity: calc(1 - var(--sky-dim) * 0.35);
-}
-.summer-sky__moon {
-  width: calc(var(--body) * 0.62);
-  height: calc(var(--body) * 0.62);
-  left: calc(var(--c0) + (var(--c1) - var(--c0)) * var(--sky-x) - var(--body) * 0.31);
-  top: calc((100% - var(--body) * 0.62) * (1 - var(--sky-y)));
 }
 .sky-disc {
   fill: var(--sun);
@@ -113,22 +101,48 @@
   stroke: var(--text);
   stroke-width: 1;
 }
+/* Birds in white marker (the page's ink colour, so dark ink on the light theme); they only flap. */
+.summer-bird {
+  position: absolute;
+  overflow: visible;
+  transform-origin: 50% 75%;
+  animation: summer-bird-flap 1.1s ease-in-out infinite;
+}
+.summer-bird path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes summer-bird-flap {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(-0.45);
+  }
+}
 .summer-sky--still .sky-ray,
-.summer-sky--still .summer-cloud {
+.summer-sky--still .summer-cloud,
+.summer-sky--still .summer-bird {
   animation: none;
 }
 .summer-sky--paused .sky-ray,
-.summer-sky--paused .summer-cloud {
+.summer-sky--paused .summer-cloud,
+.summer-sky--paused .summer-bird {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
   .sky-ray,
-  .summer-cloud {
+  .summer-cloud,
+  .summer-bird {
     animation: none;
   }
 }
 @media (max-width: 767px) {
   .summer-sky {
-    --body-max: 70px; /* disc radius ≈ 22px */
+    --body-max: 80px; /* disc radius ≈ 25px */
   }
 }
