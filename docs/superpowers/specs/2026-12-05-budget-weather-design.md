@@ -1,6 +1,6 @@
 # Monthly budget and budget weather (design)
 
-Status: draft, waiting for the owner's approval · Date: 2026-12-05 · Builds on: `2026-12-05-rainy-sky-design.md`, `2026-12-05-summer-sky-design.md`, `2026-12-04-editable-overview-design.md` (F29), F18 bills. Brings forward part of F11 (budgets, "Later" in the PRD).
+Status: approved and built (Dec 2026) · Date: 2026-12-05 · Builds on: `2026-12-05-rainy-sky-design.md`, `2026-12-05-summer-sky-design.md`, `2026-12-04-editable-overview-design.md` (F29), F18 bills. Brings forward part of F11 (budgets, "Later" in the PRD).
 
 ## Why
 The owner wants one place at the top of the Overview that answers "how am I doing against my budget this month?", and wants the Rainy sky to say the same thing at a glance: the closer spending gets to the budget, the worse the weather. The card and the sky must agree and react the moment something changes (an expense added, a bill paid, the budget dragged).
