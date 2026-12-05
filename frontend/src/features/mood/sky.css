@@ -1,0 +1,88 @@
+/* Summer sky (Sunny mood). Flat sun, no glow or gradient; only transform/opacity animate. */
+.summer-sky {
+  /* SummerSky.jsx measures the free space beside the text and sets --c0/--c1 (first and last centre
+     of the arc), --sky-h and --body; these are the fallbacks before it has measured. */
+  --body-max: 109px; /* sun disc radius ≈ 34px */
+  --body: var(--body-max);
+  --c0: 60%;
+  --c1: 90%;
+  --sky-h: 100%;
+  --sun: color-mix(in srgb, #e2552c calc(var(--sky-dim) * 100%), #f3b341);
+  --ray-max: calc(1 - var(--sky-dim) * 0.45);
+  --moon-lit: #f1f0ec;
+  --moon-dark: var(--bg);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--sky-h);
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+:root[data-theme='light'] .summer-sky {
+  --moon-lit: #c9c7bf;
+  --moon-dark: #9b9a94;
+}
+.summer-sky__body {
+  position: absolute;
+  width: var(--body);
+  height: var(--body);
+  left: calc(var(--c0) + (var(--c1) - var(--c0)) * var(--sky-x) - var(--body) / 2);
+  top: calc((100% - var(--body)) * (1 - var(--sky-y)));
+  overflow: visible;
+}
+.summer-sky__sun {
+  opacity: calc(1 - var(--sky-dim) * 0.35);
+}
+.summer-sky__moon {
+  width: calc(var(--body) * 0.62);
+  height: calc(var(--body) * 0.62);
+  left: calc(var(--c0) + (var(--c1) - var(--c0)) * var(--sky-x) - var(--body) * 0.31);
+  top: calc((100% - var(--body) * 0.62) * (1 - var(--sky-y)));
+}
+.sky-disc {
+  fill: var(--sun);
+}
+.sky-rays {
+  opacity: calc(1 - var(--sky-dim) * 0.4);
+}
+.sky-ray {
+  stroke: var(--sun);
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scaleY(calc(var(--ray-max) * 0.7));
+  animation: sky-ray 5s ease-in-out infinite;
+}
+@keyframes sky-ray {
+  0%,
+  100% {
+    transform: scaleY(0.12);
+  }
+  50% {
+    transform: scaleY(var(--ray-max));
+  }
+}
+.sky-moon-dark {
+  fill: var(--moon-dark);
+}
+.sky-moon-lit {
+  fill: var(--moon-lit);
+}
+.summer-sky--still .sky-ray {
+  animation: none;
+}
+.summer-sky--paused .sky-ray {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-ray {
+    animation: none;
+  }
+}
+@media (max-width: 767px) {
+  .summer-sky {
+    --body-max: 70px; /* disc radius ≈ 22px */
+  }
+}
