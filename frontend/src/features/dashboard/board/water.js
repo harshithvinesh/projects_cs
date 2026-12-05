@@ -3,7 +3,7 @@
 // simulation reacts to the cursor and to dragging; leaving pulls the water back into a drop that
 // follows the cursor. Everything lives only while edit mode is on: createWaterFx() when it starts,
 // destroy() when it ends.
-import { WATER_RGB } from '../../../lib/brand';
+import { WATER_RGB } from '../../../lib/brand.js';
 
 const CELL = 5; // px per simulation cell
 const DAMP = 0.985;
@@ -18,8 +18,17 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const easeOut = (p) => 1 - Math.pow(1 - p, 3);
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function createWaterFx() {
+/** Summer sky glints (Sunny mood): gold by day and evening, silver at night. */
+export const GLINT_RGB = { sun: [255, 217, 138], moon: [238, 244, 255] };
+
+/** How much a cell's highlight turns into a glint: 0 up to 40, rising to 1 at 120 (crests only). */
+export function glintAmount(spec) {
+  return clamp((spec - 40) / 80, 0, 1);
+}
+
+export function createWaterFx({ glints = null } = {}) {
   const reduced = reducedMotion();
+  const glint = glints ? GLINT_RGB[glints] : null;
   const overlay = document.createElement('canvas');
   overlay.className = 'water-fx';
   overlay.setAttribute('aria-hidden', 'true');
@@ -310,6 +319,14 @@ export function createWaterFx() {
           data[j + 1] = G0 + lift;
           data[j + 2] = B0 + lift * 0.8;
           data[j + 3] = 255;
+          if (glint) {
+            const g = glintAmount(spec);
+            if (g > 0) {
+              data[j] += (glint[0] - data[j]) * g;
+              data[j + 1] += (glint[1] - data[j + 1]) * g;
+              data[j + 2] += (glint[2] - data[j + 2]) * g;
+            }
+          }
         }
       }
       offc.putImageData(img, 0, 0);
