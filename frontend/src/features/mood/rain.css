@@ -1,10 +1,13 @@
-/* Rainy sky (Rainy mood). Flat clouds, no gradients; only transform/opacity animate. */
+/* Rainy sky (Rainy mood), drawn in the site's own palette: card-tone clouds with a 1px hairline
+   (like the cards), soft grey fog, rain in the mood tint, and a bolt in the overspend red. */
 .rainy-sky {
   --body-max: 109px;
   --sky-h: 100%;
-  --cloud: #d5dde6;
-  --rain: #6da0d6;
-  --bolt: #ffe27a;
+  --cloud: var(--surface-hover);
+  --cloud-line: var(--text-muted);
+  --fog: var(--faint);
+  --rain: var(--tint);
+  --bolt: var(--negative);
   position: absolute;
   top: 0;
   left: 0;
@@ -14,18 +17,13 @@
   overflow: hidden;
   pointer-events: none;
 }
-:root[data-theme='light'] .rainy-sky {
-  --cloud: #aebccb;
-}
 .rainy-sky {
   /* the soft edges reach a few px past each cloud; keep them inside the free area */
   clip-path: inset(0 0 0 calc(var(--c0, 0px) - var(--body, 0px) / 2));
 }
 .rainy-sky--storm {
-  --cloud: #5d6675;
-}
-:root[data-theme='light'] .rainy-sky--storm {
-  --cloud: #6f7987;
+  --cloud: var(--faint);
+  --cloud-line: var(--text);
 }
 .rainy-cloud,
 .rainy-fog {
@@ -36,14 +34,14 @@
 /* Fog: the big cloud behind is soft and see-through; the front two are slightly softened; a thin
    band of mist hangs across their lower edges. */
 .rainy-cloud--back {
-  opacity: 0.5;
+  --cloud: var(--fog);
+  --cloud-line: transparent;
+  opacity: 0.55;
   filter: blur(4px);
   animation-duration: 26s;
   animation-direction: alternate-reverse;
 }
 .rainy-cloud--front {
-  opacity: 0.92;
-  filter: blur(0.6px);
   animation-name: rain-cloud-bob;
 }
 .rainy-cloud--front + .rainy-cloud--front {
@@ -52,8 +50,8 @@
 }
 .rainy-fog {
   border-radius: 50%;
-  background: var(--cloud);
-  opacity: 0.35;
+  background: var(--fog);
+  opacity: 0.45;
   filter: blur(8px);
   animation-duration: 21s;
 }
@@ -81,10 +79,14 @@
 }
 .rain-cloud {
   fill: var(--cloud);
+  stroke: var(--cloud-line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 .rain-drop {
   stroke: var(--rain);
-  stroke-width: 3;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
   stroke-linecap: round;
   transform: translateY(12px);
   opacity: 0.8;
