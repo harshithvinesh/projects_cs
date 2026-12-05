@@ -84,6 +84,9 @@
 }
 .rainy-sky--storm .rain-bolt {
   display: inline;
+}
+/* The bolt only flashes when motion is allowed; otherwise it is shown, still (see below). */
+.rainy-sky--storm:not(.rainy-sky--still) .rain-bolt {
   animation: rain-flash 7s linear infinite;
 }
 /* Two quick flashes about every 7 s; never more than three a second. */
@@ -107,12 +110,14 @@
 .rainy-sky--storm.rainy-sky--still .rain-bolt {
   opacity: 1;
 }
-.rainy-sky--paused * {
+.rainy-sky--paused *,
+.rainy-sky--paused.rainy-sky--storm .rain-bolt {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
   .rainy-sky *,
-  .rainy-cloud {
+  .rainy-cloud,
+  .rainy-sky--storm:not(.rainy-sky--still) .rain-bolt {
     animation: none;
   }
   .rainy-sky--storm .rain-bolt {
