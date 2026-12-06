@@ -19,12 +19,14 @@ export function Change({ value, invert = false, vs }) {
   );
 }
 
-export function StatCard({ icon: Icon, label, paise, delta, to, highlight = false, loading }) {
+export function StatCard({ icon: Icon, label, paise, delta, to, highlight = false, loading, scene }) {
   return (
-    <article className={`card stat-card ${highlight ? 'stat-card--ink' : ''}`}>
+    <article className={`card stat-card ${highlight ? 'stat-card--ink' : ''} ${scene ? 'stat-card--scene' : ''}`}>
+      {scene}
       <div className="card__header">
         <span className="badge-icon">
           <Icon size={16} aria-hidden="true" />
+          {scene && <i className="saved-coin" aria-hidden="true" />}
         </span>
         <p className="mono stat-card__label">{label}</p>
       </div>
