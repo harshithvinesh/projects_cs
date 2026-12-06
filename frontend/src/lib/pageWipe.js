@@ -18,7 +18,7 @@ function el(parent, css, html = '') {
 const anim = (node, frames, opts) => node.animate(frames, { fill: 'forwards', easing: 'cubic-bezier(.65,0,.35,1)', ...opts });
 
 const LEAF = '<svg viewBox="-13 -24 26 26" width="100%" height="100%"><path fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width=".8" d="M0,0 L-1,-6 L-9,-4 L-7,-8 L-12,-13 L-6,-13 L-7,-19 L-2,-15 L0,-23 L2,-15 L7,-19 L6,-13 L12,-13 L7,-8 L9,-4 L1,-6 Z"/></svg>';
-export const FLOWER = `<svg viewBox="-10 -10 20 20" width="100%" height="100%">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-4.6" rx="3" ry="4.4" fill="#fff" opacity=".92" transform="rotate(${a})"/>`).join('')}<circle r="2.2" fill="var(--tint)"/></svg>`;
+export const FLOWER = `<svg viewBox="-10 -10 20 20" width="100%" height="100%">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-4.6" rx="3" ry="4.4" fill="var(--tint)" opacity=".9" transform="rotate(${a})"/>`).join('')}<circle r="2.2" fill="var(--bg)"/></svg>`;
 const FLAKE = `<svg viewBox="-10 -10 20 20" width="100%" height="100%"><g stroke="#fff" stroke-width="1.3" stroke-linecap="round">${[0, 60, 120].map((a) => `<path transform="rotate(${a})" d="M0,-9 L0,9 M0,-6 l-2.5,-2.5 M0,-6 l2.5,-2.5 M0,6 l-2.5,2.5 M0,6 l2.5,2.5"/>`).join('')}</g></svg>`;
 export const MOON = '<svg viewBox="-10 -10 20 20" width="100%" height="100%"><path fill="currentColor" d="M3,-8 A8.5,8.5 0 1 0 8,4 A7,7 0 1 1 3,-8 Z"/></svg>';
 
