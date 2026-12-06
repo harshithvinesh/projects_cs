@@ -6,6 +6,7 @@ import { errorMessage } from '../../api/client';
 import { formatINR, formatMethod } from '../../lib/money';
 import { formatDayLong, istDayKey } from '../../lib/dates';
 import { useDeleteTransaction, useTransactionList } from './useTransactions';
+import RowTide from '../../components/ui/RowTide';
 import './transactions.css';
 
 const TYPES = [
@@ -131,16 +132,21 @@ export default function TransactionsPage() {
               <h2 className="mono tx__day">{g.label}</h2>
               <ul className="tx__rows">
                 {g.rows.map((t) => (
-                  <li key={t.id} className="tx__row">
+                  <li key={t.id} className="tx__row tide-row">
+                    <RowTide seed={t.id} />
                     <div className="tx__main">
-                      <p className="tx__title">{t.title}</p>
+                      <p className="tx__title tide-flip">{t.title}</p>
                       <p className="mono">
                         {[t.merchant, t.method && formatMethod(t.method), SOURCE[t.source]]
                           .filter(Boolean)
                           .join(' · ') || ' '}
                       </p>
                     </div>
-                    <span className="chip tx__cat">{t.category?.name || (t.type === 'TRANSFER' ? 'Transfer' : 'None')}</span>
+                    {t.category || t.type === 'TRANSFER' ? (
+                      <span className="chip tx__cat">{t.category?.name || 'Transfer'}</span>
+                    ) : (
+                      <span className="tx__cat tx__cat--none">Uncategorised</span>
+                    )}
                     <p className={`tx__amount num tx__amount--${t.type.toLowerCase()}`}>
                       {SIGN[t.type]}
                       {formatINR(t.amountPaise)}
