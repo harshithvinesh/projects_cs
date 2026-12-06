@@ -1,0 +1,224 @@
+/* Winter sky (Winter mood): an aurora camp whose northern lights are the month's savings
+   (spec: 2026-12-06-autumn-winter-skies-design.md). A night panel with Winter's --tint in the aurora,
+   tent and stargazer; snow, night blue and the tent's warm door are its only colours of its own. */
+.winter-sky {
+  --body-max: 109px; /* useSkyArea's measure; the camp is fitted to the area in WinterSky.jsx */
+  --sky-h: 100%;
+  --ws-night: #0e1424;
+  --ws-snow: #e9eef7;
+  --ws-line: #dfe6f2;
+  --ws-rock: #141c2e;
+  --ws-green: #9be8c4;
+  --ws-warm: #ffcf6b;
+  --ws-paper: #1a1a18;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--sky-h);
+  z-index: 2; /* above the welcome text's empty right side, so taps reach the drawing; it never covers text */
+  overflow: hidden;
+  pointer-events: none;
+}
+:root[data-theme='light'] .winter-sky {
+  --ws-night: #1b2540;
+  --ws-warm: #f2a93b;
+  --ws-paper: #fffdf7;
+}
+.winter-sky__drawing {
+  position: absolute;
+  overflow: visible;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.winter-night {
+  fill: var(--ws-night);
+}
+.winter-frame {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.6;
+}
+.winter-star {
+  fill: #f4f6ff;
+  animation: winter-twinkle 3s ease-in-out infinite alternate;
+}
+@keyframes winter-twinkle {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+/* the aurora: each ribbon slides one wave-length left on a loop and breathes up and down */
+.winter-aurora {
+  transition: opacity 1.4s ease;
+}
+.winter-ribbon {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: winter-breathe 7s ease-in-out infinite alternate;
+}
+.winter-ribbon--1 {
+  animation-duration: 9s;
+  animation-delay: -3s;
+}
+.winter-ribbon--2 {
+  animation-duration: 11s;
+  animation-delay: -5s;
+}
+@keyframes winter-breathe {
+  from {
+    transform: scaleY(0.85);
+    opacity: 0.8;
+  }
+  to {
+    transform: scaleY(1.08);
+    opacity: 1;
+  }
+}
+.winter-ribbon__slide {
+  animation: winter-slide 24s linear infinite;
+}
+.winter-ribbon--1 .winter-ribbon__slide {
+  animation-duration: 18s;
+  animation-direction: reverse;
+}
+.winter-ribbon--2 .winter-ribbon__slide {
+  animation-duration: 30s;
+}
+@keyframes winter-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-400px);
+  }
+}
+
+/* overspent: clouds over the sky */
+.winter-clouds__body {
+  fill: #2a3246;
+  stroke: #7d8aa6;
+  stroke-width: 1.2;
+}
+.winter-clouds__hatch {
+  fill: none;
+  stroke: #5b6680;
+  stroke-width: 0.8;
+}
+
+/* a wish on a tap */
+.winter-shooting {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: winter-shoot 0.9s ease-in forwards;
+}
+@keyframes winter-shoot {
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(150px, 40px);
+    opacity: 0;
+  }
+}
+
+/* mountains, snow, camp */
+.winter-mountains {
+  fill: var(--ws-rock);
+  stroke: var(--ws-line);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.winter-snowcap {
+  fill: var(--ws-snow);
+}
+.winter-ground {
+  fill: var(--ws-snow);
+  stroke: var(--ws-line);
+  stroke-width: 1;
+}
+.winter-tent {
+  fill: color-mix(in srgb, var(--tint) 55%, #20304a);
+  stroke: var(--ws-line);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.winter-tent__door {
+  fill: var(--ws-warm);
+}
+.winter-line {
+  stroke: var(--ws-line);
+  stroke-width: 1.4;
+}
+.winter-tint {
+  fill: var(--tint);
+}
+.winter-tint--lined {
+  stroke: var(--ws-line);
+  stroke-width: 1.2;
+}
+.winter-gazer__head {
+  fill: var(--ws-rock);
+  stroke: var(--ws-line);
+  stroke-width: 1.2;
+}
+
+/* speech bubble */
+.winter-bubble {
+  transform-box: fill-box;
+  transform-origin: 20% 100%;
+  animation: winter-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes winter-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.winter-bubble__shape {
+  fill: var(--ws-paper);
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.winter-bubble__patch {
+  fill: var(--ws-paper);
+}
+.winter-bubble__text {
+  font: 600 11px var(--font-body);
+  fill: var(--text);
+}
+
+/* still with effects off or reduced motion; paused in a hidden tab */
+.winter-sky--still * {
+  animation: none !important;
+}
+.winter-sky--paused * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .winter-sky * {
+    animation: none !important;
+  }
+  .winter-sky .winter-shooting {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .winter-sky {
+    --body-max: 70px;
+  }
+}
