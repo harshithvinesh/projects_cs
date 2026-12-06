@@ -149,7 +149,8 @@
   }
 }
 
-/* Season tab marker (F30, useSeasonNav.js): one pill slides under the active link, dressed per mood.
+/* Season tab marker (F30, useSeasonNav.js): one flat pill in the mood colour slides under the active link,
+   with a small flat touch on some moods (no glows or gradients, to match the app).
    Demo: docs/design/mood-demos/season-transitions.html */
 .topbar__pill {
   position: absolute;
@@ -227,10 +228,6 @@
 @keyframes tab-slosh {
   to { transform: translateX(20px); }
 }
-/* Sunny: warm glow */
-:root[data-mood='sunny'] .topbar__pill {
-  box-shadow: 0 0 18px color-mix(in srgb, var(--tint) 60%, transparent);
-}
 /* Spring and Night owl: a flower or a crescent moon on the active tab */
 :root[data-mood='spring'] .topbar__link.active,
 :root[data-mood='night'] .topbar__link.active {
@@ -240,34 +237,6 @@
 :root[data-mood='night'] .topbar__link.active .topbar__keep {
   display: block;
 }
-/* Winter: frosted glass */
-:root[data-mood='winter'] .topbar__pill {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--tint) 85%, #fff), var(--tint));
-  border: 1px solid #fff8;
-}
-:root[data-mood='winter'] .topbar__pill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(1.5px 1.5px at 18% 30%, #fff, transparent), radial-gradient(1px 1px at 62% 70%, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 84% 35%, #fff, transparent);
-}
-/* Night owl: a dark tab with a glowing label */
-:root[data-mood='night'] .topbar__pill {
-  background: #1a1838;
-  border: 1px solid var(--tint);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--tint) 35%, transparent);
-}
-:root[data-mood='night'] .topbar__link.active {
-  color: var(--tint);
-  text-shadow: 0 0 8px color-mix(in srgb, var(--tint) 70%, transparent);
-}
-:root[data-mood='night'] .topbar__keep {
-  color: var(--tint);
-}
-:root[data-theme='light'][data-mood='night'] .topbar__pill {
-  background: #24205a;
-}
 @media (prefers-reduced-motion: reduce) {
   .topbar__pill {
     transition: none;
@@ -276,8 +245,4 @@
   .topbar__pill::after {
     animation: none !important;
   }
-}
-:root[data-theme='light'][data-mood='night'] .topbar__link.active,
-:root[data-theme='light'][data-mood='night'] .topbar__keep {
-  color: #c3b8ff;
 }
