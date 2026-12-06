@@ -1,0 +1,204 @@
+/* Client card scene (ClientSky.jsx): ink only, faint, behind the content. */
+.client-detail {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.client-detail > :not(.client-sky) {
+  position: relative;
+  z-index: 1;
+}
+.client-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  container-type: size;
+  pointer-events: none;
+  color: var(--text);
+}
+.client-sky > span {
+  position: absolute;
+}
+:root:not([data-mood]) .client-sky {
+  --tint: var(--text);
+}
+
+/* rain */
+.client-sky__drop {
+  top: -20px;
+  width: 1px;
+  height: 16px;
+  background: var(--tint);
+  opacity: 0.22;
+  --lean: 14deg;
+  transform: rotate(var(--lean));
+  animation: client-sky-fall var(--t) linear var(--d) infinite;
+}
+.client-sky__drop--storm {
+  --lean: 24deg;
+}
+@keyframes client-sky-fall {
+  to { transform: translate(-60px, calc(100cqh + 40px)) rotate(var(--lean)); }
+}
+.client-sky__bolt {
+  top: 30px;
+  right: 70px;
+  width: 22px;
+  height: 36px;
+  color: var(--negative);
+  opacity: 0;
+  animation: client-sky-bolt 6s steps(1) infinite;
+}
+@keyframes client-sky-bolt {
+  0%, 90% { opacity: 0; }
+  91%, 93% { opacity: 0.8; }
+  92%, 94% { opacity: 0.1; }
+}
+
+/* clouds, sun, birds, moon */
+.client-sky__cloud {
+  width: 80px;
+  height: 40px;
+  opacity: 0.5;
+  animation: client-sky-cloud 30s linear infinite alternate;
+}
+.client-sky__cloud--big {
+  width: 115px;
+  height: 58px;
+}
+.client-sky__cloud-fill { fill: var(--surface); }
+.client-sky__cloud-fill--dark { fill: color-mix(in srgb, var(--text) 14%, var(--surface)); }
+@keyframes client-sky-cloud {
+  from { transform: translateX(-40px); }
+  to { transform: translateX(40px); }
+}
+.client-sky__sun {
+  top: 18px;
+  right: 24px;
+  width: 64px;
+  height: 64px;
+  color: var(--tint);
+  opacity: 0.55;
+}
+.client-sky__rays {
+  transform-origin: 0 0;
+  animation: client-sky-turn 40s linear infinite;
+}
+@keyframes client-sky-turn {
+  to { transform: rotate(360deg); }
+}
+.client-sky__bird {
+  width: 16px;
+  height: 7px;
+  opacity: 0.4;
+  animation: client-sky-flap 1.2s ease-in-out infinite alternate;
+}
+@keyframes client-sky-flap {
+  to { transform: scaleY(0.4); }
+}
+.client-sky__moon {
+  top: 22px;
+  right: 26px;
+  width: 34px;
+  height: 34px;
+  color: var(--tint);
+  opacity: 0.6;
+}
+.client-sky__star {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--tint);
+  animation: client-sky-twinkle var(--t) ease-in-out var(--d) infinite alternate;
+}
+@keyframes client-sky-twinkle {
+  from { opacity: 0.1; }
+  to { opacity: 0.7; }
+}
+
+/* petals, leaves, snow */
+.client-sky__drift {
+  top: -24px;
+  opacity: 0.5;
+  animation: client-sky-drift var(--t) linear var(--d) infinite;
+}
+@keyframes client-sky-drift {
+  25% { margin-left: 22px; }
+  50% { margin-left: -10px; }
+  75% { margin-left: 26px; }
+  to { transform: translateY(calc(100cqh + 50px)) rotate(var(--rot)); }
+}
+.client-sky__drift--gust {
+  animation-name: client-sky-gust;
+}
+@keyframes client-sky-gust {
+  from { transform: translate(-60px, 0) rotate(0); }
+  to { transform: translate(260px, calc(100cqh + 50px)) rotate(var(--rot)); }
+}
+.client-sky__petal {
+  width: 8px;
+  height: 6px;
+  border-radius: 70% 0 70% 0;
+  background: color-mix(in srgb, #ffd6e4 70%, var(--tint));
+}
+.client-sky__leaf {
+  width: 14px;
+  height: 14px;
+  color: var(--tint);
+}
+.client-sky__leaf--dry {
+  color: #a08a5a;
+}
+.client-sky__flake {
+  top: -10px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--tint);
+  opacity: 0.35;
+  animation: client-sky-snow var(--t) linear var(--d) infinite;
+}
+.client-sky__flake--blizzard {
+  animation-name: client-sky-blizzard;
+}
+@keyframes client-sky-snow {
+  50% { margin-left: 18px; }
+  to { transform: translateY(calc(100cqh + 20px)); }
+}
+@keyframes client-sky-blizzard {
+  to { transform: translate(-120px, calc(100cqh + 20px)); }
+}
+
+/* Classic: ruled paper, ink drops while money is owed */
+.client-sky__rule {
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.05;
+}
+.client-sky__blot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  animation: client-sky-blot 9s ease-out var(--d) infinite;
+}
+@keyframes client-sky-blot {
+  0% { opacity: 0; transform: scale(0.2); }
+  8% { opacity: 0.14; transform: scale(1); }
+  60% { opacity: 0.07; transform: scale(9); }
+  100% { opacity: 0; transform: scale(12); }
+}
+
+.client-sky--still *,
+.client-sky--still > span {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-sky *,
+  .client-sky > span {
+    animation-play-state: paused !important;
+  }
+}
