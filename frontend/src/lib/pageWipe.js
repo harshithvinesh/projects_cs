@@ -3,6 +3,10 @@
 // only run these with effects on and without reduced motion. Everything is plain DOM on document.body, so
 // it never touches React's tree and is removed when done.
 
+import { moonPhaseAt, skyAt } from './sky';
+import { skyNow } from './skyClock';
+import { moonLitPath } from './sunShape';
+
 const rnd = (a, b) => a + Math.random() * (b - a);
 function el(parent, css, html = '') {
   const d = document.createElement('div');
@@ -27,6 +31,81 @@ function ensureFilter() {
 }
 
 // Each sweep: cover(fx, origin) resolves once the page is hidden; uncover() reveals the new one.
+const inOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const tween = (ms, fn) =>
+  new Promise((done) => {
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / ms);
+      fn(inOut(t));
+      if (t < 1) requestAnimationFrame(step);
+      else done();
+    };
+    requestAnimationFrame(step);
+  });
+
+/** The Overview's moon, if it is on screen: centre and radius inside `fx`, in px. */
+function skyMoon(fx) {
+  const m = document.querySelector('.summer-sky__moon');
+  if (!m) return null;
+  const b = m.getBoundingClientRect(), f = fx.getBoundingClientRect();
+  if (!b.width) return null;
+  return { node: m, x: b.left - f.left + b.width / 2, y: b.top - f.top + b.height / 2, r: (b.width * 100) / 220 };
+}
+
+// Sunny at night (18:30–06:00, when the sky shows the moon): the moon grows from its spot and its lit edge
+// thins to a new moon, covering the page in night; then it shrinks back as the crescent returns.
+// Demo: docs/design/mood-demos/sunny-night-transitions.html (B).
+function sunnyNight(fx) {
+  const W = fx.clientWidth, H = fx.clientHeight;
+  const p0 = moonPhaseAt(skyNow());
+  const lit0 = Math.min(p0, 1 - p0); // how far from new moon; the crescent thins to 0 and comes back
+  const waxing = p0 < 0.5;
+  const phaseAt = (k) => (waxing ? lit0 * k : 1 - lit0 * k);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', H);
+  svg.style.cssText = 'position:absolute;inset:0;overflow:visible';
+  const g = document.createElementNS(ns, 'g');
+  const disc = document.createElementNS(ns, 'circle');
+  disc.setAttribute('fill', 'var(--bg)');
+  disc.setAttribute('stroke', 'var(--line)');
+  const lit = document.createElementNS(ns, 'path');
+  lit.setAttribute('fill', 'var(--text)');
+  g.append(disc, lit);
+  svg.append(g);
+  const corner = { x: W - Math.min(160, W * 0.2), y: 40, r: 0 };
+  const draw = (at, r, k) => {
+    g.setAttribute('transform', `translate(${at.x} ${at.y})`);
+    disc.setAttribute('r', r);
+    lit.setAttribute('d', moonLitPath(phaseAt(k), r));
+  };
+  const reach = (at) => Math.hypot(Math.max(at.x, W - at.x), Math.max(at.y, H - at.y)) + 24;
+  let hidden;
+  return {
+    async cover() {
+      const m = skyMoon(fx);
+      const from = m ?? corner;
+      hidden = m?.node;
+      if (hidden) hidden.style.visibility = 'hidden';
+      fx.appendChild(svg);
+      const R = reach(from);
+      await tween(700, (t) => draw(from, from.r + (R - from.r) * t, 1 - Math.min(1, t * 1.15)));
+    },
+    async uncover() {
+      if (hidden) hidden.style.visibility = '';
+      const m = skyMoon(fx);
+      const to = m ?? corner;
+      hidden = m?.node;
+      if (hidden) hidden.style.visibility = 'hidden';
+      const R = reach(to);
+      await tween(740, (t) => draw(to, R + (to.r - R) * t, t));
+      if (hidden) hidden.style.visibility = '';
+    },
+  };
+}
+
 const WIPES = {
   rainy(fx) {
     let sheet;
@@ -170,7 +249,8 @@ export async function runPageWipe(mood, { area, origin }, swap) {
   fx.style.cssText = `position:fixed;left:${area.left}px;top:${area.top}px;width:${area.width}px;height:${area.height}px;z-index:60;pointer-events:none;overflow:hidden`;
   document.body.appendChild(fx);
   try {
-    const w = (WIPES[mood] ?? WIPES.classic)(fx, { x: origin.x - area.left, y: Math.max(0, origin.y - area.top) });
+    const night = mood === 'sunny' && skyAt(skyNow()).body === 'moon';
+    const w = (night ? sunnyNight : (WIPES[mood] ?? WIPES.classic))(fx, { x: origin.x - area.left, y: Math.max(0, origin.y - area.top) });
     await w.cover();
     swap();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
