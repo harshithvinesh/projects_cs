@@ -1,0 +1,390 @@
+/* Autumn sky (Autumn mood): a lo-fi study desk whose iced latte is the budget left
+   (spec: 2026-12-06-autumn-winter-skies-design.md). Ink and paper with Autumn's --tint; warm lamp light,
+   dry wood and the coffee are its only colours of its own. */
+.autumn-sky {
+  --body-max: 109px; /* useSkyArea's measure; the desk is fitted to the area in AutumnSky.jsx */
+  --sky-h: 100%;
+  --as-paper: #1a1a18;
+  --as-dry: #8a6a4a;
+  --as-warm: #ffcf6b;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--sky-h);
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+:root[data-theme='light'] .autumn-sky {
+  --as-paper: #fffdf7;
+  --as-dry: #7a5a3a;
+  --as-warm: #f2a93b;
+}
+.autumn-sky__drawing {
+  position: absolute;
+  overflow: visible;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ink and paper */
+.autumn-ink {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.autumn-ink--faint {
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.autumn-ink--frame {
+  stroke-width: 2.4;
+}
+.autumn-ink--mullion,
+.autumn-ink--tail {
+  stroke-width: 2;
+}
+.autumn-ink--arm {
+  stroke-width: 2.6;
+}
+.autumn-ink--glass {
+  stroke-width: 1.8;
+}
+.autumn-ink--eyes {
+  stroke-width: 1.2;
+}
+.autumn-ink--pages {
+  stroke-width: 0.9;
+  opacity: 0.55;
+}
+.autumn-paper {
+  fill: var(--as-paper);
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.autumn-paper--thin {
+  stroke-width: 1.2;
+}
+.autumn-tint {
+  fill: var(--tint);
+}
+.autumn-tint--lined {
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.autumn-blush {
+  fill: var(--tint);
+  opacity: 0.45;
+}
+
+/* window and tree */
+.autumn-outside {
+  fill: color-mix(in srgb, var(--tint) 16%, var(--as-paper));
+}
+.autumn-sun {
+  fill: var(--as-warm);
+  opacity: 0.55;
+}
+.autumn-hill {
+  fill: color-mix(in srgb, var(--tint) 30%, var(--as-paper));
+  stroke: var(--text);
+  stroke-width: 1;
+}
+.autumn-trunk {
+  fill: none;
+  stroke: var(--as-dry);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.autumn-branch {
+  fill: none;
+  stroke: var(--as-dry);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.autumn-leaf {
+  stroke: var(--text);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.autumn-leaf--1 {
+  fill: var(--tint);
+}
+.autumn-leaf--2 {
+  fill: color-mix(in srgb, var(--tint) 55%, var(--as-dry));
+}
+.autumn-leaf--3 {
+  fill: var(--as-dry);
+}
+.autumn-fall {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: autumn-fall 7s linear infinite;
+}
+@keyframes autumn-fall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(-26px, 80px) rotate(160deg);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-6px, 160px) rotate(320deg);
+    opacity: 0;
+  }
+}
+.autumn-gust {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: autumn-gust 1.5s ease-in forwards;
+}
+@keyframes autumn-gust {
+  to {
+    transform: translate(var(--gx), var(--gy)) rotate(var(--gr));
+    opacity: 0;
+  }
+}
+
+/* sticky notes */
+.autumn-note--warm {
+  fill: var(--as-warm);
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+.autumn-note__top {
+  font: 700 8px var(--font-body);
+  fill: #1a1a1a;
+}
+.autumn-note__bottom {
+  font: 700 11px var(--font-body);
+  fill: #1a1a1a;
+}
+.autumn-note__pep {
+  font: 600 9px var(--font-body);
+  fill: var(--text);
+}
+
+/* lamp, desk, books, cat */
+.autumn-cone {
+  fill: var(--as-warm);
+  opacity: 0.13;
+}
+.autumn-bulb {
+  fill: var(--as-warm);
+}
+.autumn-desk {
+  fill: var(--as-dry);
+  stroke: var(--text);
+  stroke-width: 1.6;
+}
+.autumn-desk--book {
+  stroke-width: 1.3;
+}
+.autumn-book {
+  font: 700 7px var(--font-mono);
+  letter-spacing: 0.12em;
+}
+.autumn-book--tint {
+  fill: var(--tint-text);
+}
+.autumn-book--dry {
+  fill: #fbfaf7;
+}
+.autumn-zz {
+  font: 700 10px var(--font-body);
+  fill: var(--text-muted);
+  animation: autumn-zz 2.4s ease-out infinite;
+}
+.autumn-zz--small {
+  font-size: 8px;
+  animation-delay: -1.2s;
+}
+@keyframes autumn-zz {
+  from {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(6px, -14px);
+    opacity: 0;
+  }
+}
+.autumn-pencil {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  animation: autumn-scribble 0.5s ease-in-out infinite alternate;
+}
+@keyframes autumn-scribble {
+  from {
+    transform: rotate(-4deg) translateX(-2px);
+  }
+  to {
+    transform: rotate(3deg) translateX(2px);
+  }
+}
+.autumn-pencil__ink,
+.autumn-pencil__tint {
+  stroke-linecap: round;
+}
+.autumn-pencil__ink {
+  stroke: var(--text);
+  stroke-width: 4.4;
+}
+.autumn-pencil__tint {
+  stroke: var(--tint);
+  stroke-width: 3;
+}
+.autumn-pencil__tip {
+  fill: var(--text);
+}
+
+/* the latte */
+.autumn-latte__coffee {
+  fill: color-mix(in srgb, var(--tint) 55%, #5a3a24);
+}
+.autumn-latte__milk {
+  fill: color-mix(in srgb, var(--tint) 18%, #f6ead8);
+}
+.autumn-ice__cube {
+  fill: color-mix(in srgb, #ffffff 40%, transparent);
+  stroke: var(--text);
+  stroke-width: 1;
+}
+.autumn-ice > g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.autumn-ice.is-jiggling .autumn-ice__cube {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: autumn-jiggle 0.42s ease-in-out;
+}
+.autumn-ice.is-jiggling g + g .autumn-ice__cube {
+  animation-delay: 70ms;
+  --jr: 16deg;
+}
+@keyframes autumn-jiggle {
+  50% {
+    transform: rotate(var(--jr, -16deg)) translateY(-2px);
+  }
+}
+.autumn-fizz__bubble {
+  fill: none;
+  stroke: #f6ead8;
+  stroke-width: 1;
+  opacity: 0;
+  animation: autumn-fizz 0.8s ease-out forwards;
+}
+@keyframes autumn-fizz {
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--fx), var(--fy));
+    opacity: 0;
+  }
+}
+.autumn-sleeve__band {
+  stroke: var(--tint);
+  stroke-width: 1.6;
+}
+.autumn-sleeve__pct {
+  font: 600 8px var(--font-mono);
+  letter-spacing: 0.06em;
+  fill: var(--text);
+}
+.autumn-straw__ink,
+.autumn-straw__tint,
+.autumn-straw__stripe {
+  fill: none;
+  stroke-linecap: round;
+}
+.autumn-straw__ink {
+  stroke: var(--text);
+  stroke-width: 7;
+}
+.autumn-straw__tint {
+  stroke: var(--tint);
+  stroke-width: 4.6;
+}
+.autumn-straw__stripe {
+  stroke: var(--as-paper);
+  stroke-width: 4.6;
+  stroke-dasharray: 5 5;
+}
+
+/* speech bubble */
+.autumn-bubble {
+  transform-box: fill-box;
+  transform-origin: 20% 100%;
+  animation: autumn-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes autumn-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.autumn-bubble__shape {
+  fill: var(--as-paper);
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.autumn-bubble__patch {
+  fill: var(--as-paper);
+}
+.autumn-bubble__text {
+  font: 600 11px var(--font-body);
+  fill: var(--text);
+}
+
+/* still with effects off or reduced motion; paused in a hidden tab */
+.autumn-sky--still * {
+  animation: none;
+}
+.autumn-sky--still .autumn-fall,
+.autumn-sky--still .autumn-fizz,
+.autumn-sky--still .autumn-zz {
+  display: none;
+}
+.autumn-sky--paused * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .autumn-sky * {
+    animation: none;
+  }
+  .autumn-sky .autumn-fall,
+  .autumn-sky .autumn-fizz,
+  .autumn-sky .autumn-gust,
+  .autumn-sky .autumn-zz {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .autumn-sky {
+    --body-max: 70px;
+  }
+}
