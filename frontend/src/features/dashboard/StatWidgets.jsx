@@ -1,6 +1,8 @@
 import { ArrowDownLeft, ArrowUpRight, PiggyBank } from 'lucide-react';
 import { ErrorState } from '../../components/ui/States';
 import { formatINR } from '../../lib/money';
+import { useMood } from '../../app/useMood';
+import { SavedScene } from '../mood/TintMoments';
 import { Change, StatCard } from './OverviewTop';
 
 // The Earned · Spent · Saved cards as board widgets (they share the period summary).
@@ -60,6 +62,7 @@ function SavedDelta({ s }) {
 }
 
 export function SavedStat({ summary }) {
+  const { effects } = useMood();
   if (summary.isError) return <StatError summary={summary} />;
   return (
     <StatCard
@@ -68,6 +71,7 @@ export function SavedStat({ summary }) {
       paise={summary.data?.savedPaise}
       loading={summary.isPending}
       highlight
+      scene={effects ? <SavedScene /> : null}
       delta={summary.data && <SavedDelta s={summary.data} />}
     />
   );

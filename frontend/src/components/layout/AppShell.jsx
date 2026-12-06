@@ -8,6 +8,7 @@ import QuickAddModal from '../../features/quick-add/QuickAddModal';
 import MoodPrompt from '../../features/mood/MoodPrompt';
 import { useSeasonKey, useSeasonNav, useTabMarker } from '../../features/mood/useSeasonNav';
 import { FLOWER, MOON } from '../../lib/pageWipe';
+import { SeasonPlus, TintTide } from '../../features/mood/TintMoments';
 import './AppShell.css';
 
 // Only screens that exist are listed; Inbox appears when it's built (docs/PRD.md §7).
@@ -75,8 +76,9 @@ export default function AppShell() {
           >
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <button type="button" className="btn btn--primary btn--sm topbar__add" onClick={() => setQuickAdd('EXPENSE')}>
-            <Plus size={16} aria-hidden="true" />
+          <button type="button" className="btn btn--primary btn--sm topbar__add tint-tide" onClick={() => setQuickAdd('EXPENSE')}>
+            <TintTide />
+            <SeasonPlus size={16} />
             <span>Add</span>
           </button>
           <button type="button" className="icon-btn topbar__logout" onClick={handleLogout} aria-label="Log out" title="Log out">
