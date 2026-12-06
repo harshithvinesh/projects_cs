@@ -4,7 +4,6 @@ import {
   BriefcaseBusiness,
   Check,
   LayoutGrid,
-  Plus,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -24,6 +23,7 @@ import { useLayout } from "./board/useLayout";
 import { DEFAULT_LAYOUT, compact, repair } from "./board/layout";
 import Button from "../../components/ui/Button";
 import { errorMessage } from "../../api/client";
+import { SeasonPlus, TintTide } from "../mood/TintMoments";
 import "./dashboard.css";
 
 const PERIODS = [
@@ -94,10 +94,11 @@ export default function DashboardPage() {
               <button
                 key={value}
                 type="button"
-                className="chip-btn"
+                className="chip-btn tint-tide"
                 aria-pressed={period === value}
                 onClick={() => setPeriod(value)}
               >
+                <TintTide />
                 {label}
               </button>
             ))}
@@ -159,11 +160,12 @@ export default function DashboardPage() {
               </button>
               <button
                 type="button"
-                className="btn btn--primary btn--sm"
+                className="btn btn--primary btn--sm tint-tide"
                 onClick={() => openQuickAdd("EXPENSE")}
                 aria-label="Add expense"
               >
-                <Plus size={16} aria-hidden="true" />
+                <TintTide />
+                <SeasonPlus size={16} />
                 <span>Add expense</span>
               </button>
             </>

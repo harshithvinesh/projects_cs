@@ -1,0 +1,417 @@
+/* Tint moments (F30): see TintMoments.jsx. Ink here is --tint-text, the colour already drawn on the tint. */
+
+/* ---------- tinted buttons: the tide rolls in, the + turns into the season ---------- */
+.tint-tide {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.tint-tide__waves {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.tint-tide__wave {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 150%;
+  transition: transform 700ms cubic-bezier(0.65, 0, 0.25, 1) 100ms;
+}
+.tint-tide__wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.tint-tide__wave--a {
+  color: color-mix(in srgb, var(--tint-text) 55%, var(--tint));
+}
+.tint-tide__wave--b {
+  color: var(--tint-text);
+  transition-delay: 0s;
+}
+.season-plus {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.season-plus > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition:
+    transform 450ms cubic-bezier(0.65, 0, 0.25, 1),
+    opacity 300ms;
+}
+.season-plus__glyph {
+  opacity: 0;
+  transform: rotate(-120deg) scale(0.4);
+}
+.season-plus__glyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.season-plus__eye {
+  fill: var(--tint-text);
+}
+
+/* On: hover (mouse only) or keyboard focus; a chip only while it's the pressed one. */
+.tint-tide:not(.chip-btn[aria-pressed='false']):has(.tint-tide__waves):focus-visible {
+  color: var(--tint);
+}
+.tint-tide:not(.chip-btn[aria-pressed='false']):focus-visible .tint-tide__wave {
+  transform: translateX(100%);
+  transition-delay: 0s;
+}
+.tint-tide:not(.chip-btn[aria-pressed='false']):focus-visible .tint-tide__wave--b {
+  transition-delay: 100ms;
+}
+.tint-tide:focus-visible .season-plus__plus {
+  opacity: 0;
+  transform: rotate(120deg) scale(0.4);
+}
+.tint-tide:focus-visible .season-plus__glyph {
+  opacity: 1;
+  transform: none;
+  transition-delay: 150ms;
+}
+.tint-tide:focus-visible .season-plus__eye {
+  fill: var(--tint);
+}
+@media (hover: hover) {
+  .tint-tide:not(.chip-btn[aria-pressed='false']):has(.tint-tide__waves):hover {
+    color: var(--tint);
+    opacity: 1;
+  }
+  .tint-tide:not(.chip-btn[aria-pressed='false']):hover .tint-tide__wave {
+    transform: translateX(100%);
+    transition-delay: 0s;
+  }
+  .tint-tide:not(.chip-btn[aria-pressed='false']):hover .tint-tide__wave--b {
+    transition-delay: 100ms;
+  }
+  .tint-tide:hover .season-plus__plus {
+    opacity: 0;
+    transform: rotate(120deg) scale(0.4);
+  }
+  .tint-tide:hover .season-plus__glyph {
+    opacity: 1;
+    transform: none;
+    transition-delay: 150ms;
+  }
+  .tint-tide:hover .season-plus__eye {
+    fill: var(--tint);
+  }
+}
+
+/* ---------- budget bar: the season lives inside the spent liquid ---------- */
+.budget-life {
+  position: absolute;
+  inset: 0;
+  color: var(--tint-text);
+  pointer-events: none;
+}
+.budget-life > * {
+  position: absolute;
+}
+.budget-life__drop {
+  top: -8px;
+  width: 1.5px;
+  height: 7px;
+  background: currentColor;
+  opacity: 0.5;
+  animation: budget-life-drop 1.8s ease-in var(--d) infinite;
+}
+@keyframes budget-life-drop {
+  70% { transform: translateY(16px); opacity: 0.5; }
+  71%, 100% { transform: translateY(16px); opacity: 0; }
+}
+.budget-life__ring {
+  bottom: 3px;
+  width: 10px;
+  height: 3px;
+  margin-left: -4px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  animation: budget-life-ring 1.8s ease-out var(--d) infinite;
+}
+@keyframes budget-life-ring {
+  0%, 70% { opacity: 0; transform: scale(0.3); }
+  75% { opacity: 0.5; }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+.budget-life__glint {
+  top: 0;
+  bottom: 0;
+  left: -50px;
+  width: 40px;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, #fff 55%, transparent), transparent);
+  animation: budget-life-glint 3.6s cubic-bezier(0.65, 0, 0.25, 1) infinite;
+}
+@keyframes budget-life-glint {
+  60%, 100% { left: 105%; }
+}
+.budget-life__float {
+  top: 4px;
+  left: -12px;
+  width: 10px;
+  height: 10px;
+  opacity: 0.45;
+  animation: budget-life-float var(--t) linear var(--d) infinite;
+}
+@keyframes budget-life-float {
+  0% { left: -12px; transform: translateY(0) rotate(0); }
+  25% { transform: translateY(2px) rotate(40deg); }
+  50% { transform: translateY(-1px) rotate(90deg); }
+  75% { transform: translateY(2px) rotate(150deg); }
+  100% { left: 102%; transform: translateY(0) rotate(200deg); }
+}
+.budget-life__petal {
+  position: absolute;
+  width: 9px;
+  height: 6px;
+  border-radius: 70% 0 70% 0;
+  background: currentColor;
+}
+.budget-life__frost {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 70px;
+  opacity: 0.5;
+  animation: budget-life-frost 5s ease-in-out infinite alternate;
+}
+.budget-life__frost path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+@keyframes budget-life-frost {
+  from { clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.budget-life__star {
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: budget-life-star var(--t) ease-in-out var(--d) infinite alternate;
+}
+@keyframes budget-life-star {
+  from { opacity: 0.05; }
+  to { opacity: 0.6; }
+}
+.budget-life__ink {
+  left: 0;
+  right: 0;
+  top: 9px;
+  height: 6px;
+  overflow: hidden;
+}
+.budget-life__ink svg {
+  width: 200%;
+  height: 100%;
+  animation: budget-life-ink 4s linear infinite;
+}
+.budget-life__ink path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.5;
+}
+@keyframes budget-life-ink {
+  to { transform: translateX(-50%); }
+}
+.budget-card--still .budget-life,
+.budget-card--paused .budget-life * {
+  animation-play-state: paused;
+}
+.budget-card--still .budget-life {
+  display: none;
+}
+
+/* ---------- Saved card: a coin drops in, then the season rises in ink ---------- */
+.stat-card--scene {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.stat-card--scene .badge-icon {
+  position: relative;
+}
+.saved-coin {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border: 1.4px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.saved-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: var(--tint-text);
+  pointer-events: none;
+}
+.saved-scene > * {
+  position: absolute;
+  opacity: 0;
+  transition:
+    opacity 400ms,
+    transform 900ms cubic-bezier(0.65, 0, 0.25, 1);
+}
+.saved-scene__sun {
+  right: 30px;
+  bottom: -60px;
+  width: 110px;
+  height: 110px;
+  transform: translateY(40px);
+  --to: translateY(0);
+  --o: 0.2;
+}
+.saved-scene__rays {
+  animation: saved-turn 30s linear infinite;
+}
+@keyframes saved-turn {
+  to { transform: rotate(360deg); }
+}
+.saved-scene__moon {
+  right: 40px;
+  top: 30px;
+  width: 60px;
+  height: 60px;
+  transform: translateY(70px);
+  --to: translateY(0);
+  --o: 0.25;
+}
+.saved-scene__dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: scale(0);
+  --to: scale(1);
+}
+.saved-scene__drop {
+  top: -16px;
+  width: 1.5px;
+  height: 12px;
+  background: currentColor;
+  transform: rotate(12deg);
+}
+.saved-scene__flake {
+  top: -10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.saved-scene__leaf {
+  top: -20px;
+  width: 16px;
+  height: 16px;
+}
+.saved-scene__flower {
+  right: 36px;
+  bottom: -6px;
+  width: 70px;
+  height: 110px;
+  transform: translateY(60px);
+  --to: translateY(0);
+  --o: 0.25;
+}
+.saved-scene__bloom {
+  transform-origin: 35px 30px;
+  transform: scale(0);
+  transition: transform 600ms cubic-bezier(0.65, 0, 0.25, 1) 600ms;
+}
+.saved-scene__ink {
+  right: -40px;
+  bottom: -40px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  --to: scale(16);
+  --o: 0.1;
+}
+@media (hover: hover) {
+  .stat-card--scene:hover .saved-scene > * {
+    opacity: var(--o, 0.22);
+    transform: var(--to, none);
+    transition-delay: var(--d, 0s);
+  }
+  .stat-card--scene:hover .saved-scene__drop {
+    opacity: 0.25;
+    animation: saved-drop 1.3s linear var(--d) infinite;
+  }
+  .stat-card--scene:hover .saved-scene__flake {
+    opacity: 0.3;
+    animation: saved-flake 4s linear var(--d) infinite;
+  }
+  .stat-card--scene:hover .saved-scene__leaf {
+    opacity: 0.3;
+    animation: saved-leaf 3.4s linear var(--d) infinite;
+  }
+  .stat-card--scene:hover .saved-scene__bloom {
+    transform: scale(1);
+  }
+  .stat-card--scene:hover .saved-coin {
+    animation: saved-coin 700ms cubic-bezier(0.65, 0, 0.25, 1) 100ms;
+  }
+  .stat-card--scene:hover .badge-icon svg {
+    animation: saved-wiggle 500ms ease-in-out 650ms;
+  }
+}
+@keyframes saved-drop {
+  to { transform: translate(-30px, 260px) rotate(12deg); }
+}
+@keyframes saved-flake {
+  50% { margin-left: 12px; }
+  to { transform: translateY(260px); }
+}
+@keyframes saved-leaf {
+  30% { margin-left: 20px; }
+  60% { margin-left: -8px; }
+  to { transform: translateY(270px) rotate(400deg); }
+}
+@keyframes saved-coin {
+  0% { opacity: 0; transform: translateY(-10px); }
+  30% { opacity: 1; }
+  80% { opacity: 1; transform: translateY(14px) scaleY(0.6); }
+  100% { opacity: 0; transform: translateY(16px) scaleY(0.2); }
+}
+@keyframes saved-wiggle {
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tint-tide__waves,
+  .budget-life,
+  .saved-scene,
+  .saved-coin {
+    display: none;
+  }
+  .season-plus__plus {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .season-plus__glyph {
+    display: none;
+  }
+}
