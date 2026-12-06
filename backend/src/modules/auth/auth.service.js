@@ -7,7 +7,9 @@ const { DEFAULT_CATEGORIES } = require('../../lib/defaultCategories');
 const { verifyGoogleIdToken } = require('../../lib/googleAuth');
 const { isDemoEmail } = require('../../lib/demo');
 
-const BCRYPT_COST = 12;
+// 10 is the usual minimum and ~4x cheaper than 12, so a free-tier server can take a rush of
+// logins. Older cost-12 hashes are upgraded on the next successful login.
+const BCRYPT_COST = 10;
 const TOKEN_TTL = '1d';
 
 // Compared against when the email doesn't exist (or has no password), so every failed
@@ -75,6 +77,10 @@ async function login({ email, password }, { guard: lockGuard } = {}) {
     throw new AppError('UNAUTHORIZED', 401, 'Invalid email or password');
   }
   await guard?.recordSuccess(email);
+  if (bcrypt.getRounds(user.passwordHash) !== BCRYPT_COST) {
+    const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+  }
   return { token: signToken(user), user: publicUser(user) };
 }
 
