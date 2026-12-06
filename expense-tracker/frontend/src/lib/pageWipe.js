@@ -214,7 +214,7 @@ export function tabFx(mood, deco, from, to) {
   } else if (mood === 'night') {
     for (let k = 0; k < 7; k += 1) {
       const s = rnd(2, 3.5);
-      const st = el(deco, `left:${to.offsetLeft + rnd(-6, to.offsetWidth + 6)}px;top:${rnd(-10, H + 6)}px;width:${s}px;height:${s}px;border-radius:50%;background:var(--tint);box-shadow:0 0 6px var(--tint)`);
+      const st = el(deco, `left:${to.offsetLeft + rnd(-6, to.offsetWidth + 6)}px;top:${rnd(-10, H + 6)}px;width:${s}px;height:${s}px;border-radius:50%;background:var(--tint)`);
       gone(anim(st, [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], { duration: 1000, delay: 250 + k * 90 }), st);
     }
   }
