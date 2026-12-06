@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Eye, EyeOff, ChartNoAxesColumn, LayoutGrid, List, LogOut, Moon, Plus, Settings, Sun, UserRound, Users } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../app/useAuth';
@@ -6,6 +6,8 @@ import { useHideAmounts, useTheme } from '../../app/usePrefs';
 import Avatar from '../ui/Avatar';
 import QuickAddModal from '../../features/quick-add/QuickAddModal';
 import MoodPrompt from '../../features/mood/MoodPrompt';
+import { useSeasonKey, useSeasonNav, useTabMarker } from '../../features/mood/useSeasonNav';
+import { FLOWER, MOON } from '../../lib/pageWipe';
 import './AppShell.css';
 
 // Only screens that exist are listed; Inbox appears when it's built (docs/PRD.md §7).
@@ -26,6 +28,13 @@ export default function AppShell() {
   const [theme, toggleTheme] = useTheme();
   const [hidden, toggleHidden] = useHideAmounts();
   const [quickAdd, setQuickAdd] = useState(null); // null | 'EXPENSE' | 'INCOME' | 'CONSULTATION'
+  const navRef = useRef(null);
+  const pillRef = useRef(null);
+  const decoRef = useRef(null);
+  const seasonNav = useSeasonNav();
+  const season = useSeasonKey();
+  useTabMarker(navRef, pillRef, decoRef);
+  const keep = season === 'spring' ? FLOWER : season === 'night' ? MOON : '';
 
   const handleLogout = () => logout.mutate(undefined, { onSettled: () => navigate('/welcome', { replace: true }) });
   const current = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
@@ -36,12 +45,15 @@ export default function AppShell() {
         <span className="topbar__logo" aria-label="Know Your Money">
           KYM<i aria-hidden="true" />
         </span>
-        <nav className="topbar__nav" aria-label="Main navigation">
+        <nav ref={navRef} className="topbar__nav" aria-label="Main navigation">
+          <span ref={pillRef} className="topbar__pill" aria-hidden="true" />
           {NAV.map(({ to, label, end }) => (
-            <NavLink key={to} to={to} end={end} className="topbar__link">
+            <NavLink key={to} to={to} end={end} className="topbar__link" onClick={(e) => seasonNav(e, to, end)}>
+              {keep && <span className="topbar__keep" aria-hidden="true" dangerouslySetInnerHTML={{ __html: keep }} />}
               {label}
             </NavLink>
           ))}
+          <div ref={decoRef} className="topbar__deco" aria-hidden="true" />
         </nav>
         <div className="topbar__actions">
           <button
@@ -84,13 +96,13 @@ export default function AppShell() {
 
       <nav className="tabbar" aria-label="Main navigation">
         {NAV.slice(0, 1).map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className="tabbar__link">
+          <NavLink key={to} to={to} end={end} className="tabbar__link" onClick={(e) => seasonNav(e, to, end)}>
             <Icon size={20} aria-hidden="true" />
             <span>{label}</span>
           </NavLink>
         ))}
         {NAV.slice(1, 2).map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className="tabbar__link">
+          <NavLink key={to} to={to} className="tabbar__link" onClick={(e) => seasonNav(e, to)}>
             <Icon size={20} aria-hidden="true" />
             <span>{label}</span>
           </NavLink>
@@ -99,13 +111,13 @@ export default function AppShell() {
           <Plus size={24} />
         </button>
         {NAV.slice(2, 3).map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className="tabbar__link">
+          <NavLink key={to} to={to} className="tabbar__link" onClick={(e) => seasonNav(e, to)}>
             <Icon size={20} aria-hidden="true" />
             <span>{label}</span>
           </NavLink>
         ))}
         {NAV.slice(3, 4).map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className="tabbar__link">
+          <NavLink key={to} to={to} className="tabbar__link" onClick={(e) => seasonNav(e, to)}>
             <Icon size={20} aria-hidden="true" />
             <span>{label}</span>
           </NavLink>
