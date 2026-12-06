@@ -2,6 +2,7 @@
 // sky specs): they draw only there, so nothing ever sits behind text.
 import { useLayoutEffect, useState } from 'react';
 import { useCurrentUser } from '../../app/useAuth';
+import { cssZoom } from '../../lib/zoom';
 
 // Right edge of the text inside `els`, relative to `left` (element boxes are full width; text isn't).
 function textRight(els, left) {
@@ -27,19 +28,21 @@ function textRight(els, left) {
  */
 function measureArea(head, bodyPx) {
   const box = head.getBoundingClientRect();
+  const z = cssZoom(head); // screen pixels → the CSS pixels the skies are placed in
   const pad = 12;
   const name = head.querySelector('.ov-hello__name');
   const meta = head.querySelector('.ov-hello__meta');
   const top = [head.querySelector('.overview__crumb'), head.querySelector('.ov-hello > p')];
-  const right = box.width - 4;
-  const fullLeft = textRight([...top, name, meta], box.left) + pad;
+  const right = (box.width - 4) / z;
+  const height = box.height / z;
+  const fullLeft = textRight([...top, name, meta], box.left) / z + pad;
   if (right - fullLeft >= bodyPx * 2.2) {
-    return { left: fullLeft, right, height: box.height, body: bodyPx };
+    return { left: fullLeft, right, height, body: bodyPx };
   }
-  const bandH = name ? name.getBoundingClientRect().top - box.top - 4 : box.height;
+  const bandH = name ? (name.getBoundingClientRect().top - box.top) / z - 4 : height;
   // Smaller than the strip so the sun still rises and sets in it.
   const body = Math.max(28, Math.min(bodyPx, bandH * 0.6));
-  return { left: textRight(top, box.left) + pad, right, height: bandH, body };
+  return { left: textRight(top, box.left) / z + pad, right, height: bandH, body };
 }
 
 /**

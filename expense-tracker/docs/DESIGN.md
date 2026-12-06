@@ -104,6 +104,7 @@ flowchart TD
 - **Mobile (<768px):** a bottom tab bar with 4 tabs and a big central **+** button that opens quick-add.
 - **Overview board (F29):** below the welcome line and filters, every card is a widget on a 12-column grid (74 px rows, 12 px gaps) from 1100 px up; below that the cards stack in the account's saved order (2 columns from 768 px, 1 below).
 - **Edit layout:** cards get a dashed border, a × to remove and a resize corner; drag to move (a dashed slot shows where it lands, other cards are pushed down); a widget library below the board adds widgets. Phones and tablets reorder by press-and-hold + drag or ↑/↓ buttons. Keyboard: arrows move, Shift+arrows resize, Delete removes. **Done** saves, **Cancel** reverts, **Reset to default**. Card content is inert while editing.
+- **Wide screens (≥1440px):** the whole app shell (top bar and pages, content up to 1320px) is drawn at `zoom: 1.25` (`AppShell.css`), so it fills big monitors at the size the owner prefers. Full-screen overlays on `<body>` (water, mood effects) stay unzoomed. Code that measures inside the shell (mood skies in `useSkyArea`, Edit layout drag in `Board.jsx`, `LogoLoader`) divides screen pixels by `cssZoom()` from `src/lib/zoom.js`.
 
 ## 6. Forms
 - Labels always sit above inputs; never use a placeholder as the only label.

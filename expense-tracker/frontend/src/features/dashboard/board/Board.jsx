@@ -20,6 +20,7 @@ import {
   removeWidget,
   stackedOrder,
 } from './layout';
+import { cssZoom } from '../../../lib/zoom';
 import './board.css';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -43,7 +44,7 @@ function useWidth(ref) {
     if (!el) return undefined;
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
-    setWidth(el.getBoundingClientRect().width);
+    setWidth(el.getBoundingClientRect().width / cssZoom(el));
     return () => observer.disconnect();
   }, [ref]);
   return width;
@@ -111,13 +112,14 @@ export default function Board({ layout, editing, onChange, ctx }) {
     const card = cardRefs.current[id];
     card.setPointerCapture?.(e.pointerId);
     const start = px(itemOf(layoutRef.current, id));
-    dragRef.current = { id, mode, start, sx: e.clientX, sy: e.clientY, before: layoutRef.current, last: null };
+    const z = cssZoom(boardRef.current); // pointer moves are in screen pixels, the grid in CSS pixels
+    dragRef.current = { id, mode, start, sx: e.clientX, sy: e.clientY, z, before: layoutRef.current, last: null };
     setLive({ id, ...start });
     const move = (ev) => {
       const d = dragRef.current;
       if (!d) return;
-      const dx = ev.clientX - d.sx;
-      const dy = ev.clientY - d.sy;
+      const dx = (ev.clientX - d.sx) / d.z;
+      const dy = (ev.clientY - d.sy) / d.z;
       const item = itemOf(layoutRef.current, id);
       let rect;
       let shown;
