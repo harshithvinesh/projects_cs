@@ -6,7 +6,7 @@ Know Your Money stores personal financial data, so security is part of every cha
 Please **don't open a public issue** for a security bug. Email the maintainer (address on the GitHub profile) with steps to reproduce. You'll get a reply within 3 days, and credit once it's fixed if you'd like.
 
 ## What protects users today
-- **Login:** bcrypt (cost 12); the session is an `httpOnly`, `SameSite=Lax`, `Secure` (in production) cookie that JavaScript can't read; `JWT_SECRET` is required, no fallback. Google sign-in tokens are checked for signature, audience, issuer, expiry and verified email.
+- **Login:** bcrypt (cost 10, light enough for a free-tier server; older cost-12 hashes are upgraded on the next successful login); the session is an `httpOnly`, `SameSite=Lax`, `Secure` (in production) cookie that JavaScript can't read; `JWT_SECRET` is required, no fallback. Google sign-in tokens are checked for signature, audience, issuer, expiry and verified email.
 - **Guessing and abuse:** per-IP limits on login/register (10/min); per-user (or per-IP) limit on the rest (300/15 min); an email is locked for 15 minutes after 5 wrong passwords within the current and previous 15-minute windows, whether or not it exists (no account discovery; only a keyed hash of the email is stored); limits and locks are kept in Postgres, so every API copy shares them and restarts don't reset them; same error and timing for unknown email and wrong password.
 - **Data isolation:** every query is filtered by the logged-in user; another user's record is always 404. Tests prove it for every module.
 - **Input:** zod validation on every route; size limits on request bodies; Prisma parameterised queries (no SQL injection); React escapes output.
