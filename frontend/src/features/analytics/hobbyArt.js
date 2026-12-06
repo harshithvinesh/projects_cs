@@ -1,5 +1,5 @@
 // Seasonal hobbies for the Analytics hero on every mood but Autumn (Autumn keeps PressedLeaves.jsx).
-// Demo: docs/design/mood-demos/analytics-hobbies.html. Each month is one piece of the hobby, drawn from
+// Demos: docs/design/mood-demos/analytics-hobbies.html (pieces), hobby-holders.html (what holds them). Each month is one piece of the hobby, drawn from
 // the share of earnings kept (full at 40%), like the pressed leaves. The SVG strings are built from
 // numbers only (never user text), so they are safe to inject.
 
@@ -16,15 +16,17 @@ export const HOBBIES = {
     empty: 'Your first boat sets sail at the end of this month.',
     scale: 1.5,
     move: 'hb-bob',
+    tilt: 0,
   },
   SUNNY: {
-    title: ['Sea', 'shells'],
-    head: 'KEPT, AS SHELLS ON THE SAND',
-    hint: '% of earnings kept · tap a shell',
-    legend: ['bigger and coloured in up to the share kept (full at 40%)', 'broken: spent more than earned'],
-    empty: 'Your first shell washes up at the end of this month.',
-    scale: 1.55,
-    move: 'an-month__swing',
+    title: ['Sea-glass', 'jars'],
+    head: 'KEPT, AS SEA GLASS IN JARS',
+    hint: '% of earnings kept · tap a jar',
+    legend: ['filled with sea glass up to the share kept (full at 40%)', 'cracked and empty: spent more than earned'],
+    empty: 'Your first jar starts filling at the end of this month.',
+    scale: 1.3,
+    move: '',
+    tilt: 0,
   },
   SPRING: {
     title: ['Seed', 'tray'],
@@ -34,6 +36,7 @@ export const HOBBIES = {
     empty: 'Your first seedling comes up at the end of this month.',
     scale: 1.5,
     move: 'an-month__swing',
+    tilt: -1.4,
   },
   WINTER: {
     title: ['Knitting a', 'scarf'],
@@ -43,6 +46,7 @@ export const HOBBIES = {
     empty: 'Your first stripe is knitted by the end of this month.',
     scale: 1,
     move: '',
+    tilt: 0.8,
   },
   NIGHT: {
     title: ['Star', 'chart'],
@@ -52,6 +56,7 @@ export const HOBBIES = {
     empty: 'Your first star comes out at the end of this month.',
     scale: 1.3,
     move: '',
+    tilt: 0,
   },
   CLASSIC: {
     title: ['Stamp', 'album'],
@@ -61,6 +66,7 @@ export const HOBBIES = {
     empty: 'Your first stamp goes in the album at the end of this month.',
     scale: 1.35,
     move: '',
+    tilt: -1,
   },
 };
 
@@ -70,7 +76,7 @@ export function hobbyLine(mood, pct, isCurrent) {
   const none = pct === null;
   const lines = {
     RAINY: [bad ? 'Capsized: you spent more than you earned.' : pct >= 25 ? 'Floating high and dry.' : pct >= 10 ? 'Sailing steady.' : 'Sitting low and taking on water.', ' Still afloat till the month ends.'],
-    SUNNY: [bad ? 'A broken shell: you spent more than you earned.' : pct >= 25 ? 'A big, bright one. One of your best months for keeping money.' : pct >= 10 ? 'A good shell for the jar.' : 'A small shell: most of what came in went out.', ' It goes in the jar at the end of the month.'],
+    SUNNY: [bad ? 'A cracked, empty jar: you spent more than you earned.' : pct >= 40 ? 'Full to the lid. One of your best months for keeping money.' : pct >= 20 ? 'Over half full.' : pct >= 10 ? 'A good handful of sea glass.' : 'Just a few pieces: most of what came in went out.', ' Still filling till the month ends.'],
     SPRING: [bad ? 'Wilted: you spent more than you earned.' : pct >= 25 ? 'In flower.' : pct >= 10 ? 'Putting out leaves.' : 'Just a sprout.', ' Still growing this month.'],
     WINTER: [bad ? 'A dropped stitch: you spent more than you earned.' : `${Math.round(full40(pct) * 12)} of 12 stitches in colour.`, ' Still on the needles.'],
     NIGHT: [bad ? 'A dim star behind a cloud: you spent more than you earned.' : pct >= 40 ? 'Shining at full brightness.' : pct >= 20 ? 'A bright star.' : 'A faint star.', ' Still rising this month.'],
@@ -82,28 +88,6 @@ export function hobbyLine(mood, pct, isCurrent) {
 
 const CLOUD = (x, y, s = 1) =>
   `<path class="ink-f" transform="translate(${x},${y}) scale(${s})" d="M-11,0 C-15,0 -15,-6 -10,-6 C-10,-11 -3,-12 -1,-8 C1,-13 9,-12 9,-6 C14,-7 15,0 10,0 Z"/>`;
-const fillUp = (id, d, h, f) =>
-  `<clipPath id="${id}"><rect x="-30" y="${f2(-h * f)}" width="60" height="${f2(h * f + 1)}"/></clipPath>` +
-  `<path class="ink-f" d="${d}"/><path class="tintf" clip-path="url(#${id})" d="${d}"/><path class="ink" d="${d}"/>`;
-
-function spiral(cx, cy, r0, turns) {
-  let d = '';
-  for (let k = 0; k <= 60; k += 1) {
-    const t = k / 60, a = t * turns * 2 * Math.PI, r = r0 * (1 - t);
-    d += `${k ? 'L' : 'M'}${f2(cx + r * Math.cos(a))},${f2(cy + r * Math.sin(a))}`;
-  }
-  return d;
-}
-const SHELLS = [
-  {
-    d: 'M0,0 L-3,-3 L-13,-14 C-11,-23 11,-23 13,-14 L3,-3 Z',
-    h: 21,
-    v: [-45, -30, -15, 0, 15, 30, 45].map((a) => { const r = (a * Math.PI) / 180; return `M0,-2 L${f2(16 * Math.sin(r))},${f2(-2 - 16 * Math.cos(r))}`; }).join(' '),
-    extra: '<path class="ink-f" d="M-3,-3 L-8,-1 L-7,-5 Z M3,-3 L8,-1 L7,-5 Z"/>',
-  },
-  { d: 'M0,0 C-10,-1 -11,-22 0,-25 C11,-22 10,-1 0,0 Z', h: 25, v: 'M0,-2 C-2,-9 2,-16 0,-23 M-1.5,-6 h-2 M-1.5,-10 h-2 M-1.5,-14 h-2 M-1.5,-18 h-2 M1.5,-8 h2 M1.5,-12 h2 M1.5,-16 h2', extra: '' },
-  { d: 'M-11,-2 C-14,-12 -8,-22 1,-22 C10,-22 13,-13 11,-6 C9,-1 3,0 -11,-2 Z', h: 22, v: spiral(1, -11, 9, 2.4), extra: '' },
-];
 const MOTIFS = [
   'M-11,-18 L-5,-26 L0,-21 L5,-28 L11,-18 M3,-33 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0',
   'M-9,-19 L9,-19 L6,-16 L-6,-16 Z M0,-19 L0,-36 L8,-21 Z M0,-34 L-7,-21 L0,-21 M-11,-15 q3,-1.5 6,0 t6,0 t6,0 t6,0',
@@ -135,16 +119,23 @@ export function hobbyPiece(mood, { i, pct: p, isCurrent, id }) {
       return s;
     }
     case 'SUNNY': {
-      const sh = SHELLS[i % SHELLS.length];
-      let s = `<g transform="scale(${f2(bad ? 0.85 : 0.72 + 0.4 * f)})">${sh.extra}`;
-      if (bad) {
-        s += `<path class="dry" d="${sh.d}"/><path class="thin" d="${sh.v}"/>`;
-        s += '<path class="perf" d="M2,-26 L3,-19 L-1,-16 L4,-12 L2,-8 L16,-8 L16,-26 Z"/><path class="ink" d="M2,-24 L3,-19 L-1,-16 L4,-12 L2,-8"/>';
-        s += '<path class="dry" d="M10,-3 L14,-6 L16,-2 L12,0 Z"/>';
-      } else {
-        s += fillUp(`${id}s${i}`, sh.d, sh.h, f) + `<path class="thin" d="${sh.v}"/>`;
+      // A jar on the shelf, filled with sea glass up to the share kept.
+      const jar = 'M-6,-46 L6,-46 L6,-41 C13,-39 14,-35 14,-30 L14,-3 C14,-1 12,0 10,0 L-10,0 C-12,0 -14,-1 -14,-3 L-14,-30 C-14,-35 -13,-39 -6,-41 Z';
+      let s = `<path class="ink-f" d="${jar}"/>`;
+      if (!bad && f > 0) {
+        const rnd = seeded(17 + i * 7);
+        const top = -2 - 36 * f;
+        let glass = '';
+        for (let k = 0, n = Math.round(4 + 22 * f); k < n; k += 1) {
+          const x = -11 + rnd() * 22, y = -3 - rnd() * (36 * f - 3);
+          glass += `<path class="glass" opacity="${f2(0.45 + rnd() * 0.55)}" d="M${f2(x)},${f2(y)} l3.2,-1.6 2.6,2 -1.6,3.2 -3.6,0 Z"/>`;
+        }
+        s += `<clipPath id="${id}j${i}"><path d="${jar}"/></clipPath><g clip-path="url(#${id}j${i})">${glass}<path class="thin" d="M-14,${f2(top)} H14"/></g>`;
       }
-      return `${s}</g>`;
+      if (bad) s += '<path class="ink" d="M5,-36 L1,-28 L5,-23 L2,-14"/>';
+      s += `<path class="ink" d="${jar}"/><rect class="${p === null ? 'ink-f' : 'ink'}" x="-7" y="-50" width="14" height="5" rx="1"/>`;
+      s += '<path class="thin" d="M-9,-36 C-11,-30 -11,-20 -10,-12"/>';
+      return s;
     }
     case 'SPRING': {
       let plant;
@@ -167,8 +158,8 @@ export function hobbyPiece(mood, { i, pct: p, isCurrent, id }) {
         }
       }
       return plant +
-        '<path class="ink-f" d="M-8,-9 L8,-9 L6,0 L-6,0 Z"/><path class="ink-f" d="M-9.5,-12.5 L9.5,-12.5 L9.5,-9 L-9.5,-9 Z"/>' +
-        '<path class="soil" d="M-8.5,-12.5 Q0,-15 8.5,-12.5 Z"/><path class="ink-f" d="M5,-12.5 L5,-18 L9.5,-18 L9.5,-15 L5,-15"/>';
+        '<path class="ink-f" d="M-11,-12.5 C-10.5,-3 -6,0 0,0 C6,0 10.5,-3 11,-12.5 Z"/><path class="thin" d="M-6,-10 l2,7 M0,-10 v8 M6,-10 l-2,7"/>' +
+        '<ellipse class="soil" cx="0" cy="-12.5" rx="10.5" ry="2.2"/><path class="ink" d="M-11,-12.5 H11"/>';
     }
     case 'WINTER': {
       const x0 = -35, w = 70, y0 = -50, h = 32, step = w / 12;
@@ -236,9 +227,32 @@ function seeded(n) {
   return () => (x = (x * 9301 + 49297) % 233280) / 233280;
 }
 
-/** The page behind the twelve pieces. bases: the y of each row's anchor; slots: [x, y] of each month's anchor. */
-export function hobbyBackdrop(mood, { W, H, bases, slots, currentIndex, scale }) {
+/** Where each month sits: the usual grid, or (Night owl) a planisphere wheel. */
+export function hobbyLayout(mood, { cols, SW, SH, X0, Y0, scale }) {
+  const rows = 12 / cols;
+  if (mood === 'NIGHT') {
+    const W = X0 + cols * SW + 14;
+    const H = Math.round(W * 0.92) + 20;
+    const cx = W / 2, cy = H / 2 + 12, R = Math.min(W, H - 40) * 0.44;
+    const at = (i, rr) => { const a = ((i * 30 + 15 - 90) * Math.PI) / 180; return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]; };
+    const star = (i) => at(i, R * (0.66 - (i % 3) * 0.12));
+    return {
+      W, H, wheel: { cx, cy, R },
+      slot: (i) => { const [x, y] = star(i); return [x, y - NIGHT_DY[i] * scale]; },
+      star,
+      label: (i) => at(i, R * 0.9),
+    };
+  }
+  const W = X0 + cols * SW + 14;
+  const H = Y0 + rows * SH + 10;
+  const slot = (i) => [X0 + (i % cols) * SW + SW / 2, Y0 + Math.floor(i / cols) * SH + 72];
+  return { W, H, slot, star: null, label: (i) => { const [x, y] = slot(i); return [x, y + 24]; } };
+}
+
+/** What holds the twelve pieces (the holder demos). bases: the y of each row's anchor; slots: [x, y] of each month's anchor. */
+export function hobbyBackdrop(mood, { W, H, bases, slots, currentIndex, scale, wheel, X0 = 40, SW = 70 }) {
   let s = '';
+  const right = W - 14;
   if (mood === 'RAINY') {
     const rnd = seeded(7);
     for (let k = 0; k < 80; k += 1) { const x = 20 + rnd() * (W - 40), y = 20 + rnd() * (H - 40); s += `<line class="drizzle" x1="${f2(x)}" y1="${f2(y)}" x2="${f2(x - 3)}" y2="${f2(y + 8)}"/>`; }
@@ -247,29 +261,44 @@ export function hobbyBackdrop(mood, { W, H, bases, slots, currentIndex, scale })
       for (let x = 60; x < W - 40; x += 70) s += `<ellipse class="ripple" cx="${x}" cy="${y + 6}" rx="6" ry="1.5"/>`;
     });
   } else if (mood === 'SUNNY') {
+    // Two wooden shelves on brackets, one under each row of jars.
     bases.forEach((y) => {
-      s += `<path class="tide" d="M20,${y + 12} ${Array.from({ length: Math.ceil((W - 40) / 20) }, () => 'q10,-4 20,0').join(' ')}"/>`;
+      s += `<rect class="shelf" x="${X0 - 16}" y="${y + 1}" width="${right - X0 + 22}" height="6" rx="1"/>`;
+      s += `<path class="ink" d="M${X0 - 4},${y + 7} l7,9 M${right - 8},${y + 7} l-7,9"/>`;
     });
-    const rnd = seeded(5);
-    for (let k = 0; k < 160; k += 1) s += `<circle class="sand" cx="${f2(22 + rnd() * (W - 44))}" cy="${f2(22 + rnd() * (H - 40))}" r="${f2(0.4 + rnd() * 0.6)}"/>`;
   } else if (mood === 'SPRING') {
+    // An egg-carton seed starter: one cardboard tray per row, a divider between cups.
     bases.forEach((y) => {
-      s += `<rect class="tray" x="26" y="${y - 1}" width="${W - 52}" height="9" rx="2"/>`;
-      for (let x = 34; x < W - 30; x += 6) s += `<line class="hatch" x1="${x}" y1="${y + 7}" x2="${x + 4}" y2="${y}"/>`;
+      s += `<path class="carton" d="M${X0 - 10},${y - 14} H${right - 4} L${right - 9},${y + 6} H${X0 - 5} Z"/>`;
+      for (let k = 1; k < slots.length / bases.length; k += 1) { const x = X0 + k * SW; s += `<path class="hatch" d="M${x},${y - 14} v-6 M${x - 3},${y - 20} h6"/>`; }
     });
   } else if (mood === 'WINTER') {
-    const rnd = seeded(3);
-    for (let k = 0; k < 40; k += 1) s += `<circle class="snow" cx="${f2(30 + rnd() * (W - 60))}" cy="${f2(24 + rnd() * (H - 50))}" r="${f2(0.6 + rnd())}"/>`;
+    // A knitting pattern card: graph paper and a row counter.
+    for (let x = 8; x < W - 4; x += 12) s += `<line class="gridl" x1="${x}" y1="6" x2="${x}" y2="${H - 6}"/>`;
+    for (let y = 8; y < H - 4; y += 12) s += `<line class="gridl" x1="6" y1="${y}" x2="${W - 6}" y2="${y}"/>`;
+    const n = Math.min(currentIndex, 11) + 1;
+    s += `<rect class="ink-f" x="${right - 46}" y="8" width="44" height="24" rx="3"/><text class="counter" x="${right - 24}" y="17">ROW</text><text class="counter counter--big" x="${right - 24}" y="28">${n} / 12</text>`;
   } else if (mood === 'NIGHT') {
+    // A planisphere: a rim with month ticks, the sky disc, and this year's stars joined up.
+    const { cx, cy, R } = wheel;
+    s += `<circle class="rim" cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(R + 8)}"/><circle class="disc" cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(R * 0.8)}"/>`;
+    for (let t = 0; t < 72; t += 1) {
+      const a = ((t * 5 - 90) * Math.PI) / 180, l = t % 6 ? 4 : 8;
+      s += `<line class="thin" x1="${f2(cx + Math.cos(a) * (R + 8))}" y1="${f2(cy + Math.sin(a) * (R + 8))}" x2="${f2(cx + Math.cos(a) * (R + 8 - l))}" y2="${f2(cy + Math.sin(a) * (R + 8 - l))}"/>`;
+    }
     const rnd = seeded(11);
-    for (let k = 0; k < 46; k += 1) s += `<circle class="sky-star" cx="${f2(20 + rnd() * (W - 40))}" cy="${f2(20 + rnd() * (H - 40))}" r="${rnd() < 0.2 ? 1.1 : 0.6}"/>`;
-    s += `<g transform="translate(${W - 58},30) rotate(-22)"><path class="ink-f" d="M0,-3 L22,-5 L22,5 L0,3 Z"/><path class="ink" d="M22,-6 L26,-6 L26,6 L22,6 M8,3 L4,16 M10,3 L12,16 M9,3 L9,16"/></g>`;
+    for (let k = 0; k < 46; k += 1) { const a = rnd() * Math.PI * 2, rr = rnd() * R * 0.78; s += `<circle class="sky-star" cx="${f2(cx + Math.cos(a) * rr)}" cy="${f2(cy + Math.sin(a) * rr)}" r="${rnd() < 0.2 ? 1.1 : 0.6}"/>`; }
     const last = Math.min(currentIndex, 11);
-    const pts = slots.slice(0, last + 1).map(([x, y], i) => `${x},${f2(y + NIGHT_DY[i] * scale)}`);
+    const pts = slots.slice(0, last + 1).map(([x, y], i) => `${f2(x)},${f2(y + NIGHT_DY[i] * scale)}`);
     if (pts.length > 1) s += `<polyline class="cline" points="${pts.join(' ')}"/>`;
+    s += `<circle class="ink-f" cx="${f2(cx)}" cy="${f2(cy)}" r="4"/><circle class="dot" cx="${f2(cx)}" cy="${f2(cy)}" r="1.4"/>`;
   } else if (mood === 'CLASSIC') {
-    for (let x = 28; x < W - 8; x += 10) s += `<line class="gridl" x1="${x}" y1="6" x2="${x}" y2="${H - 6}"/>`;
-    for (let y = 16; y < H - 4; y += 10) s += `<line class="gridl" x1="6" y1="${y}" x2="${W - 6}" y2="${y}"/>`;
+    // A stamp album leaf: binder holes, a printed border and a clear mounting strip per row.
+    s += `<rect class="ink" x="${X0 - 12}" y="8" width="${right - X0 + 18}" height="${H - 16}" opacity=".35"/>`;
+    [0.2, 0.5, 0.8].forEach((t) => { s += `<circle class="ink-f" cx="14" cy="${f2(H * t)}" r="4.5"/>`; });
+    bases.forEach((y) => {
+      s += `<rect class="strip" x="${X0 - 6}" y="${y - 52}" width="${right - X0 + 6}" height="56"/><path class="thin" d="M${X0 - 6},${y - 52} H${right} M${X0 - 6},${y + 4} H${right}"/>`;
+    });
   }
   return s;
 }
