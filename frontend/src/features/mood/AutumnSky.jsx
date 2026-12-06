@@ -3,7 +3,7 @@
 // autumn tree dropping leaves, a lamp, a beanie cat asleep on the textbooks, and an iced latte whose level is
 // the budget left this month (latteFor in lib/studyDesk.js). The sticky note shows the next to-do due. A tap
 // takes a sip. Never shows an amount. CSS animates it all.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useMood } from '../../app/useMood';
 import { latteFor, nextDueNote } from '../../lib/studyDesk';
 import { useBudgetNumbers } from '../dashboard/useBudget';
@@ -16,6 +16,7 @@ const MIN_W = 150;
 const BUBBLE_MIN_W = 260;
 const SIP_MS = 2200;
 const SIP_LINE = '*sip* ok, one more chapter';
+const NOTE_TEXT_MAX = 58; // the sticky note is 66 wide
 
 const MAPLE = 'M0,0 L-1,-6 L-9,-4 L-7,-8 L-12,-13 L-6,-13 L-7,-19 L-2,-15 L0,-23 L2,-15 L7,-19 L6,-13 L12,-13 L7,-8 L9,-4 L1,-6 Z';
 const LEAF_CLS = ['autumn-leaf--1', 'autumn-leaf--2', 'autumn-leaf--3'];
@@ -69,6 +70,24 @@ function noteLines(note) {
   if (at >= 0) return [note.slice(0, at), note.slice(at + 3)];
   const space = note.lastIndexOf(' ');
   return [note.slice(0, space), note.slice(space + 1)];
+}
+
+/** Squeezes a sticky-note line that is too wide for the note (wide letters, all caps). */
+function NoteText({ className, y, children }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    el.removeAttribute('textLength');
+    if (el.getComputedTextLength() > NOTE_TEXT_MAX) {
+      el.setAttribute('textLength', NOTE_TEXT_MAX);
+      el.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
+  }, [children]);
+  return (
+    <text ref={ref} className={className} x="33" y={y} textAnchor="middle">
+      {children}
+    </text>
+  );
 }
 
 function Latte({ left, pctLeft, clipId, sip }) {
@@ -214,12 +233,12 @@ function AutumnScene({ effects }) {
           {/* sticky notes: the next to-do due, and a pep talk */}
           <g transform="translate(122 16) rotate(-7)">
             <rect className="autumn-note--warm" width="66" height="38" />
-            <text className="autumn-note__top" x="33" y="16" textAnchor="middle">
+            <NoteText className="autumn-note__top" y="16">
               {noteTop}
-            </text>
-            <text className="autumn-note__bottom" x="33" y="30" textAnchor="middle">
+            </NoteText>
+            <NoteText className="autumn-note__bottom" y="30">
               {noteBottom}
-            </text>
+            </NoteText>
           </g>
           <g transform="translate(78 42) rotate(6)">
             <rect className="autumn-paper autumn-paper--thin" width="44" height="34" />
