@@ -614,3 +614,174 @@ select.input {
   color: var(--text-muted);
   text-decoration: line-through;
 }
+
+/* Row hover (F30, components/ui/RowTide.jsx): the welcome page's tide rolling in from the left in the
+   mood's tint; the row turns to tint text, its title flips, the season is drawn faintly in ink. On
+   phones (no hover) it only shows for keyboard focus. Demo: docs/design/mood-demos/row-hover.html */
+.tide-row {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: color 0.25s 0.1s;
+}
+.tide-row > :not(.row-tide) {
+  position: relative;
+  z-index: 1;
+}
+.row-tide {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.row-tide__wave {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 140%;
+  color: color-mix(in srgb, var(--tint) 45%, var(--bg));
+  transition: transform 0.75s cubic-bezier(0.65, 0, 0.25, 1) 0.12s;
+}
+.row-tide__wave--b {
+  color: var(--tint);
+  transition-delay: 0s;
+}
+.row-tide__wave svg {
+  display: block;
+  width: 100%;
+  height: 200%;
+  fill: currentColor;
+  animation: row-tide-drift 2.6s linear infinite paused;
+}
+.row-tide__p {
+  position: absolute;
+  color: var(--tint-text);
+  opacity: 0;
+  transform: var(--from);
+  transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.4, 1), opacity 0.3s;
+}
+.row-tide__rain { width: 1.5px; height: 14px; border-radius: 1px; background: currentColor; }
+.row-tide__petal { width: 7px; height: 5px; border-radius: 70% 0 70% 0; background: currentColor; }
+.row-tide__star { width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+.row-tide__leaf { width: 14px; height: 14px; }
+.row-tide__flake { width: 11px; height: 11px; }
+.row-tide__moon { width: 15px; height: 15px; margin-left: -8px; }
+.row-tide__sun { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+.row-tide__rays {
+  transform-origin: 0 0;
+  animation: row-tide-turn 9s linear infinite;
+}
+
+/* on: hover (where there is one) or keyboard focus */
+.tide-row:focus-visible .row-tide__wave,
+.tide-row:has(:focus-visible) .row-tide__wave {
+  transform: translateX(100%);
+  transition-delay: 0s;
+}
+.tide-row:focus-visible .row-tide__wave--b,
+.tide-row:has(:focus-visible) .row-tide__wave--b {
+  transition-delay: 0.12s;
+}
+.tide-row:focus-visible .row-tide__wave svg,
+.tide-row:has(:focus-visible) .row-tide__wave svg {
+  animation-play-state: running;
+}
+.tide-row:focus-visible,
+.tide-row:has(:focus-visible) {
+  color: var(--tint-text);
+}
+.tide-row:focus-visible .row-tide__p,
+.tide-row:has(:focus-visible) .row-tide__p {
+  opacity: calc(var(--o, 1) * 0.4);
+  transform: var(--to);
+  transition-delay: calc(var(--d) + 350ms);
+}
+.tide-row:focus-visible .tide-flip,
+.tide-row:has(:focus-visible) .tide-flip {
+  animation: row-tide-flip 0.7s cubic-bezier(0.65, 0, 0.25, 1) 0.15s;
+}
+@media (hover: hover) {
+  .tide-row:hover .row-tide__wave {
+    transform: translateX(100%);
+    transition-delay: 0s;
+  }
+  .tide-row:hover .row-tide__wave--b {
+    transition-delay: 0.12s;
+  }
+  .tide-row:hover .row-tide__wave svg {
+    animation-play-state: running;
+  }
+  .tide-row:hover {
+    color: var(--tint-text);
+  }
+  .tide-row:hover .row-tide__p {
+    opacity: calc(var(--o, 1) * 0.4);
+    transform: var(--to);
+    transition-delay: calc(var(--d) + 350ms);
+  }
+  .tide-row:hover .tide-flip {
+    animation: row-tide-flip 0.7s cubic-bezier(0.65, 0, 0.25, 1) 0.15s;
+  }
+}
+/* what sits on the row follows the tint text */
+.tide-row:focus-visible :is(.chip, .icon-btn, .avatar, .mono, .num),
+.tide-row:has(:focus-visible) :is(.chip, .icon-btn, .avatar, .mono, .num) {
+  color: inherit;
+}
+.tide-row:focus-visible :is(.chip, .icon-btn),
+.tide-row:has(:focus-visible) :is(.chip, .icon-btn, .avatar) {
+  border-color: color-mix(in srgb, var(--tint-text) 35%, transparent);
+  background: transparent;
+}
+.tide-row:focus-visible .mono,
+.tide-row:has(:focus-visible) .mono {
+  opacity: 0.7;
+}
+@media (hover: hover) {
+  .tide-row:hover :is(.chip, .icon-btn, .avatar, .mono, .num) {
+    color: inherit;
+  }
+  .tide-row:hover :is(.chip, .icon-btn, .avatar) {
+    border-color: color-mix(in srgb, var(--tint-text) 35%, transparent);
+    background: transparent;
+  }
+  .tide-row:hover .mono {
+    opacity: 0.7;
+  }
+}
+@keyframes row-tide-drift {
+  to { transform: translateY(-50%); }
+}
+@keyframes row-tide-turn {
+  to { transform: rotate(360deg); }
+}
+@keyframes row-tide-flip {
+  0% { transform: perspective(500px) rotateX(0); }
+  50% { transform: perspective(500px) rotateX(90deg); }
+  50.01% { transform: perspective(500px) rotateX(-90deg); }
+  100% { transform: perspective(500px) rotateX(0); }
+}
+.row-tide--still .row-tide__wave,
+.row-tide--still .row-tide__p {
+  transition: none !important;
+}
+.row-tide--still .row-tide__wave svg,
+.row-tide--still .row-tide__rays,
+.tide-row:has(.row-tide--still) .tide-flip {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row-tide__wave,
+  .row-tide__p {
+    transition: none !important;
+  }
+  .row-tide__p {
+    display: none;
+  }
+  .row-tide__wave svg,
+  .row-tide__rays,
+  .tide-flip {
+    animation: none !important;
+  }
+}
