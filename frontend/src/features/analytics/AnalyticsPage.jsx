@@ -1,11 +1,14 @@
-// Autumn's Analytics page, "Your year" (spec: docs/superpowers/specs/2026-12-06-autumn-analytics-design.md):
-// the Indian financial year (April–March) as a pressed-leaf notebook with exact charts under it.
+// The Analytics page, "Your year" (spec: docs/superpowers/specs/2026-12-06-autumn-analytics-design.md):
+// the Indian financial year (April–March) with exact charts under a hero that follows the mood: pressed
+// leaves on Autumn, another season's hobby on the rest (HobbyBook.jsx, demo analytics-hobbies.html).
 import { useState } from 'react';
 import { useMood } from '../../app/useMood';
 import { ErrorState, Skeleton } from '../../components/ui/States';
 import { fyLabel } from '../../lib/dates';
 import { useYear } from '../dashboard/useDashboard';
 import MonthPanel from './MonthPanel';
+import HobbyBook from './HobbyBook';
+import { HOBBIES } from './hobbyArt';
 import PressedLeaves from './PressedLeaves';
 import YearBars from './YearBars';
 import { ClientEarnings, WhereItWent, YearHeat, YearTds } from './YearLists';
@@ -64,43 +67,55 @@ export default function AnalyticsPage() {
 }
 
 function YearSections({ data, past }) {
-  const { effects } = useMood();
+  const { effects, mood } = useMood();
+  const hobby = HOBBIES[mood];
   const currentIndex = past ? 12 : data.monthsIn - 1;
   const [selected, setSelected] = useState(past ? 11 : currentIndex);
   const nothingYet = data.months.every((m) => !m.earnedPaise && !m.spentPaise);
   return (
     <div className={`an-sections ${effects ? '' : 'an-still'}`}>
-      <section className="card an-hero" aria-label="Pressed leaves">
+      <section className="card an-hero" aria-label={hobby ? hobby.title.join(' ') : 'Pressed leaves'}>
         <div>
           <h2 className="card__title">
-            Pressed <em>leaves</em>
+            {hobby ? hobby.title[0] : 'Pressed'} <em>{hobby ? hobby.title[1] : 'leaves'}</em>
           </h2>
-          <p className="mono an-hint">% of earnings kept, each month · tap a leaf</p>
-          <PressedLeaves
-            months={data.months}
-            currentIndex={currentIndex}
-            selected={selected}
-            onSelect={setSelected}
-            fyText={fyLabel(data.fy).toUpperCase()}
-          />
+          <p className="mono an-hint">{hobby ? hobby.hint : '% of earnings kept, each month · tap a leaf'}</p>
+          {hobby ? (
+            <HobbyBook
+              mood={mood}
+              months={data.months}
+              currentIndex={currentIndex}
+              selected={selected}
+              onSelect={setSelected}
+              fyText={fyLabel(data.fy).toUpperCase()}
+            />
+          ) : (
+            <PressedLeaves
+              months={data.months}
+              currentIndex={currentIndex}
+              selected={selected}
+              onSelect={setSelected}
+              fyText={fyLabel(data.fy).toUpperCase()}
+            />
+          )}
           {nothingYet ? (
             <p className="an-flag">
-              {past ? 'Nothing was recorded in this year.' : 'Your first leaf appears at the end of this month.'}
+              {past ? 'Nothing was recorded in this year.' : hobby ? hobby.empty : 'Your first leaf appears at the end of this month.'}
             </p>
           ) : (
             <p className="mono an-legend">
               <span>
                 <i className="an-legend__fill" />
-                coloured in up to the share kept (full at 40%)
+                {hobby ? hobby.legend[0] : 'coloured in up to the share kept (full at 40%)'}
               </span>
               <span>
                 <i className="an-legend__dry" />
-                dry and cracked: spent more than earned
+                {hobby ? hobby.legend[1] : 'dry and cracked: spent more than earned'}
               </span>
             </p>
           )}
         </div>
-        <MonthPanel month={data.months[selected]} index={selected} isCurrent={selected === currentIndex} />
+        <MonthPanel month={data.months[selected]} index={selected} isCurrent={selected === currentIndex} mood={mood} />
       </section>
       <YearStats data={data} />
       <div className="an-grid">
