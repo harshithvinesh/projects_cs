@@ -468,3 +468,73 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Seasonal hobbies (HobbyBook.jsx): every mood but Autumn */
+.hb-book {
+  --hb-sky: #11101c;
+}
+:root[data-theme='light'] .hb-book {
+  --hb-sky: #ecebf4;
+}
+.hb-book--night .an-book__paper {
+  fill: var(--hb-sky);
+}
+.hb-book .ink,
+.hb-book .ink-f,
+.hb-book .thin,
+.hb-book .dry,
+.hb-book .hatch,
+.hb-book .knit,
+.hb-book .postmark,
+.hb-book .ripple {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.hb-book .ink { fill: none; stroke: var(--text); stroke-width: 1; }
+.hb-book .ink-f { fill: var(--an-paper); stroke: var(--text); stroke-width: 1; }
+.hb-book--night .ink-f { fill: var(--hb-sky); }
+.hb-book .thin { fill: none; stroke: var(--text); stroke-width: 0.6; opacity: 0.55; }
+.hb-book .tintf { fill: var(--tint); }
+.hb-book .dot { fill: var(--text); }
+.hb-book .dry { fill: var(--an-dry); stroke: var(--text); stroke-width: 1; }
+.hb-book .hatch { stroke: var(--text-muted); stroke-width: 0.6; fill: none; }
+.hb-book .bolt { fill: var(--negative); }
+.hb-book .water { fill: var(--tint); opacity: 0.55; }
+.hb-book .ripple { fill: none; stroke: var(--tint); stroke-width: 0.8; opacity: 0.6; }
+.hb-book .puddle { fill: var(--tint); opacity: 0.16; }
+.hb-book .drizzle { stroke: var(--tint); stroke-width: 0.7; opacity: 0.25; }
+.hb-book .sand { fill: var(--text-muted); opacity: 0.35; }
+.hb-book .tide { fill: none; stroke: var(--tint); stroke-width: 1; opacity: 0.7; }
+.hb-book .tray { fill: var(--chip); stroke: var(--text); stroke-width: 1; }
+.hb-book .soil { fill: var(--text-muted); opacity: 0.6; }
+.hb-book .snow { fill: var(--tint); opacity: 0.3; }
+.hb-book .knit { fill: var(--chip); stroke: var(--text); stroke-width: 1; }
+.hb-book .st { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.hb-book .st.on { stroke: var(--tint); }
+.hb-book .st.off { stroke: var(--text-muted); opacity: 0.55; }
+.hb-book .sky-star { fill: var(--text); opacity: 0.35; }
+.hb-book .cline { fill: none; stroke: var(--tint); stroke-width: 0.9; stroke-dasharray: 2 3; opacity: 0.6; }
+.hb-book .gridl { stroke: var(--border); stroke-width: 0.5; }
+.hb-book .mount { fill: var(--text-muted); opacity: 0.14; }
+.hb-book .perf { fill: var(--an-paper); }
+.hb-book .postmark { fill: none; stroke: var(--negative); stroke-width: 0.9; }
+.hb-book .pm-text { font: 600 2.6px var(--font-mono); fill: var(--negative); text-anchor: middle; }
+.hb-book .denom { font: 600 5.5px var(--font-mono); fill: var(--text); }
+.hb-book .denom--small { font-size: 3.4px; }
+.hb-bob { animation: hb-bob 3s ease-in-out infinite alternate; }
+@keyframes hb-bob {
+  from { transform: translateY(-1.5px) rotate(-3deg); }
+  to { transform: translateY(1.5px) rotate(3deg); }
+}
+.hb-twinkle { animation: hb-twinkle 2.6s ease-in-out infinite alternate; }
+@keyframes hb-twinkle {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+.an-still .hb-bob,
+.an-still .hb-twinkle { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hb-bob,
+  .hb-twinkle { animation: none; }
+}
