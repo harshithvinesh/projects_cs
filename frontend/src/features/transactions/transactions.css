@@ -48,8 +48,14 @@
   grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
+  margin: 0 -12px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border);
+  border-radius: 10px;
+}
+.tx__cat--none {
+  color: var(--text-muted);
+  font-size: 12px;
 }
 .tx__row:last-child {
   border-bottom: 0;

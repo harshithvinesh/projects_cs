@@ -7,6 +7,9 @@ import { formatINR, paiseToInput, percentToBp, rupeesToPaiseOrZero } from '../..
 import { daysAgo, formatDay } from '../../lib/dates';
 import { useSetConsultationStatus } from '../dashboard/useDashboard';
 import { useClients, useClientSessions, useCreateClient, useUpdateClient, useUpdateSession } from './useClients';
+import RowTide from '../../components/ui/RowTide';
+import ClientSky from '../mood/ClientSky';
+import { clientWeather } from '../../lib/clientWeather';
 import './clients.css';
 
 const STATUS_LABEL = { PAID: 'Paid', UNPAID: 'Unpaid', CANCELLED: 'Cancelled' };
@@ -134,6 +137,7 @@ function Sessions({ client, onLogSession }) {
 
   return (
     <section className="card client-detail" aria-label={`Sessions with ${client.name}`}>
+      <ClientSky weather={clientWeather(rows)} />
       <header className="client-detail__head">
         <div>
           <p className="mono">Client / {rows.length} session{rows.length === 1 ? '' : 's'}</p>
@@ -276,7 +280,8 @@ export default function ClientsPage() {
             <ul className="client-list">
               {list.map((c) => (
                 <li key={c.id}>
-                  <button type="button" className="client-list__item" aria-current={selected?.id === c.id ? 'true' : undefined} onClick={() => setSelectedId(c.id)}>
+                  <button type="button" className="client-list__item tide-row" aria-current={selected?.id === c.id ? 'true' : undefined} onClick={() => setSelectedId(c.id)}>
+                    <RowTide seed={c.id} />
                     <span className="avatar avatar--initials client-list__avatar" aria-hidden="true">
                       {c.name
                         .split(/\s+/)
@@ -284,7 +289,7 @@ export default function ClientsPage() {
                         .map((p) => p[0]?.toUpperCase())
                         .join('')}
                     </span>
-                    <span className="client-list__name">{c.name}</span>
+                    <span className="client-list__name tide-flip">{c.name}</span>
                     <span className="mono">{c._count?.consultations ?? 0}</span>
                   </button>
                 </li>
