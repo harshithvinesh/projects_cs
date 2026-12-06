@@ -10,6 +10,15 @@ import { runPageWipe, tabFx } from '../../lib/pageWipe';
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const isActive = (pathname, to, end) => (end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`));
 
+/** Slides the top bar's marker to a clicked top-bar link straight away, as the sweep starts. */
+function slidePill(link) {
+  if (!link.classList.contains('topbar__link')) return;
+  const pill = link.parentElement?.querySelector('.topbar__pill');
+  if (!pill) return;
+  pill.style.left = `${link.offsetLeft}px`;
+  pill.style.width = `${link.offsetWidth}px`;
+}
+
 /** The mood key the sweeps and the marker use: rainy, sunny, spring, autumn, winter, night or classic. */
 export function useSeasonKey() {
   const { mood } = useMood();
@@ -26,6 +35,7 @@ export function useSeasonNav() {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (!effects || reducedMotion() || isActive(pathname, to, end)) return;
     e.preventDefault();
+    slidePill(e.currentTarget);
     const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
     const tabbar = document.querySelector('.tabbar');
     const tabTop = tabbar && tabbar.offsetParent ? tabbar.getBoundingClientRect().top : window.innerHeight;
@@ -68,7 +78,12 @@ export function useTabMarker(navRef, pillRef, decoRef) {
       pill.classList.add('is-moving');
     }
     prev.current = now;
-    const ro = new ResizeObserver(() => place(false));
+    // A ResizeObserver fires once right after observe(): skip that call, or it cancels the slide.
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      if (first) first = false;
+      else place(false);
+    });
     ro.observe(nav);
     return () => ro.disconnect();
   }, [pathname, key, effects, navRef, pillRef, decoRef]);
