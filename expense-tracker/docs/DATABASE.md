@@ -51,7 +51,7 @@ erDiagram
 | email | String, unique | Stored in lowercase |
 | username, name? | String | Editable on the Profile page |
 | avatar? | String | A small `data:image/…` URL (≤ 200 KB, 256×256), or null |
-| passwordHash? | String | bcrypt cost 12 (column `password`). Null for accounts created with Google until a password is set |
+| passwordHash? | String | bcrypt cost 10 (column `password`; older cost-12 hashes are upgraded on the next login). Null for accounts created with Google until a password is set |
 | googleId? | String, unique | Google's stable `sub` id, set on first Google sign-in |
 | ingestTokenHash? | String, unique | sha256 of the SMS ingest token |
 | timezone | String, default `Asia/Kolkata` | |

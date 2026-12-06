@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import { createApp, prisma, resetDb, authFrom, awayFromMinuteEdge } from '../../../tests/helpers.js';
 
 const user = { email: 'Asha@Example.com', password: 'correct-horse-1' };
@@ -82,6 +83,36 @@ describe('auth', () => {
     const token = authFrom(login).Cookie.slice('token='.length);
     const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(401);
+  });
+
+  it('hashes new passwords at bcrypt cost 10', async () => {
+    await request(app).post('/api/auth/register').send(user);
+    const saved = await prisma.user.findUnique({ where: { email: 'asha@example.com' } });
+    expect(bcrypt.getRounds(saved.passwordHash)).toBe(10);
+  });
+
+  it('upgrades an older cost-12 hash to cost 10 on a successful login, and the password still works', async () => {
+    await request(app).post('/api/auth/register').send(user);
+    const oldHash = await bcrypt.hash(user.password, 12);
+    await prisma.user.update({ where: { email: 'asha@example.com' }, data: { passwordHash: oldHash } });
+
+    const login = await request(app).post('/api/auth/login').send(user);
+    expect(login.status).toBe(200);
+    const saved = await prisma.user.findUnique({ where: { email: 'asha@example.com' } });
+    expect(bcrypt.getRounds(saved.passwordHash)).toBe(10);
+    expect(await bcrypt.compare(user.password, saved.passwordHash)).toBe(true);
+    expect((await request(app).post('/api/auth/login').send(user)).status).toBe(200);
+  });
+
+  it('leaves an older hash alone after a wrong password', async () => {
+    await request(app).post('/api/auth/register').send(user);
+    const oldHash = await bcrypt.hash(user.password, 12);
+    await prisma.user.update({ where: { email: 'asha@example.com' }, data: { passwordHash: oldHash } });
+
+    const res = await request(app).post('/api/auth/login').send({ ...user, password: 'wrong-pass-1' });
+    expect(res.status).toBe(401);
+    const saved = await prisma.user.findUnique({ where: { email: 'asha@example.com' } });
+    expect(saved.passwordHash).toBe(oldHash);
   });
 
   it('gives the same 401 for a wrong password and an unknown email', async () => {
