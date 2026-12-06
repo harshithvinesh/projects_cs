@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import './LogoLoader.css';
 import { WATER_RGB } from '../lib/brand';
+import { cssZoom } from '../lib/zoom';
 
 // The KYM intro, told as water:
 //   1. a drop falls                         (0–520 ms)
@@ -73,8 +74,9 @@ export default function LogoLoader({ onDone, loop = false, label = 'Loading' }) 
 
     function layout() {
       const r = root.getBoundingClientRect();
-      const vw = r.width;
-      const vh = r.height;
+      const z = cssZoom(root);
+      const vw = r.width / z;
+      const vh = r.height / z;
       const size = Math.min(vw * (loop ? 0.16 : 0.24), loop ? 130 : 210);
       svg.setAttribute('viewBox', `0 0 ${vw.toFixed(0)} ${vh.toFixed(0)}`);
       letters.forEach((l) => l.setAttribute('font-size', size.toFixed(1)));
