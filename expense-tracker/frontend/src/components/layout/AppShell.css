@@ -138,3 +138,11 @@
 .topbar__avatar.active .avatar {
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text);
 }
+
+/* Wide screens: the whole app is drawn 25% larger (spec: owner request, Dec 2026). Overlays on <body>
+   (water, mood effects) stay unzoomed; code that measures inside the shell divides by cssZoom(). */
+@media (min-width: 1440px) {
+  .shell {
+    zoom: 1.25;
+  }
+}
