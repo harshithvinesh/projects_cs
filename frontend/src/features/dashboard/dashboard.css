@@ -13,7 +13,7 @@
   display: grid;
   gap: 14px;
 }
-.ov-head > :not(.summer-sky, .rainy-sky, .spring-sky, .classic-sky, .night-sky) {
+.ov-head > :not(.summer-sky, .rainy-sky, .spring-sky, .classic-sky, .night-sky, .autumn-sky) {
   position: relative;
   z-index: 1;
 }
