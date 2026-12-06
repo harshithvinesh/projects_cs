@@ -11,6 +11,7 @@ import { useTabHidden } from "../mood/useSkyArea";
 import { useBudgetDraft } from "./BudgetDraftContext";
 import { useBudgetNumbers, useSaveBudget } from "./useBudget";
 import { useTopCategories, useTrend } from "./useDashboard";
+import { BudgetLife } from "../mood/TintMoments";
 import "./budget.css";
 
 // Monthly budget card (spec: docs/superpowers/specs/2026-12-05-budget-weather-design.md): this month
@@ -56,6 +57,7 @@ function BudgetBar({ budgetPaise, spentPaise, committedPaise }) {
         >
           <path d="M0,5 Q12.5,0 25,5 T50,5 T75,5 T100,5 T125,5 T150,5 T175,5 T200,5 V10 H0 Z" />
         </svg>
+        <BudgetLife />
       </div>
       {over && (
         <span className="budget-bar__mark" style={{ left: `${budgetAt}%` }} />
