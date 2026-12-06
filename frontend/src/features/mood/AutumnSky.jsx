@@ -166,13 +166,13 @@ function AutumnScene({ effects }) {
     return () => clearTimeout(t);
   }, [sipping, sip]);
 
+  const motion = effects && !hidden;
   const calm = budget.loading || budget.error;
   const latte = latteFor(calm ? null : budget.ratio);
-  const left = sipping ? Math.max(0, latte.left - 0.04) : latte.left;
+  const left = sipping && motion ? Math.max(0, latte.left - 0.04) : latte.left;
   const [noteTop, noteBottom] = noteLines(nextDueNote(tasks.data, new Date()));
   const box = deskBox(area);
   const line = sipping ? SIP_LINE : calm ? null : latte.line;
-  const motion = effects && !hidden;
   const cls = ['autumn-sky', !effects && 'autumn-sky--still', hidden && 'autumn-sky--paused'].filter(Boolean);
 
   const takeSip = () => {
@@ -304,7 +304,7 @@ function AutumnScene({ effects }) {
           </g>
 
           {/* the iced latte = budget left */}
-          <Latte left={left} pctLeft={latte.pctLeft} clipId={`${ids}cup`} sip={sipping ? sip : 0} />
+          <Latte left={left} pctLeft={latte.pctLeft} clipId={`${ids}cup`} sip={sipping && motion ? sip : 0} />
 
           {line && box.width >= BUBBLE_MIN_W && <Bubble key={line} x={6} y={96} text={line} />}
         </svg>

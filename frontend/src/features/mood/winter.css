@@ -16,7 +16,7 @@
   left: 0;
   right: 0;
   height: var(--sky-h);
-  z-index: 0;
+  z-index: 2; /* above the welcome text's empty right side, so taps reach the drawing; it never covers text */
   overflow: hidden;
   pointer-events: none;
 }
@@ -204,14 +204,14 @@
 
 /* still with effects off or reduced motion; paused in a hidden tab */
 .winter-sky--still * {
-  animation: none;
+  animation: none !important;
 }
 .winter-sky--paused * {
-  animation-play-state: paused;
+  animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .winter-sky * {
-    animation: none;
+    animation: none !important;
   }
   .winter-sky .winter-shooting {
     display: none;
