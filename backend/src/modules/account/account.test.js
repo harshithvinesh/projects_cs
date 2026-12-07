@@ -1,19 +1,28 @@
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { createRequire } from 'node:module';
+import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
 import request from 'supertest';
-import { createApp, prisma, resetDb, signup } from '../../../tests/helpers.js';
+import { createApp, prisma, resetDb, signup, testClerk } from '../../../tests/helpers.js';
+
+const require = createRequire(import.meta.url);
+const { log } = require('../../lib/logger.js');
+const { anonUserId } = require('../../lib/anonId.js');
 
 // PRD F12: export your data as CSV, delete your account.
 describe('account export and deletion', () => {
   let app;
   let me;
   let other;
+  let lines;
 
   beforeEach(async () => {
     await resetDb();
+    lines = [];
+    log.setSink((line) => lines.push(line));
     app = createApp();
     me = await signup(request, app, 'owner@example.com');
     other = await signup(request, app, 'other@example.com');
   });
+  afterEach(() => log.resetSink());
   afterAll(() => prisma.$disconnect());
 
   const add = (who, path, body) => request(app).post(path).set(who.auth).send(body);
@@ -42,8 +51,8 @@ describe('account export and deletion', () => {
     expect(res.headers['content-type']).toMatch(/^text\/csv/);
     expect(res.headers['content-disposition']).toMatch(/^attachment; filename="kym-transactions-\d{4}-\d{2}-\d{2}\.csv"$/);
     expect(res.headers['cache-control']).toBe('no-store');
-    const lines = res.text.replace(/^\uFEFF/, '').trim().split('\r\n');
-    expect(lines[0]).toBe('date_ist,type,title,merchant,category,amount_inr,amount_paise,method,account_last4,source,ref_no,note,items');
+    const csvLines = res.text.replace(/^\uFEFF/, '').trim().split('\r\n');
+    expect(csvLines[0]).toBe('date_ist,type,title,merchant,category,amount_inr,amount_paise,method,account_last4,source,ref_no,note,items');
     expect(res.text).toContain('2026-12-02 14:05,EXPENSE,"Groceries, mine",,Food,1234.50,123450,');
     expect(res.text).toContain('Rice x2 @ 60.00');
 
@@ -77,46 +86,63 @@ describe('account export and deletion', () => {
     expect((await request(app).delete('/api/account').send({ email: 'owner@example.com' })).status).toBe(401);
   });
 
-  it('refuses to delete without the right email or password', async () => {
-    const wrongEmail = await remove({ email: 'other@example.com', password: 'password-123' });
+  it('refuses to delete without the right email', async () => {
+    const wrongEmail = await remove({ email: 'other@example.com' });
     expect(wrongEmail.status).toBe(400);
     expect(wrongEmail.body.error.details[0].field).toBe('email');
-    const wrongPassword = await remove({ email: 'owner@example.com', password: 'nope-nope' });
-    expect(wrongPassword.status).toBe(400);
-    expect(wrongPassword.body.error.details[0].field).toBe('password');
-    expect((await remove({ email: 'owner@example.com' })).status).toBe(400);
     expect((await remove({})).status).toBe(400);
     expect(await prisma.user.count({ where: { email: 'owner@example.com' } })).toBe(1);
   });
 
-  it('deletes the account and all its data, logs out, and leaves other users alone', async () => {
+  it('deletes the PostgreSQL account, deletes the Clerk user, and leaves other users alone', async () => {
     await fillAccount(me, 'mine');
     await fillAccount(other, 'theirs');
-    const res = await remove({ email: ' Owner@Example.com ', password: 'password-123' });
+    const res = await remove({ email: ' Owner@Example.com ' });
     expect(res.status).toBe(204);
-    expect((res.headers['set-cookie'] || []).join(';')).toMatch(/token=;/);
 
     const userId = me.user.id;
     for (const model of ['transaction', 'purchaseItem', 'client', 'consultation', 'bill', 'task', 'category']) {
       expect(await prisma[model].count({ where: { userId } }), model).toBe(0);
     }
     expect(await prisma.user.count({ where: { id: userId } })).toBe(0);
+    expect(testClerk.users.deletedIds()).toContain(me.clerkUserId);
+    // Subsequent request with the old Clerk token would fail getUser -> 401.
     expect((await request(app).get('/api/auth/me').set(me.auth)).status).toBe(401);
-    expect((await request(app).post('/api/auth/login').send({ email: 'owner@example.com', password: 'password-123' })).status).toBe(401);
 
     expect(await prisma.transaction.count({ where: { userId: other.user.id } })).toBeGreaterThan(0);
     expect((await exportOf('bills', other)).text).toContain('Rent theirs');
   });
 
-  it('a Google-only account deletes with its email alone', async () => {
-    await prisma.user.update({ where: { id: me.user.id }, data: { passwordHash: null, googleId: 'google-sub-1' } });
-    expect((await remove({ email: 'owner@example.com' })).status).toBe(204);
+  it('if Clerk delete fails, deletes the DB user, logs anonymously, and still returns 204', async () => {
+    const err = new Error('Clerk upstream outage with secret owner@example.com');
+    err.code = 'CLERK_503';
+    testClerk.users.setFailDelete(err);
+
+    const res = await remove({ email: 'owner@example.com' });
+    expect(res.status).toBe(204);
     expect(await prisma.user.count({ where: { id: me.user.id } })).toBe(0);
+
+    const failureLog = lines.find((l) => l.msg === 'clerk_delete_failed');
+    expect(failureLog).toBeDefined();
+    expect(failureLog.user).toBe(anonUserId(me.user.id));
+    expect(failureLog.errCode).toBe('CLERK_503');
+    const serialized = JSON.stringify(failureLog);
+    expect(serialized).not.toContain('owner@example.com');
+    expect(serialized).not.toContain(me.user.id);
+    expect(serialized).not.toContain(me.clerkUserId);
+  });
+
+  it('confirms deletion against the synced Clerk primary email', async () => {
+    testClerk.users.seed(me.clerkUserId, { email: 'updated@example.com', verified: true });
+    await request(app).get('/api/auth/me').set(me.auth);
+
+    expect((await remove({ email: 'owner@example.com' })).status).toBe(400);
+    expect((await remove({ email: 'updated@example.com' })).status).toBe(204);
   });
 
   it("the demo account can't be deleted", async () => {
     const demo = await signup(request, app, 'demo@example.com');
-    const res = await remove({ email: 'demo@example.com', password: 'password-123' }, demo);
+    const res = await remove({ email: 'demo@example.com' }, demo);
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('DEMO_READ_ONLY');
     expect((await exportOf('transactions', demo)).status).toBe(200);

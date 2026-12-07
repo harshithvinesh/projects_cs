@@ -12,7 +12,7 @@ module.exports = {
     res.send(csv);
   },
   async remove(req, res) {
-    await service.deleteAccount(req.user.id, req.valid.body);
+    await service.deleteAccount(req.user.id, req.valid.body, { clerkUsers: req.app.locals.clerkUsers });
     clearAuthCookie(res);
     res.status(204).end();
   },
