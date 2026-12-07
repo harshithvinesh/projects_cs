@@ -1,20 +1,12 @@
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../../config/prisma');
 const env = require('../../config/env');
 const AppError = require('../../lib/AppError');
 const { DEFAULT_CATEGORIES } = require('../../lib/defaultCategories');
-const { verifyGoogleIdToken } = require('../../lib/googleAuth');
-const { isDemoEmail } = require('../../lib/demo');
+const { verifiedPrimaryEmail, clerkDisplayName } = require('../../lib/clerk');
+const { isDemoEmail, DEMO_EMAIL } = require('../../lib/demo');
 
-// 10 is the usual minimum and ~4x cheaper than 12, so a free-tier server can take a rush of
-// logins. Older cost-12 hashes are upgraded on the next successful login.
-const BCRYPT_COST = 10;
 const TOKEN_TTL = '1d';
-
-// Compared against when the email doesn't exist (or has no password), so every failed
-// login takes the same time and gives the same answer.
-const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_COST);
 
 function publicUser(user) {
   return {
@@ -24,8 +16,6 @@ function publicUser(user) {
     name: user.name,
     avatar: user.avatar,
     createdAt: user.createdAt,
-    hasPassword: Boolean(user.passwordHash),
-    googleLinked: Boolean(user.googleId),
     isDemo: isDemoEmail(user.email),
     mood: user.mood,
     effects: user.effects,
@@ -33,7 +23,7 @@ function publicUser(user) {
   };
 }
 
-function signToken(user) {
+function signDemoToken(user) {
   return jwt.sign({ sub: user.id, email: user.email }, env.JWT_SECRET, {
     algorithm: 'HS256',
     expiresIn: TOKEN_TTL,
@@ -44,81 +34,109 @@ const withDefaultCategories = {
   categories: { create: DEFAULT_CATEGORIES.map((c) => ({ ...c, rules: c.rules || [] })) },
 };
 
-async function register({ email, password, username, name }) {
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    throw new AppError('CONFLICT', 409, 'An account with this email already exists');
-  }
-
-  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
-  const user = await prisma.user.create({
-    data: { email, passwordHash, username: username || email.split('@')[0], name, ...withDefaultCategories },
-  });
-  return publicUser(user);
-}
-
-// The demo login is public, so it can't change its password or profile (anyone could lock
-// everyone else out or deface it) and is never locked; the per-IP login limit still applies.
+// The demo login is public, so it can't change its profile, preferences, or be deleted.
 const DEMO_READ_ONLY = () =>
-  new AppError('DEMO_READ_ONLY', 403, "The demo account can't change its password or profile.");
+  new AppError('DEMO_READ_ONLY', 403, "The demo account can't change its profile or settings.");
 
-// `guard` (lib/loginGuard) locks an email after repeated wrong passwords.
-async function login({ email, password }, { guard: lockGuard } = {}) {
-  const guard = isDemoEmail(email) ? null : lockGuard;
-  const lockedMs = (await guard?.lockedFor(email)) ?? 0;
-  if (lockedMs > 0) {
-    const minutes = Math.ceil(lockedMs / 60000);
-    throw new AppError('ACCOUNT_LOCKED', 429, `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+async function demoLogin() {
+  const user = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
+  if (!user) {
+    throw new AppError('DEMO_NOT_AVAILABLE', 503, 'Demo account is not set up on this server');
   }
-  const user = await prisma.user.findUnique({ where: { email } });
-  const ok = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
-  if (!user || !user.passwordHash || !ok) {
-    await guard?.recordFailure(email);
-    throw new AppError('UNAUTHORIZED', 401, 'Invalid email or password');
-  }
-  await guard?.recordSuccess(email);
-  if (bcrypt.getRounds(user.passwordHash) !== BCRYPT_COST) {
-    const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
-    await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
-  }
-  return { token: signToken(user), user: publicUser(user) };
+  return { token: signDemoToken(user), user: publicUser(user) };
 }
 
-// "Sign in with Google": find the account by Google id, else link by verified email, else create.
-async function googleSignIn({ credential }, { getKeys } = {}) {
-  if (!env.GOOGLE_CLIENT_ID) {
-    throw new AppError('GOOGLE_NOT_CONFIGURED', 503, 'Google sign-in is not set up on this server');
-  }
-  const google = await verifyGoogleIdToken(credential, { clientId: env.GOOGLE_CLIENT_ID, getKeys });
+function deriveUsername(clerkUser, email) {
+  const candidate = (clerkUser.username || email.split('@')[0] || 'user').trim();
+  const safe = candidate.length >= 2 ? candidate : `${candidate}00`;
+  return safe.slice(0, 40);
+}
 
-  let user = await prisma.user.findUnique({ where: { googleId: google.googleId } });
-  let created = false;
-  if (!user) {
-    const byEmail = await prisma.user.findUnique({ where: { email: google.email } });
-    if (byEmail) {
-      user = await prisma.user.update({
-        where: { id: byEmail.id },
-        data: { googleId: google.googleId, ...(!byEmail.name && google.name && { name: google.name }) },
-      });
-    } else {
-      user = await prisma.user.create({
-        data: {
-          email: google.email,
-          googleId: google.googleId,
-          username: google.email.split('@')[0].slice(0, 40),
-          name: google.name,
-          ...withDefaultCategories,
-        },
-      });
-      created = true;
+// Link an existing User by verified email, or create one with default categories on first Clerk sign-in.
+async function linkOrCreateClerkUser(clerkUserId, clerkUser) {
+  const email = verifiedPrimaryEmail(clerkUser);
+  if (!email) {
+    throw new AppError('EMAIL_NOT_VERIFIED', 403, 'Please verify your email address before signing in');
+  }
+  if (isDemoEmail(email)) {
+    throw new AppError('DEMO_READ_ONLY', 403, 'Use the demo login for the demo account');
+  }
+
+  const name = clerkDisplayName(clerkUser);
+  const byEmail = await prisma.user.findUnique({ where: { email } });
+  if (byEmail) {
+    if (byEmail.clerkUserId && byEmail.clerkUserId !== clerkUserId) {
+      throw new AppError('CONFLICT', 409, 'An account with this email is already linked to another sign-in');
+    }
+    return prisma.user.update({
+      where: { id: byEmail.id },
+      data: { clerkUserId, ...(!byEmail.name && name && { name }) },
+    });
+  }
+
+  return prisma.user.create({
+    data: {
+      clerkUserId,
+      email,
+      username: deriveUsername(clerkUser, email),
+      name,
+      ...withDefaultCategories,
+    },
+  });
+}
+
+async function resolveClerkUser(clerkUserId, clerkUsers) {
+  const existing = await prisma.user.findUnique({ where: { clerkUserId } });
+  if (existing) return existing;
+
+  let clerkUser;
+  try {
+    clerkUser = await clerkUsers.getUser(clerkUserId);
+  } catch (err) {
+    if (err?.status === 404) {
+      throw new AppError('UNAUTHORIZED', 401, 'Session expired or invalid, please log in again');
+    }
+    throw err;
+  }
+
+  try {
+    return await linkOrCreateClerkUser(clerkUserId, clerkUser);
+  } catch (err) {
+    // Concurrent first-request race: another parallel request linked or created this user first.
+    if (err?.code === 'P2002') {
+      const winner = await prisma.user.findUnique({ where: { clerkUserId } });
+      if (winner) return winner;
+      // Email race on create: retry linking once against the newly created row.
+      return linkOrCreateClerkUser(clerkUserId, clerkUser);
+    }
+    throw err;
+  }
+}
+
+async function getUser(userId, clerkUsers) {
+  let user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
+
+  if (user.clerkUserId && clerkUsers) {
+    try {
+      const clerkUser = await clerkUsers.getUser(user.clerkUserId);
+      const nextEmail = verifiedPrimaryEmail(clerkUser);
+      if (nextEmail && nextEmail !== user.email && !isDemoEmail(nextEmail)) {
+        try {
+          user = await prisma.user.update({ where: { id: user.id }, data: { email: nextEmail } });
+        } catch (err) {
+          // If another user already holds that email, keep the old one.
+          if (err?.code !== 'P2002') throw err;
+        }
+      }
+    } catch (err) {
+      // Transient Clerk API failures should not lock the user out of /me.
+      if (err?.status === 404) {
+        throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
+      }
     }
   }
-  return { token: signToken(user), user: publicUser(user), created };
-}
 
-async function getUser(userId) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
   return publicUser(user);
 }
 
@@ -146,20 +164,4 @@ async function updatePreferences(userId, { mood, effects }) {
   return publicUser(user);
 }
 
-// Set a first password (Google-only accounts) or change it (current password required).
-async function changePassword(userId, { currentPassword, newPassword }) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
-  if (isDemoEmail(user.email)) throw DEMO_READ_ONLY();
-  if (user.passwordHash) {
-    const ok = currentPassword ? await bcrypt.compare(currentPassword, user.passwordHash) : false;
-    if (!ok) {
-      throw new AppError('VALIDATION_ERROR', 400, 'Current password is incorrect', [
-        { field: 'currentPassword', message: 'Current password is incorrect' },
-      ]);
-    }
-  }
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(newPassword, BCRYPT_COST) } });
-}
-
-module.exports = { register, login, googleSignIn, getUser, updateProfile, changePassword, updatePreferences };
+module.exports = { demoLogin, resolveClerkUser, getUser, updateProfile, updatePreferences, publicUser };

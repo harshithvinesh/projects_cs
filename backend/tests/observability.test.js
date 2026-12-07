@@ -115,4 +115,30 @@ describe('request IDs and request logs', () => {
     expect(typeof err.stack).toBe('string');
     expect(JSON.stringify(lines)).not.toContain('255555');
   });
+
+  it('never writes Authorization headers or __session cookies to request or error logs', async () => {
+    const app = createApp({
+      extraRoutes(a) {
+        a.get('/api/fail-with-auth', () => {
+          throw new Error('unexpected failure');
+        });
+      },
+    });
+    const secretJwt = 'header.payload.secret-clerk-jwt-value';
+    const secretSession = 'secret-clerk-session-cookie-value';
+    await request(app)
+      .get('/api/transactions')
+      .set('Authorization', `Bearer ${secretJwt}`)
+      .set('Cookie', `__session=${secretSession}`);
+    await request(app)
+      .get('/api/fail-with-auth')
+      .set('Authorization', `Bearer ${secretJwt}`)
+      .set('Cookie', `__session=${secretSession}`);
+
+    const serialized = JSON.stringify(lines);
+    expect(serialized).not.toContain(secretJwt);
+    expect(serialized).not.toContain(secretSession);
+    expect(serialized).not.toContain('__session');
+    expect(serialized).not.toContain('Authorization');
+  });
 });
