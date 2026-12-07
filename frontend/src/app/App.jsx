@@ -3,10 +3,12 @@ import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-qu
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { keys } from '../api';
 import { isUnauthorized } from '../api/client';
+import ClerkAuthBridge from './ClerkAuthBridge';
 import RequireAuth from './RequireAuth';
 import { MoodSync } from './useMood';
 import WelcomePage from '../features/welcome/WelcomePage';
 import AuthPage from '../features/auth/AuthPage';
+import MoodOnboardingPage from '../features/auth/MoodOnboardingPage';
 import AppShell from '../components/layout/AppShell';
 import DashboardPage from '../features/dashboard/DashboardPage';
 import TransactionsPage from '../features/transactions/TransactionsPage';
@@ -17,7 +19,7 @@ import AnalyticsPage from '../features/analytics/AnalyticsPage';
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
-    // Session expired mid-use → treat as logged out (RequireAuth sends to /login).
+    // Session expired mid-use → treat as logged out (RequireAuth sends to /welcome).
     onError: (error, query) => {
       if (isUnauthorized(error) && query.queryKey[0] !== keys.me[0]) {
         queryClient.setQueryData(keys.me, null);
@@ -37,17 +39,20 @@ const TITLES = {
   '/': 'Overview',
   '/transactions': 'Transactions',
   '/clients': 'Clients',
+  '/analytics': 'Analytics',
   '/profile': 'Profile',
   '/settings': 'Settings',
   '/welcome': 'Welcome',
-  '/login': 'Log in',
-  '/register': 'Create account',
+  '/onboarding/mood': 'Choose mood',
 };
 
 function DocumentTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
-    document.title = `${TITLES[pathname] || 'Know Your Money'} · Know Your Money`;
+    const label =
+      TITLES[pathname] ||
+      (pathname.startsWith('/login') ? 'Log in' : pathname.startsWith('/register') ? 'Create account' : 'Know Your Money');
+    document.title = `${label} · Know Your Money`;
   }, [pathname]);
   return null;
 }
@@ -55,13 +60,22 @@ function DocumentTitle() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <ClerkAuthBridge />
       <BrowserRouter>
         <DocumentTitle />
         <MoodSync />
         <Routes>
           <Route path="/welcome" element={<WelcomePage />} />
-          <Route path="/login" element={<AuthPage mode="login" />} />
-          <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route path="/login/*" element={<AuthPage mode="login" />} />
+          <Route path="/register/*" element={<AuthPage mode="register" />} />
+          <Route
+            path="/onboarding/mood"
+            element={
+              <RequireAuth>
+                <MoodOnboardingPage />
+              </RequireAuth>
+            }
+          />
           <Route
             element={
               <RequireAuth>

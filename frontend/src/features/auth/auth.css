@@ -23,7 +23,7 @@
   color: var(--text);
 }
 .auth__card {
-  width: min(420px, 100%);
+  width: min(440px, 100%);
   padding: var(--sp-8);
   gap: 0;
 }
@@ -41,21 +41,13 @@
   margin: var(--sp-3) 0 var(--sp-6);
   color: var(--text-muted);
 }
-.auth__switch {
-  margin: var(--sp-6) 0 0;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 14px;
+.auth__clerk {
+  width: 100%;
 }
-.auth__google {
+.auth__demo {
   display: grid;
   gap: var(--sp-4);
-  margin-bottom: var(--sp-4);
-}
-.google-btn {
-  display: flex;
-  justify-content: center;
-  min-height: 44px;
+  margin-top: var(--sp-4);
 }
 .auth__or {
   display: flex;
@@ -74,23 +66,4 @@
   flex: 1;
   height: 1px;
   background: var(--border);
-}
-/* Dev-only stand-in for Google's button when no client ID is set */
-.google-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 44px;
-  border: 1px dashed var(--border);
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--text-muted);
-  font-weight: 500;
-  cursor: not-allowed;
-}
-.auth__google code {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text);
 }
