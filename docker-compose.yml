@@ -33,11 +33,13 @@ services:
       # Migrations' direct connection; locally the same database (production: see docs/DEPLOY.md).
       - DIRECT_URL=postgresql://kym:kym-local-dev@postgres:5432/expense_tracker
       # Read from the .env file next to this compose file (never commit it).
-      # Generate one with: openssl rand -hex 32
+      # Generate JWT_SECRET with: openssl rand -hex 32
       - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET (32+ characters) in .env}
       - FRONTEND_URL=http://localhost:5173
-      # Optional: Google sign-in (the OAuth web client ID from Google Cloud).
-      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      # Required: Clerk keys from your Clerk Dashboard.
+      - CLERK_PUBLISHABLE_KEY=${CLERK_PUBLISHABLE_KEY:?Set CLERK_PUBLISHABLE_KEY in .env}
+      - CLERK_SECRET_KEY=${CLERK_SECRET_KEY:?Set CLERK_SECRET_KEY in .env}
+      - CLERK_JWT_KEY=${CLERK_JWT_KEY:-}
     # Apply any new migrations, then start the dev server.
     command: sh -c "npx prisma migrate deploy && npm run dev"
     depends_on:
@@ -53,9 +55,9 @@ services:
       - ./frontend:/app
       - /app/node_modules
     environment:
-      # Vite forwards /api here (same-origin, so the login cookie works).
+      # Vite forwards /api here (same-origin, so cookies and Bearer tokens work).
       - VITE_PROXY_TARGET=http://backend:4000
-      - VITE_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - VITE_CLERK_PUBLISHABLE_KEY=${VITE_CLERK_PUBLISHABLE_KEY:?Set VITE_CLERK_PUBLISHABLE_KEY in .env}
     depends_on:
       - backend
 

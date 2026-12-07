@@ -1,13 +1,11 @@
 # ARCHITECTURE: Personal Finance Dashboard
 
 ## As built
-- **Frontend:** React 19 + Vite 8, axios (`frontend/src/services/api.js`), with no router. Screens are switched with `useState` in `frontend/src/app/App.jsx`. The API address is hard-coded to `http://localhost:4000/api`.
-- **Backend:** Express 5 + Prisma 6.19 (PostgreSQL 16). Entry: `backend/src/server.js`. Routes are in `backend/routes/`, controllers in `backend/controllers/`, middleware in `backend/src/middleware/auth.js`. Errors are handled by `try/catch` in each controller.
-- **DB:** PostgreSQL 16 (`postgres:16-alpine` in `docker-compose.yml`), schema managed by Prisma Migrate. Moved from MongoDB in Dec 2026.
-- **Auth:** JWT in the `Authorization: Bearer` header, stored in `localStorage`, valid for 1 day.
-- **No:** tests, validation, rate limiting, central error handler, logging, CI or deploy config.
-
-**Gaps:** the layered folders are split across `routes/`, `controllers/` and `src/`. The JWT secret falls back to `'fallback_secret'` (`authController.js`, `auth.js`). CORS is `origin: '*'` (`server.js`). The token sits in `localStorage`, where a cross-site scripting (XSS) attack could steal it.
+- **Frontend:** React 19 + Vite 8, React Router 7, TanStack Query 5, axios (`frontend/src/api/client.js`), and `@clerk/react` (`ClerkProvider`, `<SignIn />`, `<SignUp />`, `<UserProfile />`). Browser calls go to same-origin `/api` (Vite proxy in dev, Vercel rewrite in production), with short-lived Clerk session JWTs sent as `Authorization: Bearer` headers (never stored in `localStorage`).
+- **Backend:** Express 5 + Prisma 6.19 (PostgreSQL 16). Entry: `backend/src/server.js`; testable app builder: `backend/src/app.js`. Modular layout under `backend/src/modules/<name>/` (`routes → controller → service`, zod `validate`, central `errorHandler`, JSON request logger, Sentry scrubbing).
+- **DB:** PostgreSQL 16 (`postgres:16-alpine` locally, Neon in production), schema managed by Prisma Migrate.
+- **Auth:** Clerk (`@clerk/express` `clerkMiddleware()` + `getAuth(req)`) for real users, linking/creating our `User` row by `clerkUserId` and verified email. The shared demo account uses a separate demo-only `httpOnly` `token` cookie (`POST /api/auth/demo`).
+- **Security & CI:** `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, and `JWT_SECRET` are required on startup (`env.js`). Helmet headers, strict CORS allow-list, PostgreSQL-backed rate limits (`RateLimitHit`), strict CSP in `frontend/vercel.json`, Vitest + Supertest against real PostgreSQL, GitHub Actions CI + `npm audit` + CodeQL.
 
 ## 1. Stack and why
 
@@ -124,10 +122,10 @@ flowchart LR
 - **AI rules:** structured JSON output that is checked against a zod schema. Bank SMS text containing OTPs or balances is masked before sending. No account numbers are sent. Each user has a daily AI call limit.
 
 ## 6. Auth
-- Register/login → JWT (`sub=userId`), signed with `JWT_SECRET` (required, at least 32 characters, no fallback).
-- **Production:** the token is set as an **httpOnly, Secure, SameSite=Lax cookie**. Vercel rewrites `/api/*` to Render, so the browser treats the API as the same site. No token in `localStorage`.
-- **Google sign-in:** the frontend shows Google's "Sign in with Google" button (Google Identity Services, `VITE_GOOGLE_CLIENT_ID`). It returns a signed ID token; `POST /auth/google` checks it against Google's published keys with Node's built-in crypto (no extra library): RS256 signature, `aud` = `GOOGLE_CLIENT_ID`, issuer `accounts.google.com`, expiry and `email_verified`. Then the same session cookie as password login. Accounts are matched by `googleId`, then by verified email (linking); new Google users have no password until they set one on the Profile page. Without `GOOGLE_CLIENT_ID` the button is hidden and the route answers 503.
-- `protect` middleware → `req.user.id`. **Every service query includes `userId`.**
+- **Real users (Clerk):** `@clerk/react` handles sign-in, sign-up, password reset, email verification, and Google OAuth, issuing short-lived session JWTs in memory (never stored in `localStorage`) and a same-origin `__session` cookie. Every API request sends `Authorization: Bearer <jwt>` through the same-origin `/api` proxy (Vite in dev, Vercel rewrite in production).
+- **Backend verification:** `@clerk/express` `clerkMiddleware({ authorizedParties })` verifies session JWTs on `/api/*`. `protect` (`src/middleware/auth.js`) reads `getAuth(req).userId` and resolves our internal `User` row by `clerkUserId`. On first sign-in, `resolveClerkUser` fetches the Clerk user via `clerkClient.users.getUser`, requires a **verified** primary email (`403 EMAIL_NOT_VERIFIED` otherwise), and links to an existing `User` with that email or creates a new `User` with default categories. `GET /api/auth/me` keeps `User.email` synced with the verified Clerk primary email (keeping the old email on conflict).
+- **Demo account:** The shared read-only demo account (`demo@example.com`) keeps its own `httpOnly`, `Secure` (prod), `SameSite=Lax` cookie (`POST /api/auth/demo`), isolated from Clerk rate limits and bot checks. Any non-demo `token` cookie is rejected.
+- `protect` middleware → `req.user.id` (our PostgreSQL `User.id`). **Every service query includes `userId`.**
 - **Ingest token (for SMS):** a random 32-byte token per user, shown once in Settings, with **only its hash stored**. Sent in the `X-Ingest-Token` header and only valid for `/api/ingest/sms`. Can be revoked or reissued.
 
 ## 7. API style
@@ -142,11 +140,11 @@ REST + JSON under `/api`. Success: `{ data, meta? }`. Error: `{ error: { code, m
 
 ## 9. Security checklist
 Full policy, accepted risks and the incident plan: `SECURITY.md`. Operations: `docs/DEPLOY.md`.
-- [x] `JWT_SECRET` is required, with no fallback; docker-compose reads it from `.env`
-- [x] CORS allow-list = `FRONTEND_URL`
-- [x] helmet (API) + strict CSP, HSTS, frame-ancestors, nosniff, Referrer/Permissions-Policy (website, `frontend/vercel.json`); secure cookie in production; no source maps
+- [x] `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, and `JWT_SECRET` are required on startup (no fallback); docker-compose reads them from `.env`
+- [x] CORS allow-list = `FRONTEND_URL` (also passed as Clerk `authorizedParties`)
+- [x] helmet (API) + strict CSP, HSTS, frame-ancestors, nosniff, Referrer/Permissions-Policy (website, `frontend/vercel.json`); secure demo cookie in production; no source maps
 - [x] zod validation on every body, query and param
-- [x] Rate limits: auth 10/min per IP; general 300/15 min per user (or IP); per-email lockout after 5 wrong passwords (current + previous 15-min window); all shared across API copies through Postgres
+- [x] Rate limits: demo login & account delete 10/min per IP; general 300/15 min per user (Clerk or demo) or IP; shared across API copies through Postgres (`RateLimitHit`)
 - [ ] Rate limits still to add: AI 30/day per user, SMS ingest 120/hour per token
 - [x] Every query filtered by user, plus an automated test that user B can't read user A's data
 - [ ] Uploads: type and size checks, memory only, discarded after parsing
@@ -154,9 +152,9 @@ Full policy, accepted risks and the incident plan: `SECURITY.md`. Operations: `d
 - [x] CI: tests, `npm audit`, CodeQL; Dependabot weekly
 
 ## 10. Environment variables (names only)
-Backend: `NODE_ENV`, `PORT`, `DATABASE_URL` (the app's connection; Neon's pooled address in production), `DIRECT_URL` (direct connection for `prisma migrate`; same as `DATABASE_URL` locally), `SENTRY_DSN` (optional; turns on error tracking), `JWT_SECRET`, `FRONTEND_URL`, `TRUST_PROXY` (proxies in front of the API; 1 locally/Render only, 2 in production behind the Vercel rewrite), `GOOGLE_CLIENT_ID` (optional; enables Google sign-in), `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `COOKIE_DOMAIN` (optional).
-Frontend: `VITE_GOOGLE_CLIENT_ID` (optional; the same OAuth client ID, shows the Google button), `VITE_PROXY_TARGET` (dev only: where Vite forwards `/api`, default `http://localhost:4000`; production uses the Vercel `/api` rewrite). The browser always calls same-origin `/api`, so the httpOnly cookie works in both.
-Seed: `DEMO_PASSWORD` (optional; password for the made-up demo account created by `npm run seed`).
+Backend: `NODE_ENV`, `PORT`, `DATABASE_URL` (the app's connection; Neon's pooled address in production), `DIRECT_URL` (direct connection for `prisma migrate`; same as `DATABASE_URL` locally), `SENTRY_DSN` (optional; turns on error tracking), `JWT_SECRET` (HMAC key for log/Sentry anonymization and demo cookie), `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_JWT_KEY` (optional; enables networkless JWT verification), `FRONTEND_URL`, `TRUST_PROXY` (proxies in front of the API; 1 locally/Render only, 2 in production behind the Vercel rewrite), `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT`, `COOKIE_DOMAIN` (optional).
+Frontend: `VITE_CLERK_PUBLISHABLE_KEY` (required; Clerk publishable key), `VITE_PROXY_TARGET` (dev only: where Vite forwards `/api`, default `http://localhost:4000`; production uses the Vercel `/api` rewrite).
+Seed: `DEMO_PASSWORD` (optional; legacy seed password for the made-up demo account created by `npm run seed`).
 
 ## 11. Testing
 - **Unit:** money/date helpers, SMS parser (one test per SBI message format, using **fake** sample texts), fingerprinting, categorization rules.
@@ -181,7 +179,7 @@ flowchart LR
 
 ## How it works, explained simply
 1. You open the website. Vercel sends your browser the React app.
-2. You log in. The API checks your password and gives your browser a secure login cookie.
+2. You log in through Clerk (email/password or Google). Clerk gives your browser a short-lived session token, which the API verifies on every request and maps to your `User` record. Or, if you click **Try live demo**, the API gives your browser a read-only demo cookie.
 3. When SBI texts you about a payment, the forwarding app on your phone sends that message to the API with your secret import token.
 4. The API reads the amount and shop name. If it can't understand the message, it asks Claude to.
 5. The API checks it hasn't already seen that payment, guesses the category, and puts it in your **Import inbox**.

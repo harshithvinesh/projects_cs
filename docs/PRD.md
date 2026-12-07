@@ -25,7 +25,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 
 | Area | What exists | Where |
 |---|---|---|
-| Auth | Register, log in, log out, me. bcrypt, JWT in an httpOnly cookie (1 day), required `JWT_SECRET`, rate-limited | `backend/src/modules/auth/` |
+| Auth | Clerk (`@clerk/react` + `@clerk/express`) for login, sign-up, email verification, password reset and Google social login; links/creates `User` in PostgreSQL via `clerkUserId`; shared demo keeps a read-only `httpOnly` cookie (`POST /api/auth/demo`); `CLERK_SECRET_KEY` and `JWT_SECRET` required | `backend/src/modules/auth/`, `backend/src/middleware/auth.js`, `frontend/src/features/auth/` |
 | Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user | `backend/src/modules/transactions/`, `categories/` |
 | Clients and consultations | CRUD; a PAID session creates its linked income transaction | `backend/src/modules/clients/` |
 | Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
@@ -171,6 +171,7 @@ New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not sto
 
 | Integration | How | Notes |
 |---|---|---|
+| **Clerk** | Hosted authentication (`@clerk/react` + `@clerk/express`) | Holds users' emails, sign-in credentials and Clerk user IDs; Free plan covers email/password, verification, reset and Google OAuth (Pro plan needed for production MFA and passkeys) |
 | **SBI SMS** | Android forwarding app (e.g. an open-source SMS forwarder, or MacroDroid/Tasker) filtered to SBI sender IDs → `POST /ingest/sms` with a personal ingest token | DECISION NEEDED: which forwarder app. Building our own Android app is "Later" (Google Play restricts SMS-reading permissions) |
 | **SBI statement** | Upload from YONO or net banking export | ASSUMPTION: CSV/XLS first; password-protected PDF later |
 | **Claude API** | Text → transaction; receipt image → items; categorizing unclear statement lines | Structured JSON output. Low-cost model by default |
