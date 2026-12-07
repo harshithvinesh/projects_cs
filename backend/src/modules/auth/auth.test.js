@@ -35,8 +35,10 @@ describe('Clerk auth and user linking', () => {
     expect(saved.email).toBe('asha@example.com');
     expect(await prisma.category.count({ where: { userId: saved.id } })).toBe(DEFAULT_CATEGORIES.length);
 
-    // Also works when sent via Clerk's same-origin __session cookie.
-    const viaCookie = await request(app).get('/api/auth/me').set('Cookie', `__session=${token}`);
+    // Also works when sent via Clerk's same-origin __session cookie (with __client_uat and dev browser token).
+    const viaCookie = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', [`__session=${token}`, '__client_uat=1', '__clerk_db_jwt=dev']);
     expect(viaCookie.status).toBe(200);
     expect(viaCookie.body.data.user.id).toBe(saved.id);
   });
@@ -119,7 +121,13 @@ describe('Clerk auth and user linking', () => {
   it('rejects requests without a session, or with expired, forged, wrong-party, or non-demo token cookies', async () => {
     expect((await request(app).get('/api/auth/me')).status).toBe(401);
     expect((await request(app).get('/api/auth/me').set('Authorization', 'Bearer not.a.jwt')).status).toBe(401);
-    expect((await request(app).get('/api/auth/me').set('Cookie', '__session=not.a.jwt')).status).toBe(401);
+    expect(
+      (
+        await request(app)
+          .get('/api/auth/me')
+          .set('Cookie', ['__session=not.a.jwt', '__client_uat=1', '__clerk_db_jwt=dev'])
+      ).status,
+    ).toBe(401);
 
     testClerk.users.seed('user_exp', { email: 'exp@example.com', verified: true });
     const expired = testClerk.signToken('user_exp', { expiresIn: '-1s' });
