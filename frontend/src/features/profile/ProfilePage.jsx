@@ -1,20 +1,20 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Camera, KeyRound, LogOut, Settings, ShieldCheck, Trash2, UserRound } from 'lucide-react';
-import { useChangePassword, useCurrentUser, useLogout, useUpdateProfile } from '../../app/useAuth';
+import { useClerk } from '@clerk/react';
+import { Camera, LogOut, Settings, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { useCurrentUser, useLogout, useUpdateProfile } from '../../app/useAuth';
 import { errorMessage, fieldErrors } from '../../api/client';
 import Card from '../../components/ui/Card';
 import Field from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
 import Avatar from '../../components/ui/Avatar';
 import { PageLoader } from '../../components/ui/States';
-import { googleSignInEnabled } from '../../lib/config';
 import { imageFileToAvatar } from '../../lib/image';
 import { formatMonthYear } from '../../lib/dates';
 import '../quick-add/forms.css';
 import './profile.css';
 
-// PRD F1: your details, photo and sign-in methods.
+// PRD F1: your details and photo.
 function DetailsCard({ user }) {
   const update = useUpdateProfile();
   const fileRef = useRef(null);
@@ -88,7 +88,7 @@ function DetailsCard({ user }) {
             {(props) => <input {...props} className="input" autoComplete="username" value={form.username} onChange={set('username')} maxLength={40} />}
           </Field>
         </div>
-        <Field label="Email" hint="Your sign-in email can’t be changed here.">
+        <Field label="Email" hint={user.isDemo ? 'Demo account email.' : 'Managed in your Clerk account.'}>
           {(props) => <input {...props} className="input" value={user.email} readOnly />}
         </Field>
         <div className="profile-actions">
@@ -106,98 +106,23 @@ function DetailsCard({ user }) {
   );
 }
 
-function SignInCard({ user }) {
+function SecurityCard({ user }) {
+  const clerk = useClerk();
   return (
-    <Card className="profile-card" title="Sign-in" icon={ShieldCheck}>
-      <ul className="signin-list">
-        <li>
-          <span>Email &amp; password</span>
-          <span className={`status ${user.hasPassword ? 'status--paid' : ''}`}>
-            <i aria-hidden="true" />
-            {user.hasPassword ? 'Set' : 'Not set'}
-          </span>
-        </li>
-        <li>
-          <span>Google</span>
-          <span className={`status ${user.googleLinked ? 'status--paid' : ''}`}>
-            <i aria-hidden="true" />
-            {user.googleLinked ? 'Connected' : 'Not connected'}
-          </span>
-        </li>
-      </ul>
-      {!user.googleLinked && googleSignInEnabled && (
-        <p className="field__hint">To connect Google, log out and choose “Continue with Google” using {user.email}.</p>
+    <Card className="profile-card" title="Sign-in & security" icon={ShieldCheck}>
+      <p className="field__hint">
+        {user.isDemo
+          ? 'The shared demo account uses a read-only demo session.'
+          : 'Manage your email address, password, and connected sign-in methods.'}
+      </p>
+      {!user.isDemo && (
+        <div className="profile-actions">
+          <Button type="button" variant="secondary" size="sm" icon={ShieldCheck} onClick={() => clerk.openUserProfile()}>
+            Manage sign-in &amp; security
+          </Button>
+        </div>
       )}
       <p className="mono">Member since {formatMonthYear(new Date(user.createdAt))}</p>
-    </Card>
-  );
-}
-
-function PasswordCard({ user }) {
-  const change = useChangePassword();
-  const [form, setForm] = useState({ current: '', next: '', confirm: '' });
-  const [errors, setErrors] = useState({});
-  const [done, setDone] = useState(false);
-  const set = (name) => (e) => {
-    setDone(false);
-    setForm((f) => ({ ...f, [name]: e.target.value }));
-  };
-
-  function submit(e) {
-    e.preventDefault();
-    const next = {};
-    if (user.hasPassword && !form.current) next.currentPassword = 'Enter your current password';
-    if (form.next.length < 8) next.newPassword = 'Use at least 8 characters';
-    else if (form.next !== form.confirm) next.confirm = 'The two passwords don’t match';
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    change.mutate(
-      { ...(user.hasPassword && { currentPassword: form.current }), newPassword: form.next },
-      {
-        onSuccess: () => {
-          setForm({ current: '', next: '', confirm: '' });
-          setDone(true);
-        },
-        onError: (err) => setErrors(fieldErrors(err)),
-      },
-    );
-  }
-
-  const formError = change.isError && !Object.keys(fieldErrors(change.error)).length ? errorMessage(change.error) : null;
-
-  return (
-    <Card className="profile-card" title={user.hasPassword ? 'Change password' : 'Set a password'} icon={KeyRound}>
-      {!user.hasPassword && <p className="field__hint">You sign in with Google. Add a password to also sign in with your email.</p>}
-      <form className="form" onSubmit={submit} noValidate>
-        {user.hasPassword && (
-          <Field label="Current password" error={errors.currentPassword}>
-            {(props) => <input {...props} type="password" className="input" autoComplete="current-password" value={form.current} onChange={set('current')} />}
-          </Field>
-        )}
-        <div className="form__row">
-          <Field label="New password" error={errors.newPassword} hint="At least 8 characters">
-            {(props) => <input {...props} type="password" className="input" autoComplete="new-password" value={form.next} onChange={set('next')} />}
-          </Field>
-          <Field label="Repeat it" error={errors.confirm}>
-            {(props) => <input {...props} type="password" className="input" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />}
-          </Field>
-        </div>
-        {formError && (
-          <p className="form-error" role="alert">
-            {formError}
-          </p>
-        )}
-        <div className="profile-actions">
-          <Button type="submit" size="sm" loading={change.isPending}>
-            {user.hasPassword ? 'Change password' : 'Set password'}
-          </Button>
-          {done && (
-            <span className="mono" role="status">
-              Password saved ✓
-            </span>
-          )}
-        </div>
-      </form>
     </Card>
   );
 }
@@ -234,15 +159,14 @@ export default function ProfilePage() {
       </header>
       {user.isDemo && (
         <p className="profile-demo" role="note">
-          This is the shared demo account, so its details, photo and password can’t be changed. Everything else is yours to try.
+          This is the shared demo account, so its details, photo and sign-in can’t be changed. Everything else is yours to try.
         </p>
       )}
       {/* A disabled fieldset turns off every input and button inside it in one place. */}
       <fieldset className="profile__grid profile__lock" disabled={user.isDemo}>
-        <DetailsCard key={user.id} user={user} />
+        <DetailsCard key={`${user.id}:${user.email}`} user={user} />
         <div className="profile__side">
-          <SignInCard user={user} />
-          <PasswordCard user={user} />
+          <SecurityCard user={user} />
         </div>
       </fieldset>
     </div>

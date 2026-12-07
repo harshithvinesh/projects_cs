@@ -1,11 +1,29 @@
 import axios from 'axios';
 
-// Same-origin /api (Vite proxy in dev, Vercel rewrite in production), so the httpOnly
-// login cookie is sent automatically. No tokens are ever stored in JavaScript.
+// Same-origin /api (Vite proxy in dev, Vercel rewrite in production).
+// Clerk attaches Authorization: Bearer <short-lived JWT> on each request via setAuthTokenGetter;
+// the demo account uses an httpOnly cookie. No tokens are ever stored in localStorage.
 export const api = axios.create({
   baseURL: '/api',
   withCredentials: true,
   timeout: 20000,
+});
+
+let tokenGetter = null;
+
+export function setAuthTokenGetter(fn) {
+  tokenGetter = fn;
+}
+
+api.interceptors.request.use(async (config) => {
+  if (tokenGetter) {
+    const token = await tokenGetter().catch(() => null);
+    if (token) {
+      config.headers = config.headers || {};
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
 });
 
 // Unwrap { data } so callers get the payload directly.
@@ -27,6 +45,25 @@ export async function del(url, params) {
 // DELETE with a JSON body (e.g. confirming an account deletion).
 export async function delWithBody(url, body) {
   return (await api.delete(url, { data: body })).data;
+}
+
+// Authenticated CSV download via blob so Clerk Authorization headers work reliably.
+export async function downloadCsv(url, fallbackFilename) {
+  const response = await api.get(url, { responseType: 'blob' });
+  const disposition = response.headers?.['content-disposition'] || '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename = match?.[1] || fallbackFilename;
+  const blobUrl = URL.createObjectURL(response.data);
+  try {
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } finally {
+    URL.revokeObjectURL(blobUrl);
+  }
 }
 
 // A message that is safe and useful to show the user.
