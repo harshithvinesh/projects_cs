@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { errorMessage } from '../../api/client';
 import { useCurrentUser, useDemoLogin } from '../../app/useAuth';
 import Button from '../../components/ui/Button';
+import GoogleOneTapPrompt from './GoogleOneTapPrompt';
 import './auth.css';
 
 // mode: 'login' | 'register'
@@ -22,6 +23,7 @@ export default function AuthPage({ mode }) {
 
   return (
     <div className="auth">
+      <GoogleOneTapPrompt />
       <Link to="/welcome" className="auth__back">
         <ArrowLeft size={16} aria-hidden="true" /> Back
       </Link>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import LogoLoader from '../../components/LogoLoader';
+import GoogleOneTapPrompt from '../auth/GoogleOneTapPrompt';
 import RippleField from './RippleField';
 import Tide from './Tide';
 import { BarsDemo, HeatDemo, HideDemo, OverviewDemo, OwedDemo, SearchDemo } from './FeatureDemos';
@@ -117,6 +118,7 @@ export default function WelcomePage() {
   return (
     <div className="welcome">
       {intro && <LogoLoader onDone={() => setIntro(false)} />}
+      <GoogleOneTapPrompt enabled={!intro} />
 
       <header className="w-bar">
         <span className="w-logo">
