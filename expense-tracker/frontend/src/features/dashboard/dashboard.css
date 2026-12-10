@@ -677,7 +677,8 @@
     min-height: 0;
     gap: 18px;
   }
-  .overview__filters .btn span {
+  /* Hide only the label: the season + and its tide are spans too */
+  .overview__filters .btn > span:not(.season-plus, .tint-tide__waves) {
     display: none;
   }
   .overview__filters .btn {
@@ -689,7 +690,7 @@
     width: auto;
     padding: 0 var(--sp-4);
   }
-  .overview__filters .overview__edit-btn span {
+  .overview__filters .overview__edit-btn > span:not(.season-plus, .tint-tide__waves) {
     display: inline;
   }
 }
