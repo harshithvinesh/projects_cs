@@ -25,9 +25,6 @@ export default function AnalyticsPage() {
 
   return (
     <div className="analytics">
-      <p className="mono overview__crumb">
-        Analytics / <b>{thisFy ? fyLabel(past ? thisFy - 1 : thisFy) : 'This FY'}</b>
-      </p>
       <div className="an-title">
         <div>
           <h1 className="an-title__h">
@@ -35,7 +32,7 @@ export default function AnalyticsPage() {
           </h1>
           {data ? (
             <p className="an-title__sub">
-              April to March · {data.monthsIn} {data.monthsIn === 1 ? 'month' : 'months'} in · {data.clients}{' '}
+              {fyLabel(data.fy)} · {data.monthsIn} {data.monthsIn === 1 ? 'month' : 'months'} in · {data.clients}{' '}
               {data.clients === 1 ? 'client' : 'clients'} · {data.consultations} {data.consultations === 1 ? 'session' : 'sessions'}
             </p>
           ) : (

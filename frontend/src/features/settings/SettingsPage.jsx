@@ -191,9 +191,8 @@ export default function SettingsPage() {
     <div className="settings">
       <header className="page-head">
         <div>
-          <p className="mono">Settings / {user.username}</p>
           <h1 className="page-head__title">
-            Your <em>data.</em>
+            Your <em>settings.</em>
           </h1>
         </div>
         <Link to="/profile" className="btn btn--secondary btn--sm">

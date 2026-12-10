@@ -33,9 +33,6 @@ export default function AuthPage({ mode }) {
         <ArrowLeft size={16} aria-hidden="true" /> Back
       </Link>
       <main className="auth__card card">
-        <p className="mono auth__crumb">
-          Know your money / <b>{isRegister ? 'Create account' : 'Log in'}</b>
-        </p>
         <h1 className="auth__title">
           {isRegister ? (
             <>
