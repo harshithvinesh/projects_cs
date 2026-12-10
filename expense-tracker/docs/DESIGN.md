@@ -7,6 +7,9 @@
 - Tokens live in `frontend/src/styles/tokens.css`; shared pieces in `frontend/src/styles/ui.css`; feature styles next to each feature.
 - Screens: Welcome, Log in, Register, Overview (editable board, F29), Transactions, Clients, Settings, Profile, Quick add modal. Light/dark toggle and "hide amounts" (F25) in the top bar, saved per device.
 
+- **App icon (F24):** "Notebook": ruled paper `#f1f0ec`, an ink italic Instrument Serif *K* `#0a0a0a`, a margin line `#7fa8dc` (fixed; an installed icon can't follow the mood tint). Flat, no glow. Source `docs/design/app-icon.html`; PNGs in `frontend/public/icons/` (192, 512, 512 maskable with the K inside the 80% safe zone, 180 apple-touch, 32 favicon). Splash and title bar use `#0a0a0a`.
+- **Settings → Install the app:** a card before *Download your data*: a secondary *Install the app* button only when Chrome offers an install, "Installed" inside the installed app, otherwise a one-line tip (Chrome ⋮ menu → *Install app*).
+
 ## 1. Principles
 1. **Numbers first.** Stat values are the largest text on screen and can be read in under 2 seconds.
 2. **Monochrome and calm, plus one mood tint.** Near-black and warm off-white. The highlighted card, the active pill and primary buttons swap ink and paper, and a muted red is reserved for errors and overspend. Each account picks a mood (F30); its tint colours only five accents (highlighted stat card, active period pill, primary buttons, to-do checkbox, "today" badge) through `--tint` / `--tint-text`. Classic (the default) keeps the inverted ink. Everything else, including the welcome page and the focus ring, stays monochrome.
