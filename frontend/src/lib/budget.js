@@ -5,11 +5,16 @@ import { billUnpaid } from './storm.js';
 
 export const STEPS = ['sun', 'cloud', 'rain', 'storm'];
 
-/** Spent this month plus bills still unpaid and due by the end of this IST month (late ones too). */
-export function committedPaise({ spentPaise, bills, now = new Date() }) {
-  if (!bills) return spentPaise;
+/**
+ * Spent this month plus bills still unpaid and due by the end of this IST month (late ones too), plus this
+ * month's planned-buy set-asides less what earlier months already set aside for anything bought this month
+ * (`planned` is the planned-buys list's `totals`; spec: docs/superpowers/specs/2026-12-10-planned-buys-design.md).
+ */
+export function committedPaise({ spentPaise, bills, planned, now = new Date() }) {
+  const set = planned ? planned.setAsidePaise - planned.coveredPaise : 0;
+  if (!bills) return spentPaise + set;
   const end = Date.parse(periodBounds('month', now).to);
-  return bills.reduce((sum, b) => (billUnpaid(b) && Date.parse(b.dueDate) < end ? sum + b.amountPaise : sum), spentPaise);
+  return bills.reduce((sum, b) => (billUnpaid(b) && Date.parse(b.dueDate) < end ? sum + b.amountPaise : sum), spentPaise + set);
 }
 
 /**

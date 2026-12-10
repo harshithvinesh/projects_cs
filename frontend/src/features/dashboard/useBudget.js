@@ -6,6 +6,7 @@ import { istDayKey } from "../../lib/dates";
 import { useBudgetDraft } from "./BudgetDraftContext";
 import { useSummary } from "./useDashboard";
 import { useBills } from "./useDues";
+import { usePlannedBuys } from "./usePlannedBuys";
 
 // Monthly budget (spec: docs/superpowers/specs/2026-12-05-budget-weather-design.md).
 const HISTORY = 6;
@@ -91,6 +92,9 @@ export function useBudgetNumbers() {
   const months = useBudgetMonths();
   const summary = useSummary(); // always this month
   const bills = useBills();
+  const planned = usePlannedBuys();
+  const totals = planned.data?.totals;
+  const setAsidePaise = totals ? totals.setAsidePaise - totals.coveredPaise : 0;
   const current = months.data?.at(-1) ?? null;
   const savedPaise = current?.amountPaise ?? null;
   const budgetPaise = draftPaise ?? savedPaise;
@@ -99,6 +103,7 @@ export function useBudgetNumbers() {
   const committed = committedPaise({
     spentPaise,
     bills: bills.data,
+    planned: totals,
     now: new Date(),
   });
   const ratio = budgetRatio({
@@ -119,17 +124,19 @@ export function useBudgetNumbers() {
     history: months.data ?? [],
     spentPaise,
     earnedPaise,
-    duePaise: committed - spentPaise,
+    duePaise: committed - spentPaise - setAsidePaise,
+    setAsidePaise,
     committedPaise: committed,
     fixedPaise,
     ratio,
     step: stepFor(ratio),
-    loading: months.isPending || summary.isPending || bills.isPending,
-    error: months.error || summary.error || bills.error,
+    loading: months.isPending || summary.isPending || bills.isPending || planned.isPending,
+    error: months.error || summary.error || bills.error || planned.error,
     retry: () => {
       months.refetch();
       summary.refetch();
       bills.refetch();
+      planned.refetch();
     },
   };
 }
