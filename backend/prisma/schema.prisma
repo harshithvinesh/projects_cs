@@ -85,22 +85,22 @@ enum ImportItemStatus {
 }
 
 model User {
-  id              String   @id @default(uuid())
-  email           String   @unique
+  id              String    @id @default(uuid())
+  email           String    @unique
   username        String
   name            String?
   avatar          String?
-  passwordHash    String?  @map("password") // legacy / demo account; nullable for Clerk-only accounts
-  googleId        String?  @unique // legacy Google sub id; kept nullable for rollback safety
-  clerkUserId     String?  @unique // Clerk's user_... ID
-  ingestTokenHash String?  @unique // sha256 of the SMS ingest token
-  timezone        String   @default("Asia/Kolkata")
+  passwordHash    String?   @map("password") // legacy / demo account; nullable for Clerk-only accounts
+  googleId        String?   @unique // legacy Google sub id; kept nullable for rollback safety
+  clerkUserId     String?   @unique // Clerk's user_... ID
+  ingestTokenHash String?   @unique // sha256 of the SMS ingest token
+  timezone        String    @default("Asia/Kolkata")
   dashboardLayout Json? // Overview layout { v, desktop, phone }; null = default (docs/superpowers/specs/2026-12-04-editable-overview-design.md)
   mood            Mood      @default(CLASSIC) // mood theme (docs/superpowers/specs/2026-12-04-mood-themes-design.md)
   effects         Boolean   @default(true) // play the mood's weather effects
   moodChosenAt    DateTime? @db.Timestamptz(3) // null = never asked; the app shows the picker once
-  createdAt       DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
 
   expenses      Expense[]
   clients       Client[]
@@ -114,6 +114,8 @@ model User {
   tasks         Task[]
   budgets       Budget[]
   incomeTargets IncomeTarget[]
+  plannedBuys   PlannedBuy[]
+  setAsides     SetAside[]
 }
 
 // Legacy — migrated into Transaction by prisma/migrate-expenses.js, removed after the frontend switches.
@@ -181,6 +183,7 @@ model Category {
   transactions  Transaction[]
   purchaseItems PurchaseItem[]
   bills         Bill[]
+  plannedBuys   PlannedBuy[]
 
   @@unique([userId, name])
 }
@@ -211,6 +214,7 @@ model Transaction {
   consultation Consultation? // set when this is a session's income
   importItem   ImportItem? // set when this came from an import
   paidBill     Bill? // set when this is the latest payment of a bill
+  plannedBuy   PlannedBuy? // set when this records buying a planned buy
 
   @@unique([userId, fingerprint])
   @@index([userId, date])
@@ -351,4 +355,41 @@ model RateLimitHit {
 
   @@id([key, windowStart])
   @@index([expiresAt])
+}
+
+// Planned buys (docs/superpowers/specs/2026-12-10-planned-buys-design.md): a bigger buy saved up for
+// month by month. Saved = the owner's confirmed SetAside rows; buying records one EXPENSE transaction.
+model PlannedBuy {
+  id            String       @id @default(uuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String       @db.VarChar(60)
+  pricePaise    Int // 100 to 1,000,000,000 (CHECK in the migration)
+  buyBy         String       @db.VarChar(7) // "YYYY-MM", Asia/Kolkata
+  categoryId    String?
+  category      Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  boughtAt      DateTime?    @db.Timestamptz(3)
+  paidPaise     Int?
+  transactionId String?      @unique
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  setAsides     SetAside[]
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, boughtAt])
+}
+
+// One confirmed set-aside for a planned buy in one IST month.
+model SetAside {
+  id           String     @id @default(uuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plannedBuyId String
+  plannedBuy   PlannedBuy @relation(fields: [plannedBuyId], references: [id], onDelete: Cascade)
+  month        String     @db.VarChar(7) // "YYYY-MM", Asia/Kolkata
+  amountPaise  Int
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@unique([plannedBuyId, month])
+  @@index([userId, month])
 }
