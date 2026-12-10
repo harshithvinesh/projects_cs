@@ -1,8 +1,8 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { SignIn, SignUp } from '@clerk/react';
+import { SignIn, SignUp, useAuth as useClerkAuth } from '@clerk/react';
 import { ArrowLeft } from 'lucide-react';
 import { errorMessage } from '../../api/client';
-import { useCurrentUser, useDemoLogin } from '../../app/useAuth';
+import { useCurrentUser, useDemoLogin, useLogout } from '../../app/useAuth';
 import Button from '../../components/ui/Button';
 import GoogleOneTapPrompt from './GoogleOneTapPrompt';
 import './auth.css';
@@ -12,8 +12,13 @@ export default function AuthPage({ mode }) {
   const isRegister = mode === 'register';
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: user } = useCurrentUser();
+  const { data: user, isError, error } = useCurrentUser();
+  const { isSignedIn } = useClerkAuth();
+  const logout = useLogout();
   const demo = useDemoLogin();
+  // Clerk has a session but our API refused it. Clerk's form would redirect straight back,
+  // so show why and offer a way out instead.
+  const refused = isSignedIn && isError;
   const from = location.state?.from || '/';
 
   if (user) {
@@ -47,7 +52,16 @@ export default function AuthPage({ mode }) {
         </p>
 
         <div className="auth__clerk">
-          {isRegister ? (
+          {refused ? (
+            <div className="auth__refused" role="alert">
+              <p className="form-error">
+                {errorMessage(error, "You're signed in, but we couldn't open your account.")}
+              </p>
+              <Button type="button" variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
+                Sign out and try again
+              </Button>
+            </div>
+          ) : isRegister ? (
             <SignUp
               routing="path"
               path="/register"
