@@ -80,6 +80,17 @@ export const targetsApi = {
   clear: (month) => del(`/income-targets/${month}`),
 };
 
+export const plannedBuysApi = {
+  list: () => get('/planned-buys'),
+  create: (body) => post('/planned-buys', body),
+  update: (id, body) => patch(`/planned-buys/${id}`, body),
+  remove: (id) => del(`/planned-buys/${id}`),
+  setAside: (id, amountPaise) => put(`/planned-buys/${id}/set-aside`, { amountPaise }),
+  undoSetAside: (id) => del(`/planned-buys/${id}/set-aside`),
+  bought: (id, paidPaise) => post(`/planned-buys/${id}/bought`, { paidPaise }),
+  undoBought: (id) => del(`/planned-buys/${id}/bought`),
+};
+
 export const keys = {
   me: ['me'],
   dashboard: ['dashboard'],
@@ -91,5 +102,6 @@ export const keys = {
   tasks: ['tasks'],
   budgets: ['budgets'],
   targets: ['targets'],
+  plannedBuys: ['planned-buys'],
   target: ['dashboard', 'target'], // under dashboard, so anything that refreshes the Overview refreshes it
 };
