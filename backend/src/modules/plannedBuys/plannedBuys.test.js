@@ -85,6 +85,20 @@ describe('planned buys (saving up month by month)', () => {
     expect((await request(app).post(url).set(me.auth).send({ paidPaise: 800_000 })).status).toBe(200);
   });
 
+  it('deleting the bought expense reopens the item; editing its amount updates the price paid', async () => {
+    const item = (await create({ name: 'Monitor', pricePaise: 1_500_000, buyBy: monthOffset(0) })).body.data;
+    await request(app).post(`${base}/${item.id}/bought`).set(me.auth).send({ paidPaise: 1_500_000 });
+    const tx = await prisma.transaction.findFirst({ where: { title: 'Monitor' } });
+
+    expect((await request(app).patch(`/api/transactions/${tx.id}`).set(me.auth).send({ amountPaise: 1_400_000 })).status).toBe(200);
+    let row = (await list()).body.data.items.find((i) => i.id === item.id);
+    expect(row.paidPaise).toBe(1_400_000);
+
+    expect((await request(app).delete(`/api/transactions/${tx.id}`).set(me.auth)).status).toBe(204);
+    row = (await list()).body.data.items.find((i) => i.id === item.id);
+    expect(row).toMatchObject({ status: 'saving', paidPaise: null, boughtAt: null });
+  });
+
   it('edits an item and deletes it with its set-asides', async () => {
     const item = (await create({ name: 'Chair', pricePaise: 1_200_000, buyBy: monthOffset(1) })).body.data;
     const edit = await request(app).patch(`${base}/${item.id}`).set(me.auth).send({ pricePaise: 1_000_000 });

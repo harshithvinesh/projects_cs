@@ -352,6 +352,12 @@ export default function BudgetCard() {
                     {" "}Set aside{" "}
                     <span className="num">{formatINR(n.setAsidePaise)}</span> ·
                   </>
+                )}
+                {n.coveredPaise > 0 && (
+                  <>
+                    {" "}From savings{" "}
+                    <span className="num">−{formatINR(n.coveredPaise)}</span> ·
+                  </>
                 )}{" "}
                 Earned{" "}
                 <span className="num">{formatINR(n.earnedPaise)}</span> · Fixed
