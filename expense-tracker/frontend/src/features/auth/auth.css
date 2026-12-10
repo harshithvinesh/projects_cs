@@ -67,3 +67,9 @@
   height: 1px;
   background: var(--border);
 }
+
+/* Signed in with Clerk but refused by the API: the reason and a way out. */
+.auth__refused {
+  display: grid;
+  gap: var(--sp-3);
+}

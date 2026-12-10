@@ -6,8 +6,10 @@ import { clearMoodCache } from './useMood';
 
 // The logged-in user from PostgreSQL (/auth/me), or null.
 // Works for both Clerk users (Bearer JWT) and the shared demo account (httpOnly cookie).
+// Signed in with Clerk but refused by the API (401/403/409): that's an error, not "logged out",
+// so the login page can say why instead of bouncing to Welcome.
 export function useCurrentUser() {
-  const { isLoaded } = useClerkAuth();
+  const { isLoaded, isSignedIn } = useClerkAuth();
   return useQuery({
     queryKey: keys.me,
     enabled: isLoaded,
@@ -15,7 +17,7 @@ export function useCurrentUser() {
       try {
         return (await authApi.me()).data.user;
       } catch (error) {
-        if (isUnauthorized(error)) return null;
+        if (isUnauthorized(error) && !isSignedIn) return null;
         throw error;
       }
     },
