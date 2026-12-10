@@ -29,7 +29,7 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 ### Account (F12: export and delete)
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
+| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` \| `targets` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
 | DELETE | `/account` | Clerk or demo cookie | JSON `{email}`: the account's current synced email typed to confirm | 204, demo cookie cleared. Deletes the PostgreSQL `User` row first (every table cascades), then deletes the Clerk user (Clerk failures are logged anonymously and do not fail the response) | 400 (`email` field error), 403 `DEMO_READ_ONLY` for the demo account, 429 |
 
 ### Transactions
@@ -82,6 +82,15 @@ Another user's bill, task or client always gives 404.
 
 Budgets are keyed by the logged-in user and the month, so another user's are never reachable. The demo account gets 403 `DEMO_READ_ONLY` on PUT and DELETE.
 
+### Income targets (F34)
+| Method | Path | Request / Query | Response |
+|---|---|---|---|
+| GET | `/income-targets` | `from`, `to` = `YYYY-MM` (same defaults and limits as `/budgets`) | `{data:[{month, keepPaise\|null, source:'set'\|'carried'\|'none', oneOff}]}`, oldest first |
+| PUT | `/income-targets/:month` | `{keepPaise (100–1,000,000,000), oneOff}` | `{data:entry}` |
+| DELETE | `/income-targets/:month` | — | 204; the month inherits again |
+
+Same rules as budgets: keyed by the logged-in user and month; the demo account gets 403 `DEMO_READ_ONLY` on PUT and DELETE.
+
 ### Categories
 | Method | Path | Notes |
 |---|---|---|
@@ -97,6 +106,7 @@ Budgets are keyed by the logged-in user and the month, so another user's are nev
 | GET | `/dashboard/recent-purchases` | `limit=10` (1–50) | Latest EXPENSE transactions with `category`, `items[]` and `spark`: 30 daily totals (paise) for that category, oldest first; `null` if uncategorised |
 | GET | `/dashboard/categories` | `from, to` (as summary), `limit=5` (1–10) | `[{categoryId, name, spentPaise}]`: EXPENSE totals per category, largest first; uncategorised spend is `{categoryId:null, name:"Uncategorized"}` |
 | GET | `/dashboard/tds` | `from, to` (both required) | `{totalPaise, clients:[{clientId, name, tdsPaise}]}`: TDS on PAID sessions dated in `[from, to)`, per client, largest first (PRD F13; the Overview sends the current FY) |
+| GET | `/dashboard/target` | `keepPaise` (optional, 100–1,000,000,000: previews an unsaved target) | Always this IST month: `{month, keepPaise\|null, source:'set'\|'carried'\|'none'\|'preview', billedPaise, receivedPaise, owedPaise, avgFeePaise\|null, neededPaise\|null, ratePct\|null, estTaxPaise\|null, keptSoFarPaise\|null, sessionsMore\|null, pace:{expectedPaise, daysElapsed, daysInMonth, onPace}\|null, estimate:'no_target'\|'over_limit'\|'ok', ratesFy}`. Billed = PAID + UNPAID fees; received/owed are after TDS; average fee over 90 days; cancelled never counted. Tax estimate from `src/lib/tax.js` (PRD F34) |
 | GET | `/dashboard/year` | `fy` (optional, start year of an Indian FY, 2000 up to the current FY; default = current FY) | `{fy, from, to, monthsIn, clients, consultations, months:[{month, earnedPaise, spentPaise, topCategory\|null}] (12, April first), totals:{earnedPaise, spentPaise, savedPaise}, categories:[{categoryId, name, spentPaise, lastYearPaise}] (top 5), clientEarnings:[{clientId, name, earnedPaise}], otherIncomePaise, heat:[7][6] (Mon–Sun × 4-hour slots, IST, spend in paise), tdsPaise}`. Cancelled sessions excluded; a past FY has `monthsIn` 12. Errors: 400 `VALIDATION_ERROR` (fy in the future or not a whole number). Used by the Autumn Analytics page |
 | GET | `/dashboard/layout` | — | The account's Overview layout `{v:1, desktop:[{id,x,y,w,h}], phone:[id]\|null}`, or `null` (= default layout) |
 | PUT | `/dashboard/layout` | body: the layout | Saves it and returns it. 12 columns: `x+w ≤ 12`, `w` 1–12, `h` 1–12, `y` 0–500, ≤ 30 widgets, no duplicates, `phone` lists the same ids as `desktop`. Ids: `earned, spent, saved, bars, heat, dues, todo, latest, recent, topcats, yoy, tds`. Errors: 400 `VALIDATION_ERROR`, 403 `DEMO_READ_ONLY` (shared demo account) |
