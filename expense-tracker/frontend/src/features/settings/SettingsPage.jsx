@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Download, Trash2, UserRound } from 'lucide-react';
+import { Download, Smartphone, Trash2, UserRound } from 'lucide-react';
 import { useCurrentUser, useDeleteAccount } from '../../app/useAuth';
 import { accountApi } from '../../api';
 import { errorMessage, fieldErrors } from '../../api/client';
@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { PageLoader } from '../../components/ui/States';
 import MoodSettings from '../mood/MoodSettings';
+import { useInstall } from '../../lib/install';
 import '../quick-add/forms.css';
 import './settings.css';
 
@@ -22,6 +23,29 @@ const EXPORTS = [
   { dataset: 'tasks', label: 'To-dos', hint: 'Open and done' },
   { dataset: 'categories', label: 'Categories', hint: 'Names and merchant keywords' },
 ];
+
+// PRD F24: open Know Your Money from the home screen, full screen, like any other app.
+function InstallCard() {
+  const { canInstall, installed, install } = useInstall();
+  return (
+    <Card className="settings-card" title="Install the app" icon={Smartphone}>
+      {installed ? (
+        <p className="field__hint">Installed. Open it from your home screen.</p>
+      ) : canInstall ? (
+        <>
+          <p className="field__hint">Open Know Your Money from your home screen, full screen, like any other app.</p>
+          <Button variant="secondary" onClick={install}>
+            Install the app
+          </Button>
+        </>
+      ) : (
+        <p className="field__hint">
+          On Android, open this site in Chrome and choose <em>Install app</em> from the ⋮ menu.
+        </p>
+      )}
+    </Card>
+  );
+}
 
 function ExportCard() {
   const [downloading, setDownloading] = useState(null);
@@ -178,6 +202,7 @@ export default function SettingsPage() {
         </Link>
       </header>
       <MoodSettings />
+      <InstallCard />
       <ExportCard />
       <DeleteCard user={user} />
     </div>

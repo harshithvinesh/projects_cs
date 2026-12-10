@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  Source of the app icon (spec: docs/superpowers/specs/2026-12-10-installable-app-design.md): the "Notebook" icon.
+  Ruled paper, an ink italic serif K, a margin line in the tint shown in the demo. Flat, no glows.
+  ?size=N sets the square size in px; ?mask=1 keeps the K and margin line inside the central 80% (maskable).
+  The committed PNGs in frontend/public/icons/ were drawn from these same numbers on a <canvas> in a browser
+  that had Instrument Serif loaded (no Chrome on the build Mac): 192, 512, 512 maskable, 180 apple-touch, 32 favicon.
+  To redo them, open this page at each size and save a screenshot of the square, or repeat the canvas drawing.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=block" rel="stylesheet" />
+<style>
+  html, body { margin: 0; padding: 0; background: #f1f0ec; overflow: hidden; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<svg id="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#f1f0ec" />
+  <g id="art">
+    <g stroke="#0a0a0a" stroke-opacity="0.18" stroke-width="1">
+      <line x1="0" y1="18" x2="64" y2="18" />
+      <line x1="0" y1="28" x2="64" y2="28" />
+      <line x1="0" y1="38" x2="64" y2="38" />
+      <line x1="0" y1="48" x2="64" y2="48" />
+    </g>
+    <line x1="14" y1="0" x2="14" y2="64" stroke="#7fa8dc" stroke-width="2" />
+    <text x="38" y="47" text-anchor="middle" font-family="'Instrument Serif', serif" font-style="italic" font-size="38" fill="#0a0a0a">K</text>
+  </g>
+</svg>
+<script>
+  const q = new URLSearchParams(location.search);
+  const size = Number(q.get("size")) || 512;
+  const svg = document.getElementById("icon");
+  svg.setAttribute("width", size);
+  svg.setAttribute("height", size);
+  if (q.get("mask") === "1") {
+    // Maskable: the paper fills the square, the drawing shrinks into the 80% safe zone (lines still run edge to edge).
+    const art = document.getElementById("art");
+    art.querySelectorAll("line").forEach((l) => {
+      if (l.getAttribute("x1") === "0") return; // ruled lines keep full width
+      l.setAttribute("y1", "0"); l.setAttribute("y2", "64");
+      l.setAttribute("x1", "18"); l.setAttribute("x2", "18");
+    });
+    const k = art.querySelector("text");
+    k.setAttribute("font-size", "30"); k.setAttribute("x", "38"); k.setAttribute("y", "43");
+  }
+</script>
+</body>
+</html>
