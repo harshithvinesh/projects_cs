@@ -176,6 +176,7 @@ flowchart LR
 - Step-by-step setup, checks after the first deploy, monitoring and maintenance: `docs/DEPLOY.md`.
 - **Database:** a free Neon or Supabase PostgreSQL project; `DATABASE_URL` with `sslmode=require`; backups as the plan allows.
 - **Vercel:** root `expense-tracker/frontend`; `vercel.json` forwards `/api/*` to Render, serves the SPA, and sets the security headers (`npm run preview` applies the same headers locally).
+- **Installable app (F24):** `public/manifest.webmanifest` and `public/icons/` are static files; Vercel serves files that exist before the SPA rewrite, and the CSP's `default-src 'self'` covers the manifest. No service worker (Chrome no longer needs one to install), so every deploy reaches the installed app on its next open and nothing is cached on the phone.
 
 ## How it works, explained simply
 1. You open the website. Vercel sends your browser the React app.
