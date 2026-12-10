@@ -1,6 +1,6 @@
 const { z } = require('zod');
 
-const DATASETS = ['transactions', 'sessions', 'clients', 'bills', 'tasks', 'categories', 'budgets'];
+const DATASETS = ['transactions', 'sessions', 'clients', 'bills', 'tasks', 'categories', 'budgets', 'targets'];
 
 const exportParams = z.object({ dataset: z.enum(DATASETS, 'Unknown export') });
 
