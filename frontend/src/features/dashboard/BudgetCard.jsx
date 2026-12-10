@@ -346,7 +346,20 @@ export default function BudgetCard() {
               <p className="budget-card__figures">
                 Spent <span className="num">{formatINR(n.spentPaise)}</span> ·
                 Bills still due{" "}
-                <span className="num">{formatINR(n.duePaise)}</span> · Earned{" "}
+                <span className="num">{formatINR(n.duePaise)}</span> ·
+                {n.setAsidePaise > 0 && (
+                  <>
+                    {" "}Set aside{" "}
+                    <span className="num">{formatINR(n.setAsidePaise)}</span> ·
+                  </>
+                )}
+                {n.coveredPaise > 0 && (
+                  <>
+                    {" "}From savings{" "}
+                    <span className="num">−{formatINR(n.coveredPaise)}</span> ·
+                  </>
+                )}{" "}
+                Earned{" "}
                 <span className="num">{formatINR(n.earnedPaise)}</span> · Fixed
                 costs <span className="num">{formatINR(n.fixedPaise)}</span>
               </p>

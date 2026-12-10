@@ -58,7 +58,16 @@ async function create(userId, { items = [], ...data }, source = 'MANUAL') {
 async function update(userId, txId, data) {
   await findOwned(prisma.transaction, userId, txId);
   await assertOwnCategories(userId, [data.categoryId]);
-  return prisma.transaction.update({ where: { id: txId }, data, include: withDetails });
+  if (data.amountPaise === undefined) return prisma.transaction.update({ where: { id: txId }, data, include: withDetails });
+  const [updated] = await prisma.$transaction([
+    prisma.transaction.update({ where: { id: txId }, data, include: withDetails }),
+    // The expense for a bought planned buy is its price paid (kept inside PlannedBuy's CHECK range).
+    prisma.plannedBuy.updateMany({
+      where: { userId, transactionId: txId },
+      data: { paidPaise: Math.min(Math.max(data.amountPaise, 100), 1_000_000_000) },
+    }),
+  ]);
+  return updated;
 }
 
 async function remove(userId, txId) {
@@ -68,6 +77,11 @@ async function remove(userId, txId) {
     prisma.consultation.updateMany({
       where: { userId, transactionId: txId },
       data: { status: 'UNPAID', transactionId: null },
+    }),
+    // A planned buy whose expense is deleted goes back to not bought, so the Budget card stops subtracting its savings.
+    prisma.plannedBuy.updateMany({
+      where: { userId, transactionId: txId },
+      data: { boughtAt: null, paidPaise: null, transactionId: null },
     }),
     prisma.transaction.delete({ where: { id: txId } }), // items cascade
   ]);
