@@ -40,6 +40,7 @@ erDiagram
   User ||--o{ Task : "to do"
   Client |o--o{ Task : "about"
   User ||--o{ Budget : sets
+  User ||--o{ IncomeTarget : aims
 ```
 
 ## 3. Models
@@ -183,6 +184,19 @@ One row per IST month the owner set. A month without a row uses the latest earli
 | id, userId | uuid | Owned by the user (cascade) |
 | month | varchar(7) | `YYYY-MM`, Asia/Kolkata; CHECK on the format |
 | amountPaise | Int | CHECK 100 to 1,000,000,000 |
+| oneOff | Boolean | true = this month only; later months skip it |
+| createdAt, updatedAt | | |
+
+Unique: `(userId, month)`.
+
+### IncomeTarget (F34)
+What the owner wants to keep after tax in an IST month; carries forward exactly like Budget. Spec: `docs/superpowers/specs/2026-12-10-income-target-design.md`.
+
+| Field | Type | Notes |
+|---|---|---|
+| id, userId | uuid | Owned by the user (cascade) |
+| month | varchar(7) | `YYYY-MM`, Asia/Kolkata; CHECK on the format |
+| keepPaise | Int | CHECK 100 to 1,000,000,000 |
 | oneOff | Boolean | true = this month only; later months skip it |
 | createdAt, updatedAt | | |
 
