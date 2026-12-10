@@ -33,21 +33,33 @@ function TargetBar({ billedPaise, neededPaise, expectedPaise }) {
   const tick = Math.min(1, expectedPaise / neededPaise);
   return (
     <div className="target-bar" aria-hidden="true">
-      <span className="target-bar__fill" style={{ width: `${(fill * 100).toFixed(2)}%` }} />
-      <span className="target-bar__tick" style={{ left: `${(tick * 100).toFixed(2)}%` }} />
+      <div className="target-bar__track">
+        <span className="target-bar__fill" style={{ width: `${(fill * 100).toFixed(2)}%` }} />
+      </div>
+      <span className="target-bar__tick" style={{ left: `${(tick * 100).toFixed(2)}%` }}>
+        <span className="mono">today</span>
+      </span>
     </div>
   );
 }
 
-function HowItWorks({ ratesFy }) {
+function HowItWorks({ ratesFy, onClose }) {
   return (
-    <details className="target-card__how">
-      <summary>How this is worked out</summary>
+    <div className="target-how" role="dialog" aria-label="How this is worked out" onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      <div className="target-how__head">
+        <p className="mono">How this is worked out</p>
+        <button type="button" className="target-how__close" onClick={onClose} autoFocus>
+          Close
+        </button>
+      </div>
       <p>
         An estimate under the new tax regime, not tax advice. Your income is taken as presumptive income (50% of
         receipts); tax follows that year&apos;s slabs, the tax rebate and 4% cess, spread over the whole financial
-        year so early months don&apos;t look tax-free. TDS a client deducts is tax already paid, so it doesn&apos;t
-        lower what you keep. Billed counts every session this month, paid or not; cancelled ones never count.
+        year so early months don&apos;t look tax-free.
+      </p>
+      <p>
+        TDS a client deducts is tax already paid, so it doesn&apos;t lower what you keep. Billed counts every
+        session this month, paid or not; cancelled ones never count.
         {ratesFy !== fyNow() && <> Using FY {ratesFy} rates until this year&apos;s are added.</>}
       </p>
       <p>
@@ -57,7 +69,7 @@ function HowItWorks({ ratesFy }) {
         </a>
         .
       </p>
-    </details>
+    </div>
   );
 }
 
@@ -162,24 +174,57 @@ function Editor({ saved, billedPaise, onDraft, onDone }) {
   );
 }
 
-function Meter({ d }) {
+function Figure({ label, children, note }) {
+  return (
+    <div className="target-fig">
+      <span className="mono target-fig__label">{label}</span>
+      <span className="target-fig__value">{children}</span>
+      {note && <span className="mono target-fig__note">{note}</span>}
+    </div>
+  );
+}
+
+function Meter({ d, onHow }) {
+  const sessions =
+    d.sessionsMore === 0 ? "Reached" : d.sessionsMore != null ? `${d.sessionsMore} more` : "—";
   return (
     <>
-      <div className="target-card__meter">
-        <TargetBar billedPaise={d.billedPaise} neededPaise={d.neededPaise} expectedPaise={d.pace.expectedPaise} />
-        <p className="target-card__line">
-          <Money paise={d.billedPaise} /> billed of <Money paise={d.neededPaise} /> needed ·{" "}
-          {d.pace.onPace ? "on pace" : "behind pace"}
+      <div className="target-card__head">
+        <p className="target-card__billed">
+          <span className="num">{formatINR(d.billedPaise)}</span>
+          <span className="target-card__of">
+            billed of <Money paise={d.neededPaise} /> needed
+          </span>
         </p>
+        <span className={`target-pace${d.pace.onPace ? " target-pace--on" : ""}`}>
+          {d.pace.onPace ? "On pace" : "Behind pace"}
+        </span>
       </div>
-      {d.sessionsMore === 0 ? (
-        <p className="target-card__sessions">Target reached</p>
-      ) : d.sessionsMore != null ? (
-        <p className="target-card__sessions">
-          About <strong>{d.sessionsMore} more {d.sessionsMore === 1 ? "session" : "sessions"}</strong> at your{" "}
-          <Money paise={d.avgFeePaise} /> average
-        </p>
-      ) : null}
+      <TargetBar billedPaise={d.billedPaise} neededPaise={d.neededPaise} expectedPaise={d.pace.expectedPaise} />
+      <div className="target-card__figs">
+        <Figure
+          label="Sessions to go"
+          note={d.sessionsMore ? <>at <Money paise={d.avgFeePaise} /> avg</> : null}
+        >
+          {sessions}
+        </Figure>
+        <Figure label="Received">
+          <Money paise={d.receivedPaise} />
+        </Figure>
+        <Figure label="Still owed">
+          <Money paise={d.owedPaise} />
+        </Figure>
+        <Figure
+          label="Est. tax"
+          note={
+            <button type="button" className="target-fig__how" onClick={onHow}>
+              {d.ratesFy !== fyNow() ? `FY ${d.ratesFy} rates · how?` : "How it’s worked out"}
+            </button>
+          }
+        >
+          ≈ <Money paise={d.estTaxPaise} />
+        </Figure>
+      </div>
     </>
   );
 }
@@ -187,6 +232,7 @@ function Meter({ d }) {
 export default function TargetCard() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
+  const [how, setHow] = useState(false);
   const month = useTargetMonth();
   const overview = useTargetOverview(editing ? draft : null);
   const d = overview.data;
@@ -238,7 +284,7 @@ export default function TargetCard() {
           }}
         />
       ) : (
-        <div className="budget-card__body">
+        <div className="budget-card__body target-card__body">
           {saved?.source === "carried" && !editing && (
             <p className="mono budget-card__source">Carried from an earlier month</p>
           )}
@@ -248,11 +294,27 @@ export default function TargetCard() {
           {editing && (
             <Editor saved={saved} billedPaise={d.billedPaise} onDraft={setDraft} onDone={stopEditing} />
           )}
-          {d.estimate === "ok" && <Meter d={d} />}
+          {d.estimate === "ok" && <Meter d={d} onHow={() => setHow(true)} />}
           {d.estimate === "over_limit" && (
-            <p className="target-card__line">
-              <Money paise={d.billedPaise} /> billed this month · Estimate not available at this income
-            </p>
+            <>
+              <p className="target-card__billed">
+                <span className="num">{formatINR(d.billedPaise)}</span>
+                <span className="target-card__of">
+                  billed this month · estimate not available at this income ·{" "}
+                  <button type="button" className="target-fig__how" onClick={() => setHow(true)}>
+                    how?
+                  </button>
+                </span>
+              </p>
+              <div className="target-card__figs">
+                <Figure label="Received">
+                  <Money paise={d.receivedPaise} />
+                </Figure>
+                <Figure label="Still owed">
+                  <Money paise={d.owedPaise} />
+                </Figure>
+              </div>
+            </>
           )}
           {d.estimate === "no_target" && !editing && (
             <EmptyState
@@ -266,19 +328,7 @@ export default function TargetCard() {
               Set what you want to keep this month. Billed so far: <Money paise={d.billedPaise} />.
             </EmptyState>
           )}
-          {d.estimate !== "no_target" && (
-            <p className="budget-card__figures">
-              Received <Money paise={d.receivedPaise} /> · Still owed <Money paise={d.owedPaise} />
-              {d.estTaxPaise != null && (
-                <>
-                  {" "}
-                  · Est. tax ≈ <Money paise={d.estTaxPaise} />
-                  {d.ratesFy !== fyNow() && <span className="target-card__rates"> (FY {d.ratesFy} rates)</span>}
-                </>
-              )}
-            </p>
-          )}
-          {d.estimate !== "no_target" && !editing && <HowItWorks ratesFy={d.ratesFy} />}
+          {how && <HowItWorks ratesFy={d.ratesFy} onClose={() => setHow(false)} />}
         </div>
       )}
     </Card>

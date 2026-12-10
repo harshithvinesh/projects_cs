@@ -4,50 +4,210 @@
   color: var(--text-muted);
   font-size: 12px;
 }
-.target-card__meter {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-.target-bar {
+.target-card__body {
   position: relative;
-  height: 12px;
+  height: 100%;
+  gap: var(--sp-4);
+}
+
+/* Headline: what's billed, against what's needed, and a pace badge. */
+.target-card__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.target-card__billed {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-2);
+  margin: 0;
+}
+.target-card__billed > .num {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.target-card__of {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.target-card__of .num {
+  color: var(--text);
+}
+.target-pace {
+  padding: 4px 12px;
   border: 1px solid var(--border);
   border-radius: var(--r-pill);
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.target-pace--on {
+  border-color: var(--tint);
+  color: var(--text);
+}
+.target-pace--on::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--tint);
+  vertical-align: 1px;
+}
+
+/* The bar: tint fill on a chip track, a tick labelled "today" where pace should be. */
+.target-bar {
+  position: relative;
+  padding-top: 16px;
+}
+.target-bar__track {
+  height: 14px;
+  border-radius: var(--r-pill);
+  background: var(--chip);
   overflow: hidden;
 }
 .target-bar__fill {
-  position: absolute;
-  inset: 0 auto 0 0;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
   background: var(--tint);
-  transition: width 0.4s ease;
+  transition: width 0.5s ease-out;
 }
 .target-bar__tick {
   position: absolute;
+  top: 0;
+  bottom: -3px;
+  width: 0;
+  border-left: 2px solid var(--text);
+  transform: translateX(-1px);
+}
+.target-bar__tick .mono {
+  position: absolute;
   top: -2px;
-  bottom: -2px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--text);
+  left: 0;
+  transform: translateX(-50%);
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-.target-card__line,
-.target-card__sessions {
-  margin: 0;
+
+/* Four small figures, divided by hairlines. */
+.target-card__figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  padding-top: var(--sp-3);
 }
-.target-card__sessions strong {
+.target-fig {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 var(--sp-3);
+}
+.target-fig:first-child {
+  padding-left: 0;
+}
+.target-fig + .target-fig {
+  border-left: 1px solid var(--border);
+}
+.target-fig__label,
+.target-fig__note {
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.target-fig__note {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.target-fig__value {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.target-fig__how {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.target-fig__how:hover {
   color: var(--text);
-  font-weight: 600;
 }
-.target-card__how {
+
+/* Explainer: covers the card body and scrolls, so it's never cut off. */
+.target-how {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow-y: auto;
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md, 12px);
+  background: var(--surface);
   color: var(--text-muted);
   font-size: 13px;
 }
-.target-card__how summary {
+.target-how__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.target-how__head .mono {
+  margin: 0;
+  color: var(--text);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.target-how__close {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
   cursor: pointer;
 }
-.target-card__how p {
+.target-how p {
   margin: var(--sp-2) 0 0;
 }
+.target-how a {
+  color: var(--text);
+}
+
+/* Narrow card (phones, half width): figures in two rows. */
+@container (max-width: 560px) {
+  .target-card__figs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--sp-3);
+  }
+  .target-fig:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .target-card__billed > .num {
+    font-size: 24px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .target-bar__fill {
     transition: none;
