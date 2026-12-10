@@ -1,0 +1,298 @@
+/* What's inside (FoldedFeatures.jsx): folded notebook paper that opens as you scroll (useUnfold.js). */
+.folds {
+  --ink: #0a0a0a;
+  --paper: #f1f0ec;
+  --water: #6da0d6;
+  --h: 310px;
+  --m: calc(9% - 1px); /* the blue margin, in line with the hero's */
+  --text: var(--ink); /* focus rings */
+  position: relative;
+  padding-top: 16vh;
+  overflow: clip;
+  overflow-anchor: none;
+  background:
+    linear-gradient(var(--water), var(--water)) var(--m) 0 / 2px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 calc(6.25vh - 1px), rgb(10 10 10 / 0.13) calc(6.25vh - 1px) 6.25vh),
+    var(--paper);
+  color: var(--ink);
+}
+.folds__defs {
+  position: absolute;
+}
+.folds__title {
+  margin: 0 24px 12vh calc(var(--m) + 28px);
+}
+.folds__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fold {
+  position: relative;
+  margin-left: var(--m);
+  border-left: 2px solid var(--water);
+  background: var(--paper);
+}
+.fold header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 28px 18px 26px;
+  border-top: 1.5px solid var(--ink);
+}
+.fold h3 {
+  font-size: clamp(38px, 6vw, 84px);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  transition: transform 0.5s var(--ease-out);
+}
+.fold header p {
+  margin: 0;
+  font: italic clamp(19px, 2vw, 28px) / 1.1 var(--font-serif);
+  text-align: right;
+  transition: transform 0.5s var(--ease-out);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .fold:hover h3 {
+    transform: translateX(16px);
+  }
+  .fold:hover header p {
+    transform: translateX(-10px);
+  }
+}
+
+/* ---------- the paper: two halves joined at the crease ---------- */
+.fold__paper {
+  position: relative;
+  height: var(--h);
+  perspective: 1300px;
+}
+.fold__half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--h) / 2);
+  overflow: hidden;
+}
+.fold__half--top {
+  top: 0;
+  transform-origin: 50% 0;
+}
+.fold__half--bottom {
+  bottom: 0;
+  transform-origin: 50% 100%;
+}
+.fold__half::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: calc((1 - var(--open, 1)) * 0.6);
+  pointer-events: none;
+}
+.fold__half--bottom::after {
+  background: #fff;
+  opacity: calc((1 - var(--open, 1)) * 0.27);
+}
+.fold__paper.is-flat .fold__half--top {
+  height: var(--h);
+}
+.fold__paper.is-flat .fold__half--bottom {
+  visibility: hidden;
+}
+.fold__page {
+  --fg: var(--paper);
+  --page: var(--ink);
+  --pop: var(--water);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 28px;
+  height: var(--h);
+  padding: 24px 40px 24px 26px;
+  background: var(--page);
+  color: var(--fg);
+}
+.fold:nth-child(even) .fold__page {
+  --fg: var(--ink);
+  --page: var(--water);
+  --pop: var(--paper);
+}
+.fold__half--bottom .fold__page {
+  top: calc(var(--h) / -2);
+}
+.fold__page p {
+  max-width: 34ch;
+  margin: 0;
+  font-size: clamp(16px, 1.5vw, 20px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ---------- the drawings (foldArt.jsx) ---------- */
+.fold__page svg {
+  width: 100%;
+  height: 100%;
+  max-height: 262px;
+  overflow: visible;
+  font-family: var(--font-body);
+}
+.fold__page .ln,
+.leaf path {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fold__page .hollow {
+  fill: var(--page);
+}
+.fold__page .fg,
+.fold__page .boat {
+  fill: var(--fg);
+}
+.fold__page .pop {
+  fill: var(--pop);
+}
+.fold__page text {
+  fill: var(--fg);
+  font-size: 20px;
+}
+.fold__page text.inv {
+  fill: var(--page);
+}
+.fold__page text.mid {
+  text-anchor: middle;
+}
+.fold__page text.it {
+  font: italic 26px var(--font-serif);
+}
+.fold__page .crease {
+  fill: none;
+  stroke: var(--page);
+  stroke-width: 1.2;
+}
+.fold__page .boat {
+  stroke: var(--page);
+  stroke-width: 1;
+}
+.pig {
+  fill: var(--pop);
+  stroke: var(--fg);
+  stroke-width: 0.018;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pig--line {
+  fill: none;
+}
+.leaf path.leaf__vein {
+  stroke-width: 1.6;
+}
+.leaf--full .leaf__shape {
+  fill: var(--fg);
+}
+.leaf--full path.leaf__vein {
+  stroke: var(--page);
+}
+.leaf--next .leaf__shape {
+  stroke-dasharray: 3 6;
+  opacity: 0.55;
+}
+.leaf--next .leaf__vein,
+.leaf--next .leaf__stem {
+  display: none;
+}
+.fold-slide {
+  transform: translateX(calc((1 - var(--open, 1)) * var(--by, 90px)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-flat .fold-lap {
+    animation: fold-lap 5s linear infinite;
+  }
+  .is-flat .fold-bob,
+  .folds__end .fold-bob {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: fold-bob 3.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes fold-lap {
+  to {
+    transform: translateX(-80px);
+  }
+}
+@keyframes fold-bob {
+  0% {
+    transform: none;
+  }
+  35% {
+    transform: rotate(-5deg);
+  }
+  100% {
+    transform: rotate(5deg) translateY(-3px);
+  }
+}
+
+.folds__end {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 26px;
+  min-height: 92vh;
+  padding: 12vh 24px;
+  text-align: center;
+}
+.folds__end svg {
+  width: 190px;
+  overflow: visible;
+}
+.folds__end .boat {
+  fill: #fff;
+}
+.folds__end .boat,
+.folds__end .crease {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.folds__end .crease {
+  fill: none;
+}
+.folds__end .w-btn {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.folds__end .w-btn:hover {
+  background: #33322f;
+}
+
+@media (max-width: 600px) {
+  .folds {
+    --h: 350px;
+  }
+  .folds__title {
+    margin-left: calc(var(--m) + 16px);
+  }
+  .fold header {
+    display: block;
+    padding: 12px 16px 14px 14px;
+  }
+  .fold header p {
+    margin-top: 4px;
+    text-align: left;
+  }
+  .fold__page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 10px;
+    padding: 20px 16px 16px 14px;
+  }
+}

@@ -1,0 +1,288 @@
+/* Top of the welcome page (SeaHero.jsx): notebook page → sea → chart. Moved by sea/createSea.js. */
+html.sea-intro {
+  overflow: hidden;
+}
+.sea {
+  --ink: #0a0a0a;
+  --paper: #f1f0ec;
+  height: 340vh;
+  height: 340svh;
+  background: var(--paper);
+}
+.sea-stick {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+.sea-stick canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- on the paper ---------- */
+.sea-mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sea-mark div {
+  display: flex;
+  align-items: baseline;
+  font-size: min(25vw, 220px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.sea-mark span {
+  overflow: hidden;
+  margin: 0 -0.03em;
+  padding: 0.04em 0.03em;
+  will-change: transform;
+}
+.sea-mark b {
+  display: block;
+  font-weight: 600;
+  transform: translateY(108%);
+}
+.sea-mark.is-in b {
+  transform: none;
+  transition: transform 0.75s var(--ease-out);
+}
+.sea-mark.is-in span:nth-child(2) b {
+  transition-delay: 0.08s;
+}
+.sea-mark.is-in span:nth-child(3) b {
+  transition-delay: 0.16s;
+}
+.sea-mark i {
+  width: 0.13em;
+  height: 0.13em;
+  margin-left: 0.07em;
+}
+.sea-ledger {
+  position: absolute;
+  inset: 11vh 24px auto;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.sea-ledger h2,
+.folds__title,
+.folds__end h2 {
+  font-size: clamp(40px, 6.4vw, 96px);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+}
+.sea-ledger em,
+.folds__title em,
+.folds__end em,
+.sea-words em {
+  font-size: 1.06em;
+  letter-spacing: -0.02em;
+}
+.sea-ledger p {
+  max-width: 46ch;
+  margin: 18px auto 0;
+  color: #55544f;
+  font-size: 17px;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+/* ---------- the night side: clipped to the dot ---------- */
+.sea-night {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  color: var(--paper);
+}
+.sea-bar {
+  opacity: 0;
+}
+.sea-words {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2.4vh;
+  padding: 3.5vh 24px 0;
+  text-align: center;
+  pointer-events: none;
+}
+.sea-words button {
+  pointer-events: auto;
+}
+.sea-words h1 {
+  font-size: clamp(54px, min(9vw, 16vh), 150px);
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+}
+.sea-line {
+  display: block;
+  overflow: hidden;
+  margin: -0.06em 0 -0.2em;
+  padding: 0.06em 0.08em 0.2em;
+}
+.sea-line > span {
+  display: block;
+  transform: translateY(125%);
+}
+.sea-sub {
+  max-width: 46ch;
+  margin: 0;
+  color: #c9c8c3;
+  font-size: 17px;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.sea-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.sea-cta .w-btn--ghost {
+  background: var(--ink);
+}
+.sea-fade {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.is-ready .sea-bar {
+  opacity: 1;
+  transition: opacity 0.6s;
+}
+.is-ready .sea-line > span {
+  transform: none;
+  transition: transform 0.95s var(--ease-out);
+}
+.is-ready .sea-line:nth-child(2) > span {
+  transition-delay: 0.1s;
+}
+.is-ready .sea-fade {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.7s 0.35s,
+    transform 0.7s 0.35s var(--ease-out);
+}
+.sea-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 2;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid #3a3936;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #c9c8c3;
+  font: 500 11px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.is-ready .sea-hint {
+  opacity: 1;
+  transition-delay: 1.6s;
+}
+.is-ready .sea-hint.is-used {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+/* the rupee you are holding */
+.sea-held {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  display: none;
+  pointer-events: none;
+}
+.sea-held.is-on {
+  display: block;
+}
+.sea-held i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  margin: -1px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.sea-held p {
+  position: absolute;
+  margin: 0;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 12px/1.35 var(--font-mono);
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.sea-held b {
+  display: block;
+  font: 500 21px/1.15 var(--font-body);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .sea-words {
+    padding: 2vh 16px 0;
+  }
+  .sea-sub,
+  .sea-ledger p {
+    font-size: 15px;
+  }
+  .sea-cta .w-btn {
+    padding: 0 20px;
+  }
+  .sea-hint {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+}
+/* phones held sideways: keep the words clear of the water */
+@media (max-height: 479px) {
+  .sea-sub,
+  .sea-hint {
+    display: none;
+  }
+  .sea-words {
+    gap: 14px;
+    padding-top: 0;
+  }
+  .sea-ledger {
+    top: 5vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sea-hint {
+    display: none;
+  }
+  .sea-bar,
+  .sea-line > span,
+  .sea-fade {
+    transition: none !important;
+  }
+}
