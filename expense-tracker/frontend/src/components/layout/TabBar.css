@@ -1,0 +1,170 @@
+/* Phone navigation (TabBar.jsx): a floating pill that shrinks on scroll and grows into the add menu. */
+.tabbar,
+.tabbar-scrim {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--sp-4);
+    z-index: 10;
+    display: block;
+    width: calc(100% - 2 * var(--sp-4));
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 33px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: max-width calc(var(--dur) * 1.5) var(--ease);
+  }
+  .tabbar.is-compact {
+    max-width: 272px;
+  }
+
+  /* Five equal columns, so the marker moves by whole columns */
+  .tabbar__row {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    height: 54px;
+    transition: height calc(var(--dur) * 1.5) var(--ease);
+  }
+  .is-compact .tabbar__row {
+    height: 46px;
+  }
+  .tabbar__marker {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 20%;
+    border-radius: 27px;
+    background: var(--chip);
+    transition: transform calc(var(--dur) * 1.5) var(--ease);
+  }
+  .tabbar__link {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    border-radius: 27px;
+    font-size: 10px;
+    line-height: 14px;
+    color: var(--text-muted);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tabbar__link.active {
+    color: var(--text);
+  }
+  /* Squeezed, not removed: screen readers still read the page names */
+  .tabbar__link span {
+    max-height: 14px;
+    margin-top: 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-height calc(var(--dur) * 1.5) var(--ease), margin calc(var(--dur) * 1.5) var(--ease), opacity var(--dur) var(--ease);
+  }
+  .is-compact .tabbar__link span {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+
+  .tabbar__add {
+    position: relative;
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 50px;
+    height: 50px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--accent-text);
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: width calc(var(--dur) * 1.5) var(--ease), height calc(var(--dur) * 1.5) var(--ease), transform var(--dur) var(--ease);
+  }
+  .tabbar__add:active {
+    transform: scale(0.94);
+  }
+  .is-compact .tabbar__add {
+    width: 44px;
+    height: 44px;
+  }
+  .tabbar__add svg {
+    transition: transform var(--dur) var(--ease);
+  }
+  .is-open .tabbar__add svg {
+    transform: rotate(45deg);
+  }
+
+  /* The pill grows upward: 0fr to 1fr animates to the content's own height */
+  .tabbar__menu {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows calc(var(--dur) * 1.5) var(--ease), opacity var(--dur) var(--ease);
+  }
+  .is-open .tabbar__menu {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .tabbar__shortcuts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .tabbar__shortcut {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 76px;
+    margin-bottom: 5px;
+    border: 0;
+    border-radius: 27px;
+    background: var(--chip);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .tabbar__shortcut:active {
+    background: var(--border);
+  }
+  .tabbar__shortcut:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .tabbar-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: block;
+    background: rgba(0, 0, 0, 0.45);
+    touch-action: none;
+  }
+}
+
+/* Very narrow phones: "Transactions" still fits its column */
+@media (max-width: 350px) {
+  .tabbar__link {
+    font-size: 9px;
+    letter-spacing: -0.01em;
+  }
+}

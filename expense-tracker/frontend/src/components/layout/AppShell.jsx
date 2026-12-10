@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Eye, EyeOff, ChartNoAxesColumn, LayoutGrid, List, LogOut, Moon, Plus, Settings, Sun, UserRound, Users } from 'lucide-react';
+import { Eye, EyeOff, ChartNoAxesColumn, LayoutGrid, List, LogOut, Moon, Settings, Sun, Users } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../app/useAuth';
 import { useHideAmounts, useTheme } from '../../app/usePrefs';
 import Avatar from '../ui/Avatar';
+import TabBar from './TabBar';
 import QuickAddModal from '../../features/quick-add/QuickAddModal';
 import MoodPrompt from '../../features/mood/MoodPrompt';
 import { useSeasonKey, useSeasonNav, useTabMarker } from '../../features/mood/useSeasonNav';
@@ -13,7 +14,7 @@ import { SeasonPlus, TintTide } from '../../features/mood/TintMoments';
 import './AppShell.css';
 
 // Only screens that exist are listed; Inbox appears when it's built (docs/PRD.md §7).
-// The phone tab bar shows the first three; Settings is reached from Profile there.
+// The phone tab bar shows the first four; Profile is the avatar at the top, and Settings is reached from it.
 const NAV = [
   { to: '/', label: 'Overview', icon: LayoutGrid, end: true },
   { to: '/transactions', label: 'Transactions', icon: List },
@@ -21,6 +22,7 @@ const NAV = [
   { to: '/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
+const PHONE_TABS = NAV.slice(0, 4);
 
 export default function AppShell() {
   const { data: user } = useCurrentUser();
@@ -103,39 +105,7 @@ export default function AppShell() {
         <Outlet context={{ openQuickAdd: setQuickAdd }} />
       </main>
 
-      <nav className="tabbar" aria-label="Main navigation">
-        {NAV.slice(0, 1).map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className="tabbar__link" onClick={(e) => seasonNav(e, to, end)}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{label}</span>
-          </NavLink>
-        ))}
-        {NAV.slice(1, 2).map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className="tabbar__link" onClick={(e) => seasonNav(e, to)}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{label}</span>
-          </NavLink>
-        ))}
-        <button type="button" className="tabbar__add" onClick={() => setQuickAdd('EXPENSE')} aria-label="Add">
-          <Plus size={24} />
-        </button>
-        {NAV.slice(2, 3).map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className="tabbar__link" onClick={(e) => seasonNav(e, to)}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{label}</span>
-          </NavLink>
-        ))}
-        {NAV.slice(3, 4).map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className="tabbar__link" onClick={(e) => seasonNav(e, to)}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{label}</span>
-          </NavLink>
-        ))}
-        <NavLink to="/profile" className="tabbar__link">
-          <UserRound size={20} aria-hidden="true" />
-          <span>Profile</span>
-        </NavLink>
-      </nav>
+      <TabBar tabs={PHONE_TABS} onNavigate={seasonNav} onAdd={setQuickAdd} />
 
       <QuickAddModal mode={quickAdd} onModeChange={setQuickAdd} onClose={() => setQuickAdd(null)} />
       <MoodPrompt />
