@@ -71,12 +71,11 @@ export default function OverviewTop({ summary }) {
   return (
     <section className="ov-top" aria-label="Welcome">
       <div className="ov-hello">
-        <p className="mono">Welcome back,</p>
+        <p className="ov-hello__hi">Welcome back,</p>
         <h1 className="ov-hello__name">
           <Name user={user} />
         </h1>
         <div className="ov-hello__meta">
-          <span className="chip">Consultant</span>
           {s && (
             <span className="mono">
               {s.clients} client{s.clients === 1 ? '' : 's'} · {s.consultations} session{s.consultations === 1 ? '' : 's'}

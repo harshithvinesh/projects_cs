@@ -229,8 +229,8 @@ export default function LogoLoader({ onDone, loop = false, label = 'Loading' }) 
       if (reduce) stillFrame();
     };
 
-    // Letters are measured in Inter, so wait for it (at most 0.8 s).
-    Promise.race([document.fonts?.load('600 160px Inter'), new Promise((r) => setTimeout(r, 800))])
+    // Letters are measured in Anek Latin, so wait for it (at most 0.8 s).
+    Promise.race([document.fonts?.load('600 160px "Anek Latin"'), new Promise((r) => setTimeout(r, 800))])
       .catch(() => {})
       .then(() => {
         if (cancelled) return;
