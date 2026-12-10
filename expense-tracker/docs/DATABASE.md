@@ -51,8 +51,9 @@ erDiagram
 | email | String, unique | Stored in lowercase |
 | username, name? | String | Editable on the Profile page |
 | avatar? | String | A small `data:image/…` URL (≤ 200 KB, 256×256), or null |
-| passwordHash? | String | bcrypt cost 10 (column `password`; older cost-12 hashes are upgraded on the next login). Null for accounts created with Google until a password is set |
-| googleId? | String, unique | Google's stable `sub` id, set on first Google sign-in |
+| passwordHash? | String | Legacy / demo column (`password`); kept nullable during Clerk rollout |
+| googleId? | String, unique | Legacy Google `sub` id; kept nullable during Clerk rollout |
+| clerkUserId? | String, unique | Clerk's stable `user_...` id, linked on first Clerk sign-in by verified email |
 | ingestTokenHash? | String, unique | sha256 of the SMS ingest token |
 | timezone | String, default `Asia/Kolkata` | |
 | dashboardLayout? | Json | The Overview layout `{v, desktop, phone}` chosen in edit mode; null = default layout. Removed with the account |

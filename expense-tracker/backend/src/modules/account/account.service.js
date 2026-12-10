@@ -1,9 +1,10 @@
-const bcrypt = require('bcryptjs');
 const prisma = require('../../config/prisma');
 const AppError = require('../../lib/AppError');
 const { toCsv, rupees } = require('../../lib/csv');
 const { istDateTime, istDayKey } = require('../../lib/dates');
 const { isDemoEmail } = require('../../lib/demo');
+const { log, errorFields } = require('../../lib/logger');
+const { anonUserId } = require('../../lib/anonId');
 
 const byDate = [{ date: 'desc' }, { id: 'desc' }];
 
@@ -147,8 +148,9 @@ async function exportCsv(userId, dataset, now = new Date()) {
 }
 
 // PRD F12: delete the account and everything in it. Every table references User with
-// ON DELETE CASCADE, so one delete removes all of the user's rows in a single transaction.
-async function deleteAccount(userId, { email, password }) {
+// ON DELETE CASCADE, so deleting the PostgreSQL row removes all user data first; then we
+// delete the Clerk user (failures are logged anonymously without failing the deletion).
+async function deleteAccount(userId, { email }, { clerkUsers } = {}) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
   if (isDemoEmail(user.email)) {
@@ -159,15 +161,14 @@ async function deleteAccount(userId, { email, password }) {
       { field: 'email', message: 'Type your account email exactly' },
     ]);
   }
-  if (user.passwordHash) {
-    const ok = password ? await bcrypt.compare(password, user.passwordHash) : false;
-    if (!ok) {
-      throw new AppError('VALIDATION_ERROR', 400, 'Password is incorrect', [
-        { field: 'password', message: 'Password is incorrect' },
-      ]);
+  await prisma.user.delete({ where: { id: user.id } });
+  if (user.clerkUserId && clerkUsers) {
+    try {
+      await clerkUsers.deleteUser(user.clerkUserId);
+    } catch (err) {
+      log.error('clerk_delete_failed', { user: anonUserId(user.id), ...errorFields(err) });
     }
   }
-  await prisma.user.delete({ where: { id: user.id } });
 }
 
 module.exports = { exportCsv, deleteAccount };

@@ -1,13 +1,16 @@
+import { useAuth as useClerkAuth } from '@clerk/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accountApi, authApi, keys } from '../api';
 import { isUnauthorized } from '../api/client';
 import { clearMoodCache } from './useMood';
 
-// The logged-in user, or null. The cookie itself is invisible to JavaScript;
-// /auth/me is how the app finds out whether it is logged in.
+// The logged-in user from PostgreSQL (/auth/me), or null.
+// Works for both Clerk users (Bearer JWT) and the shared demo account (httpOnly cookie).
 export function useCurrentUser() {
+  const { isLoaded } = useClerkAuth();
   return useQuery({
     queryKey: keys.me,
+    enabled: isLoaded,
     queryFn: async () => {
       try {
         return (await authApi.me()).data.user;
@@ -21,19 +24,10 @@ export function useCurrentUser() {
   });
 }
 
-export function useLogin() {
+export function useDemoLogin() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: authApi.login,
-    onSuccess: (body) => queryClient.setQueryData(keys.me, body.data.user),
-  });
-}
-
-// "Sign in with Google": the button gives us an ID token; the API checks it and sets the cookie.
-export function useGoogleSignIn() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: authApi.google,
+    mutationFn: authApi.demo,
     onSuccess: (body) => queryClient.setQueryData(keys.me, body.data.user),
   });
 }
@@ -47,31 +41,29 @@ export function useUpdateProfile() {
   });
 }
 
-export function useChangePassword() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: authApi.changePassword,
-    onSuccess: () => queryClient.setQueryData(keys.me, (user) => (user ? { ...user, hasPassword: true } : user)),
-  });
-}
-
-// PRD F12: after deleting, forget every cached number, as on log out.
+// PRD F12: after deleting, forget every cached number and sign out of Clerk cleanly.
 export function useDeleteAccount() {
   const queryClient = useQueryClient();
+  const { isSignedIn, signOut } = useClerkAuth();
   return useMutation({
     mutationFn: accountApi.remove,
-    onSuccess: () => {
+    onSuccess: async () => {
       clearMoodCache();
       queryClient.clear();
       queryClient.setQueryData(keys.me, null);
+      if (isSignedIn) await signOut().catch(() => {});
     },
   });
 }
 
 export function useLogout() {
   const queryClient = useQueryClient();
+  const { isSignedIn, signOut } = useClerkAuth();
   return useMutation({
-    mutationFn: authApi.logout,
+    mutationFn: async () => {
+      await authApi.logout().catch(() => {});
+      if (isSignedIn) await signOut();
+    },
     onSettled: () => {
       queryClient.clear(); // drop every cached number from the previous user
       queryClient.setQueryData(keys.me, null);

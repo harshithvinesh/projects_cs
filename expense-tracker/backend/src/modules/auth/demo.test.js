@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import { createApp, prisma, resetDb, signup } from '../../../tests/helpers.js';
 
-// The demo login is published in the README, so visitors must not be able to take it over.
+// The demo login is public, so visitors may use it freely but must not be able to take it over.
 describe('demo account', () => {
   let app;
   let demo;
@@ -14,37 +14,31 @@ describe('demo account', () => {
   });
   afterAll(() => prisma.$disconnect());
 
-  it('is flagged as the demo account', async () => {
+  it('logs in via POST /api/auth/demo with an httpOnly cookie and is flagged as demo', async () => {
+    const login = await request(app).post('/api/auth/demo').send({});
+    expect(login.status).toBe(200);
+    expect(login.body.data.token).toBeUndefined();
+    const cookie = login.headers['set-cookie'].find((c) => c.startsWith('token='));
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+    expect(cookie).toMatch(/Path=\/api/);
+
     const res = await request(app).get('/api/auth/me').set(demo.auth);
+    expect(res.status).toBe(200);
     expect(res.body.data.user.isDemo).toBe(true);
   });
 
-  it("can't change its profile or password", async () => {
+  it("can't change its profile or mood preferences", async () => {
     const profile = await request(app).patch('/api/auth/profile').set(demo.auth).send({ name: 'Taken over' });
     expect(profile.status).toBe(403);
     expect(profile.body.error.code).toBe('DEMO_READ_ONLY');
 
-    const password = await request(app)
-      .post('/api/auth/password')
-      .set(demo.auth)
-      .send({ currentPassword: 'password-123', newPassword: 'locked-you-out-1' });
-    expect(password.status).toBe(403);
-
-    const login = await request(app).post('/api/auth/login').send({ email: 'demo@example.com', password: 'password-123' });
-    expect(login.status).toBe(200);
-    expect(login.body.data.user.name).not.toBe('Taken over');
+    const prefs = await request(app).patch('/api/auth/preferences').set(demo.auth).send({ mood: 'RAINY' });
+    expect(prefs.status).toBe(403);
+    expect(prefs.body.error.code).toBe('DEMO_READ_ONLY');
   });
 
-  it('is never locked by wrong passwords', async () => {
-    for (let i = 0; i < 6; i += 1) {
-      const res = await request(app).post('/api/auth/login').send({ email: 'demo@example.com', password: 'wrong-password' });
-      expect(res.status).toBe(401);
-    }
-    const ok = await request(app).post('/api/auth/login').send({ email: 'demo@example.com', password: 'password-123' });
-    expect(ok.status).toBe(200);
-  });
-
-  it('can still add its own data', async () => {
+  it('can still read its own data', async () => {
     const res = await request(app).get('/api/categories').set(demo.auth);
     expect(res.status).toBe(200);
   });

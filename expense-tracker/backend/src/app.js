@@ -2,10 +2,11 @@ const crypto = require('node:crypto');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const { clerkMiddleware } = require('@clerk/express');
 const { requestId } = require('./middleware/requestId');
 const env = require('./config/env');
+const { clerkClient } = require('./lib/clerk');
 const { createLimiters } = require('./middleware/rateLimit');
-const { createLoginGuard } = require('./lib/loginGuard');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const authRoutes = require('./modules/auth/auth.routes');
 const transactionRoutes = require('./modules/transactions/transactions.routes');
@@ -19,18 +20,20 @@ const accountRoutes = require('./modules/account/account.routes');
 const expenseRoutes = require('../routes/expenseRoutes');
 
 // Builds the Express app without listening, so tests can use it directly.
-// Test-only hooks: `extraRoutes` mounts routes (e.g. one that throws); `limits` tunes the limiters.
-function createApp({ extraRoutes, limits } = {}) {
+// Test-only hooks: `extraRoutes`, `limits`, and `clerk` ({ client, jwtKey }).
+function createApp({ extraRoutes, limits, clerk } = {}) {
   const app = express();
   // Every production server shares one prefix so their counts add up; each test app gets its own.
   const ratePrefix = env.NODE_ENV === 'test' ? `rl-${crypto.randomUUID()}` : 'rl';
   app.locals.ratePrefix = ratePrefix;
   const limiters = createLimiters({ prefix: ratePrefix, ...limits });
 
+  const clerkConfig = clerk || { client: clerkClient, jwtKey: env.CLERK_JWT_KEY };
+  app.locals.clerkUsers = clerkConfig.client.users;
+
   // How many proxies sit in front of the API (Render's load balancer, plus Vercel's /api rewrite
   // in production), so req.ip is the visitor's real IP for rate limiting. See docs/DEPLOY.md.
   app.set('trust proxy', env.TRUST_PROXY);
-  app.locals.loginGuard = createLoginGuard({ prefix: ratePrefix }); // shares the limiters' prefix
   app.use(requestId);
   app.use(helmet());
   app.use(
@@ -49,6 +52,16 @@ function createApp({ extraRoutes, limits } = {}) {
 
   app.get('/api/health', (req, res) => res.json({ data: { ok: true } }));
 
+  app.use(
+    '/api',
+    clerkMiddleware({
+      clerkClient: clerkConfig.client,
+      authorizedParties: env.corsOrigins,
+      secretKey: env.CLERK_SECRET_KEY,
+      publishableKey: env.CLERK_PUBLISHABLE_KEY,
+      ...(clerkConfig.jwtKey && { jwtKey: clerkConfig.jwtKey }),
+    }),
+  );
   app.use('/api', limiters.general);
   app.use('/api/auth', authRoutes(limiters));
   app.use('/api/transactions', transactionRoutes);
