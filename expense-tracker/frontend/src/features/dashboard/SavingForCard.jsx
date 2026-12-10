@@ -155,54 +155,58 @@ function ItemForm({ item, mutations, onDone, onBought }) {
 function Row({ item, mutations, onOpen, onNotice }) {
   const pct = Math.min(100, Math.round((item.savedPaise / item.pricePaise) * 100));
   const undo = (m) => m.mutate(item.id, { onError: (err) => onNotice(errorMessage(err)) });
+  const months = item.monthsLeft === 1 ? "this month" : `${item.monthsLeft} months left`;
   let action;
   if (item.status === "bought") {
     action = (
-      <button type="button" className="saving-row__done" onClick={() => undo(mutations.undoBought)} aria-label={`Undo buying ${item.name}`}>
-        <Check size={14} aria-hidden="true" /> Bought
+      <button type="button" className="saving-tile__done" onClick={() => undo(mutations.undoBought)} aria-label={`Undo buying ${item.name}`}>
+        <Check size={14} aria-hidden="true" /> Bought · undo
       </button>
     );
   } else if (item.tickedPaise !== null) {
     action = (
-      <button type="button" className="saving-row__done" onClick={() => undo(mutations.undoSetAside)} aria-label={`Undo this month's set-aside for ${item.name}`}>
-        <Check size={14} aria-hidden="true" /> <Money paise={item.tickedPaise} /> set aside
+      <button type="button" className="saving-tile__done" onClick={() => undo(mutations.undoSetAside)} aria-label={`Undo this month's set-aside for ${item.name}`}>
+        <Check size={14} aria-hidden="true" /> <Money paise={item.tickedPaise} /> set aside this month
       </button>
     );
   } else if (item.status === "ready") {
     action = (
-      <Button size="sm" onClick={() => onOpen({ kind: "bought", item })}>
+      <Button size="sm" className="saving-tile__action" onClick={() => onOpen({ kind: "bought", item })}>
         Bought it
       </Button>
     );
   } else {
     action = (
-      <Button size="sm" variant="ghost" onClick={() => onOpen({ kind: "set-aside", item })}>
+      <Button size="sm" variant="secondary" className="saving-tile__action" onClick={() => onOpen({ kind: "set-aside", item })}>
         Set aside <Money paise={item.plannedPaise} />
       </Button>
     );
   }
   return (
-    <li className={`saving-row saving-row--${item.status}`}>
-      <div className="saving-row__head">
-        <span className="saving-row__name">{item.name}</span>
-        <span className="saving-row__meta mono">
-          <Money paise={item.pricePaise} /> · {item.status === "late" ? "past buy-by" : `by ${byLabel(item.buyBy)}`}
-        </span>
+    <li className={`saving-tile saving-tile--${item.status}`}>
+      <div className="saving-tile__head">
+        <span className="saving-tile__name">{item.name}</span>
         {item.status !== "bought" && (
-          <button type="button" className="saving-row__edit" onClick={() => onOpen({ kind: "edit", item })} aria-label={`Edit ${item.name}`}>
+          <button type="button" className="saving-tile__edit" onClick={() => onOpen({ kind: "edit", item })} aria-label={`Edit ${item.name}`}>
             <Pencil size={14} aria-hidden="true" />
           </button>
         )}
       </div>
-      <div className="saving-row__bar" role="img" aria-label={`${pct}% saved`}>
-        <span style={{ width: `${pct}%` }} />
+      <p className="saving-tile__meta mono">
+        {item.status === "late" ? "past buy-by" : `by ${byLabel(item.buyBy)}`}
+        {item.status === "saving" && ` · ${months}`}
+        {item.status === "ready" && " · ready"}
+      </p>
+      <div className="saving-tile__progress">
+        <div className="saving-tile__bar" role="img" aria-label={`${pct}% saved`}>
+          <span style={{ width: `${pct}%` }} />
+        </div>
+        <span className="saving-tile__pct mono">{pct}%</span>
       </div>
-      <div className="saving-row__foot">
-        <span className="saving-row__saved">
-          <Money paise={item.savedPaise} /> saved
-        </span>
-        {action}
-      </div>
+      <p className="saving-tile__saved">
+        <Money paise={item.savedPaise} /> <span>of</span> <Money paise={item.pricePaise} />
+      </p>
+      {action}
     </li>
   );
 }
@@ -260,7 +264,8 @@ export default function SavingForCard() {
           <div className="saving-card__head">
             {thisMonth > 0 && (
               <span className="saving-card__total">
-                <Money paise={thisMonth} /> <span className="mono">this month</span>
+                <span className="mono">this month</span>
+                <Money paise={thisMonth} />
               </span>
             )}
             <Button size="sm" variant="ghost" icon={Plus} onClick={() => setOpen({ kind: "add" })}>
