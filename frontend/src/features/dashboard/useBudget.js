@@ -94,7 +94,8 @@ export function useBudgetNumbers() {
   const bills = useBills();
   const planned = usePlannedBuys();
   const totals = planned.data?.totals;
-  const setAsidePaise = totals ? totals.setAsidePaise - totals.coveredPaise : 0;
+  const setAsidePaise = totals?.setAsidePaise ?? 0;
+  const coveredPaise = totals?.coveredPaise ?? 0; // earlier months' savings for something bought this month
   const current = months.data?.at(-1) ?? null;
   const savedPaise = current?.amountPaise ?? null;
   const budgetPaise = draftPaise ?? savedPaise;
@@ -124,8 +125,9 @@ export function useBudgetNumbers() {
     history: months.data ?? [],
     spentPaise,
     earnedPaise,
-    duePaise: committed - spentPaise - setAsidePaise,
+    duePaise: committed - spentPaise - setAsidePaise + coveredPaise,
     setAsidePaise,
+    coveredPaise,
     committedPaise: committed,
     fixedPaise,
     ratio,
