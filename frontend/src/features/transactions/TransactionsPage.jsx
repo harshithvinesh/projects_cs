@@ -81,7 +81,6 @@ export default function TransactionsPage() {
     <div className="tx">
       <header className="page-head">
         <div>
-          <p className="mono">Transactions / {type ? TYPES.find(([t]) => t === type)[1] : 'All'}</p>
           <h1 className="page-head__title">
             Every <em>rupee.</em>
           </h1>

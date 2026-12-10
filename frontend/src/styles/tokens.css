@@ -22,8 +22,8 @@
   --warning: #f3c969;
 
   /* type */
-  --font-body: 'Inter', system-ui, sans-serif;
-  --font-display: 'Inter', system-ui, sans-serif;
+  --font-body: 'Anek Latin', system-ui, sans-serif;
+  --font-display: 'Anek Latin', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', 'Times New Roman', serif; /* one accent word per heading, italic */
   --font-mono: 'JetBrains Mono', ui-monospace, monospace; /* labels, dates, tags */
   --fs-stat: 38px;

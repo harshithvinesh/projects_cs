@@ -16,9 +16,6 @@ export default function MoodOnboardingPage() {
   return (
     <div className="auth">
       <main className="auth__card card">
-        <p className="mono auth__crumb">
-          Know your money / <b>Create account</b> / <b>2 of 2</b>
-        </p>
         <h1 className="auth__title">
           What kind of person <em>are you?</em>
         </h1>
