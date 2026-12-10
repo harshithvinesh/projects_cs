@@ -1,7 +1,7 @@
 // The editable Overview board's layout rules (spec: docs/superpowers/specs/2026-12-04-editable-overview-design.md).
 // Plain functions, no React, so they can be checked on their own. Every function returns new objects.
 //
-// A layout is { v: 2, desktop: [{ id, x, y, w, h }], phone: id[] | null }:
+// A layout is { v: 3, desktop: [{ id, x, y, w, h }], phone: id[] | null }:
 // `desktop` is the 12-column grid used from 1100 px up; `phone` is the stacked order used below that
 // (null = follow the desktop reading order).
 
@@ -14,11 +14,12 @@ const MAX_Y = 500;
 const MAX_H = 12;
 
 // Keep in sync with backend/src/modules/dashboard/dashboard.schema.js.
-export const WIDGET_IDS = ['budget', 'earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy', 'tds'];
+export const WIDGET_IDS = ['budget', 'earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy', 'tds', 'target'];
 
 // Size a widget gets when added, and the smallest it can be resized to.
 export const SIZES = {
   budget: { w: 12, h: 3, minW: 6, minH: 2 },
+  target: { w: 12, h: 3, minW: 6, minH: 2 },
   earned: { w: 4, h: 2, minW: 3, minH: 2 },
   spent: { w: 4, h: 2, minW: 3, minH: 2 },
   saved: { w: 4, h: 2, minW: 3, minH: 2 },
@@ -51,9 +52,25 @@ const V1_DEFAULT = [
 const BUDGET_TOP = { id: 'budget', x: 0, y: 0, w: 12, h: 3 };
 const withBudgetOnTop = (desktop) => [{ ...BUDGET_TOP }, ...desktop.map((i) => ({ ...i, y: i.y + BUDGET_TOP.h }))];
 
-export const DEFAULT_LAYOUT = freeze({ v: 2, phone: null, desktop: withBudgetOnTop(V1_DEFAULT) });
+// The Target card (v3) goes right under the Budget card, or on top when there's no Budget card.
+const TARGET = { id: 'target', x: 0, w: 12, h: 3 };
+function withTarget(desktop, phone) {
+  const items = desktop.filter((i) => i && typeof i === 'object' && i.id !== 'target');
+  const budget = items.find((i) => i.id === 'budget' && Number.isFinite(i.y) && Number.isFinite(i.h));
+  const top = budget ? budget.y + budget.h : 0;
+  const shifted = items.map((i) => (i !== budget && Number.isFinite(i.y) && i.y >= top ? { ...i, y: i.y + TARGET.h } : i));
+  let order = phone;
+  if (Array.isArray(phone)) {
+    const rest = phone.filter((id) => id !== 'target');
+    const at = rest.indexOf('budget') + 1;
+    order = [...rest.slice(0, at), 'target', ...rest.slice(at)];
+  }
+  return { desktop: [...shifted, { ...TARGET, y: top }], phone: order };
+}
 
-const copy = (layout) => ({ v: 2, phone: layout.phone ? [...layout.phone] : null, desktop: layout.desktop.map((i) => ({ ...i })) });
+export const DEFAULT_LAYOUT = freeze({ v: 3, phone: null, desktop: withTarget(withBudgetOnTop(V1_DEFAULT), null).desktop });
+
+const copy = (layout) => ({ v: 3, phone: layout.phone ? [...layout.phone] : null, desktop: layout.desktop.map((i) => ({ ...i })) });
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const readingOrder = (a, b) => a.y - b.y || a.x - b.x;
@@ -90,12 +107,17 @@ export function stackedOrder(layout) {
 }
 
 // Make any stored value safe to show. Never throws; anything unusable becomes the default layout.
-// A v1 layout (from before the Budget card) gets the card on top once; after that it's the owner's.
+// A v1 layout (from before the Budget card) gets the card on top once, and a v1 or v2 one (from before
+// the Target card) gets that card under the budget once; after that it's the owner's.
 export function repair(raw) {
-  if (!raw || typeof raw !== 'object' || (raw.v !== 1 && raw.v !== 2) || !Array.isArray(raw.desktop)) return copy(DEFAULT_LAYOUT);
-  const upgrade = raw.v === 1;
-  const items = upgrade ? withBudgetOnTop(raw.desktop.filter((i) => i && i.id !== 'budget')) : raw.desktop;
-  const rawPhone = upgrade && Array.isArray(raw.phone) ? ['budget', ...raw.phone] : raw.phone;
+  if (!raw || typeof raw !== 'object' || ![1, 2, 3].includes(raw.v) || !Array.isArray(raw.desktop)) return copy(DEFAULT_LAYOUT);
+  let items = raw.desktop;
+  let rawPhone = raw.phone;
+  if (raw.v === 1) {
+    items = withBudgetOnTop(items.filter((i) => i && i.id !== 'budget'));
+    rawPhone = Array.isArray(rawPhone) ? ['budget', ...rawPhone] : rawPhone;
+  }
+  if (raw.v < 3) ({ desktop: items, phone: rawPhone } = withTarget(items, rawPhone));
   const seen = new Set();
   const desktop = [];
   for (const item of items) {
@@ -109,7 +131,7 @@ export function repair(raw) {
     phone = [...new Set(rawPhone.filter((id) => seen.has(id)))];
     for (const id of stackedOrder({ desktop: settled, phone: null })) if (!phone.includes(id)) phone.push(id);
   }
-  return { v: 2, desktop: settled, phone };
+  return { v: 3, desktop: settled, phone };
 }
 
 export function missingWidgets(layout) {
@@ -121,7 +143,7 @@ export function addWidget(layout, id) {
   if (!WIDGET_IDS.includes(id) || layout.desktop.some((i) => i.id === id)) return copy(layout);
   const { w, h } = SIZES[id];
   return {
-    v: 2,
+    v: 3,
     desktop: settle([{ id, x: 0, y: 0, w, h }, ...layout.desktop], id),
     phone: layout.phone ? [id, ...layout.phone] : null,
   };
@@ -129,7 +151,7 @@ export function addWidget(layout, id) {
 
 export function removeWidget(layout, id) {
   return {
-    v: 2,
+    v: 3,
     desktop: settle(layout.desktop.filter((i) => i.id !== id)),
     phone: layout.phone ? layout.phone.filter((p) => p !== id) : null,
   };
@@ -138,13 +160,13 @@ export function removeWidget(layout, id) {
 // Move or resize one card to { x, y, w, h } (snapped and clamped), pushing others aside.
 export function placeWidget(layout, id, rect) {
   const desktop = layout.desktop.map((i) => (i.id === id ? fit({ id, ...rect }) : { ...i }));
-  return { v: 2, desktop: settle(desktop, id), phone: layout.phone ? [...layout.phone] : null };
+  return { v: 3, desktop: settle(desktop, id), phone: layout.phone ? [...layout.phone] : null };
 }
 
 // Float every card up as far as it goes. Used when a drag or keyboard move ends, so what is saved
 // is exactly what repair() will show after a reload.
 export function compact(layout) {
-  return { v: 2, desktop: settle(layout.desktop), phone: layout.phone ? [...layout.phone] : null };
+  return { v: 3, desktop: settle(layout.desktop), phone: layout.phone ? [...layout.phone] : null };
 }
 
 // Swap a card with its neighbour in the stacked order (delta -1 = up, +1 = down).
@@ -154,5 +176,5 @@ export function moveInStack(layout, id, delta) {
   const to = from + delta;
   if (from < 0 || to < 0 || to >= order.length) return layout;
   [order[from], order[to]] = [order[to], order[from]];
-  return { v: 2, desktop: layout.desktop.map((i) => ({ ...i })), phone: order };
+  return { v: 3, desktop: layout.desktop.map((i) => ({ ...i })), phone: order };
 }

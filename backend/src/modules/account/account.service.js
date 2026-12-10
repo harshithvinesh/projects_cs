@@ -140,6 +140,19 @@ const EXPORTS = {
       rows,
     );
   },
+
+  async targets(userId) {
+    const rows = await prisma.incomeTarget.findMany({ where: { userId }, orderBy: { month: 'asc' } });
+    return toCsv(
+      [
+        { header: 'month', value: (t) => t.month },
+        { header: 'keep_inr', value: (t) => rupees(t.keepPaise) },
+        { header: 'keep_paise', value: (t) => t.keepPaise },
+        { header: 'one_off', value: (t) => t.oneOff },
+      ],
+      rows,
+    );
+  },
 };
 
 async function exportCsv(userId, dataset, now = new Date()) {

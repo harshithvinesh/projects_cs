@@ -44,6 +44,12 @@ router.get('/tds', validate({ query: tdsQuery }), async (req, res) => {
   res.json({ data: await service.tdsTotals(req.user.id, req.valid.query) });
 });
 
+// The Target card: always this month. keepPaise previews an unsaved target.
+const targetQuery = z.object({ keepPaise: z.coerce.number().int().min(100).max(1_000_000_000).optional() });
+router.get('/target', validate({ query: targetQuery }), async (req, res) => {
+  res.json({ data: await service.targetOverview(req.user.id, req.valid.query) });
+});
+
 // One whole financial year, for the Analytics page.
 router.get('/year', validate({ query: yearQuery }), async (req, res) => {
   res.json({ data: await service.yearOverview(req.user.id, { fy: req.valid.query.fy ?? currentFyStart() }) });

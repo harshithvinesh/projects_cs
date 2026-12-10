@@ -17,6 +17,7 @@ export const dashboardApi = {
   categories: (params) => get('/dashboard/categories', params),
   tds: (params) => get('/dashboard/tds', params),
   year: (fy) => get('/dashboard/year', fy ? { fy } : {}),
+  target: (params) => get('/dashboard/target', params),
   layout: () => get('/dashboard/layout'),
   saveLayout: (layout) => put('/dashboard/layout', layout),
   resetLayout: () => del('/dashboard/layout'),
@@ -73,6 +74,12 @@ export const accountApi = {
 };
 
 // Query keys in one place so mutations know what to refresh.
+export const targetsApi = {
+  list: (params) => get('/income-targets', params),
+  save: (month, body) => put(`/income-targets/${month}`, body),
+  clear: (month) => del(`/income-targets/${month}`),
+};
+
 export const keys = {
   me: ['me'],
   dashboard: ['dashboard'],
@@ -83,4 +90,6 @@ export const keys = {
   bills: ['bills'],
   tasks: ['tasks'],
   budgets: ['budgets'],
+  targets: ['targets'],
+  target: ['dashboard', 'target'], // under dashboard, so anything that refreshes the Overview refreshes it
 };
