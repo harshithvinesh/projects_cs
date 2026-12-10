@@ -9,12 +9,14 @@ import TopCategoriesCard from '../TopCategoriesCard';
 import TdsCard from '../TdsCard';
 import YearAgoCard from '../YearAgoCard';
 import BudgetCard from '../BudgetCard';
+import TargetCard from '../TargetCard';
 
 // Every widget the Overview board can show. ctx = { summary, range, period, openQuickAdd }.
 // Sizes live in layout.js (SIZES); ids must match WIDGET_IDS there and in the backend schema.
 
 export const WIDGETS = {
   budget: { title: 'Budget', hint: 'This month against your monthly budget', render: () => <BudgetCard /> },
+  target: { title: 'Target', hint: 'What you want to keep this month, after tax', render: () => <TargetCard /> },
   earned: {
     title: 'Earned',
     hint: 'Money in this period, vs the one before',

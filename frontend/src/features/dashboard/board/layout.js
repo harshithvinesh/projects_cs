@@ -19,7 +19,7 @@ export const WIDGET_IDS = ['budget', 'earned', 'spent', 'saved', 'bars', 'heat',
 // Size a widget gets when added, and the smallest it can be resized to.
 export const SIZES = {
   budget: { w: 12, h: 3, minW: 6, minH: 2 },
-  target: { w: 12, h: 2, minW: 6, minH: 2 },
+  target: { w: 12, h: 3, minW: 6, minH: 2 },
   earned: { w: 4, h: 2, minW: 3, minH: 2 },
   spent: { w: 4, h: 2, minW: 3, minH: 2 },
   saved: { w: 4, h: 2, minW: 3, minH: 2 },
@@ -53,7 +53,7 @@ const BUDGET_TOP = { id: 'budget', x: 0, y: 0, w: 12, h: 3 };
 const withBudgetOnTop = (desktop) => [{ ...BUDGET_TOP }, ...desktop.map((i) => ({ ...i, y: i.y + BUDGET_TOP.h }))];
 
 // The Target card (v3) goes right under the Budget card, or on top when there's no Budget card.
-const TARGET = { id: 'target', x: 0, w: 12, h: 2 };
+const TARGET = { id: 'target', x: 0, w: 12, h: 3 };
 function withTarget(desktop, phone) {
   const items = desktop.filter((i) => i && typeof i === 'object' && i.id !== 'target');
   const budget = items.find((i) => i.id === 'budget' && Number.isFinite(i.y) && Number.isFinite(i.h));
