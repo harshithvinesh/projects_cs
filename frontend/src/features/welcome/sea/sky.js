@@ -148,7 +148,7 @@ export function createSky(view, horizon) {
     c.beginPath(); // the coin's beaded rim
     for (let n = 0; n < 44; n++) disc(c, Math.cos((n / 44) * TAU) * r * 0.94, Math.sin((n / 44) * TAU) * r * 0.94, r * 0.013);
     c.fill();
-    c.font = `500 ${r * 1.02}px Inter, sans-serif`;
+    c.font = `500 ${r * 1.02}px "Anek Latin", sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText('₹', 0, r * 0.05);

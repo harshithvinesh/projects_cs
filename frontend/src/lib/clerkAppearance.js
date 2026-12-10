@@ -30,8 +30,8 @@ export function buildClerkAppearance({ light, mood }) {
       colorNeutral: text,
       colorDanger: danger,
       borderRadius: '14px',
-      fontFamily: "'Inter', system-ui, sans-serif",
-      fontFamilyButtons: "'Inter', system-ui, sans-serif",
+      fontFamily: "'Anek Latin', system-ui, sans-serif",
+      fontFamilyButtons: "'Anek Latin', system-ui, sans-serif",
     },
     elements: {
       rootBox: { width: '100%' },

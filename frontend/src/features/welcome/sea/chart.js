@@ -64,7 +64,7 @@ export function drawChart(c, view, points, t) {
     };
     const off = small ? 22 : 26;
     const y = amount > 0 ? p.y - off - 13 : p.y + off + 4;
-    write(signed(amount), y, `500 ${small ? 13 : 16}px Inter, sans-serif`, INK);
+    write(signed(amount), y, `500 ${small ? 13 : 16}px "Anek Latin", sans-serif`, INK);
     write(mine ? 'you' : label.split(',')[0].toLowerCase(), y + (small ? 14 : 17), `500 ${small ? 10 : 11}px "JetBrains Mono", monospace`, mine ? '#2f6fae' : '#6d6c66');
   }
   c.globalAlpha = 1;

@@ -140,8 +140,10 @@ function Sessions({ client, onLogSession }) {
       <ClientSky weather={clientWeather(rows)} />
       <header className="client-detail__head">
         <div>
-          <p className="mono">Client / {rows.length} session{rows.length === 1 ? '' : 's'}</p>
           <h2 className="client-detail__name">{client.name}</h2>
+          <p className="client-detail__count">
+            {rows.length} session{rows.length === 1 ? '' : 's'}
+          </p>
         </div>
         <TdsRate key={client.id} client={client} />
         <button type="button" className="btn btn--secondary btn--sm" onClick={onLogSession} aria-label="Log a session">
@@ -254,7 +256,6 @@ export default function ClientsPage() {
     <div className="clients">
       <header className="page-head">
         <div>
-          <p className="mono">Clients / {list.length}</p>
           <h1 className="page-head__title">
             Your <em>clients.</em>
           </h1>

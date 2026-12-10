@@ -22,7 +22,7 @@ const LIVE = 3.5;
 const DROP_TIME = 0.5;
 const NOTE_TIME = 2.3;
 const SCROLL = 2.1; // screens of scrolling from sea to finished chart
-const FONTS = ['600 160px Inter', 'italic 28px "Instrument Serif"', '500 12px "JetBrains Mono"'];
+const FONTS = ['600 160px "Anek Latin"', '500 16px "Anek Latin"', 'italic 28px "Instrument Serif"', '500 12px "JetBrains Mono"'];
 
 export function createSea(els, { reduced, onLive }) {
   const { stick, day, sea, mark, dot, night, words, ledger, storyText, held, hint } = els;
