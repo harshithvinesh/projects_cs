@@ -10,7 +10,6 @@ export default function ClerkRoot() {
     return (
       <main className="auth">
         <div className="auth__card card">
-          <p className="mono auth__crumb">Know your money / Setup</p>
           <h1 className="auth__title">
             Missing Clerk <em>key.</em>
           </h1>
