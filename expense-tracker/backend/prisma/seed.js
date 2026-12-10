@@ -238,7 +238,17 @@ async function seed() {
     ],
   });
 
-  return { email: DEMO_EMAIL, clients: clients.length, sessions: sessionsMade, expenses: spends, bills: bills.length, tasks: 5 };
+  // Two planned buys (F35), one already saving with last month set aside.
+  const monthKey = (n) => istDayKey(istMonthStart(year, month + n)).slice(0, 7);
+  const desk = await prisma.plannedBuy.create({
+    data: { userId, name: 'Standing desk', pricePaise: 2_400_000, buyBy: monthKey(2), categoryId: category.Shopping },
+  });
+  await prisma.setAside.create({ data: { userId, plannedBuyId: desk.id, month: monthKey(-1), amountPaise: 800_000 } });
+  await prisma.plannedBuy.create({
+    data: { userId, name: 'New phone', pricePaise: 4_500_000, buyBy: monthKey(5), categoryId: category.Shopping },
+  });
+
+  return { email: DEMO_EMAIL, clients: clients.length, sessions: sessionsMade, expenses: spends, bills: bills.length, tasks: 5, plannedBuys: 2 };
 }
 
 seed()

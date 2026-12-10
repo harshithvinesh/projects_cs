@@ -41,6 +41,8 @@ erDiagram
   Client |o--o{ Task : "about"
   User ||--o{ Budget : sets
   User ||--o{ IncomeTarget : aims
+  User ||--o{ PlannedBuy : plans
+  PlannedBuy ||--o{ SetAside : "saved by"
 ```
 
 ## 3. Models
@@ -201,6 +203,35 @@ What the owner wants to keep after tax in an IST month; carries forward exactly 
 | createdAt, updatedAt | | |
 
 Unique: `(userId, month)`.
+
+### PlannedBuy (F35)
+A bigger buy saved up for month by month. Spec: `docs/superpowers/specs/2026-12-10-planned-buys-design.md`.
+
+| Field | Type | Notes |
+|---|---|---|
+| id, userId | uuid | Owned by the user (cascade) |
+| name | varchar(60) | |
+| pricePaise | Int | CHECK 100 to 1,000,000,000 |
+| buyBy | varchar(7) | `YYYY-MM`, Asia/Kolkata; CHECK on the format |
+| categoryId | uuid? | Category of the expense when bought (SetNull) |
+| boughtAt, paidPaise | timestamptz?, Int? | Set by *Bought*; paid CHECK 100 to 1,000,000,000 |
+| transactionId | uuid? unique | The EXPENSE recorded when bought (fingerprint `buy:<id>`; SetNull) |
+| createdAt, updatedAt | | |
+
+Index: `(userId, boughtAt)`.
+
+### SetAside (F35)
+One confirmed set-aside for a planned buy in one IST month. Saved = the sum of an item's rows; never a transaction.
+
+| Field | Type | Notes |
+|---|---|---|
+| id, userId | uuid | Owned by the user (cascade) |
+| plannedBuyId | uuid | Cascade with the item |
+| month | varchar(7) | `YYYY-MM`; CHECK on the format |
+| amountPaise | Int | CHECK > 0 |
+| createdAt | | |
+
+Unique: `(plannedBuyId, month)`. Index: `(userId, month)`.
 
 ### RateLimitHit (rate limits and login lock, not user data)
 Fixed-window counters shared by every API copy (`src/lib/pgRateStore.js`, `src/lib/loginGuard.js`). Not tied to a user and not cascaded: keys are an IP, an anonymous user id or a keyed hash of an email, never the email itself.
