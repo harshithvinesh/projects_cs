@@ -273,6 +273,7 @@ export default function TargetCard() {
                 <>
                   {" "}
                   · Est. tax ≈ <Money paise={d.estTaxPaise} />
+                  {d.ratesFy !== fyNow() && <span className="target-card__rates"> (FY {d.ratesFy} rates)</span>}
                 </>
               )}
             </p>
