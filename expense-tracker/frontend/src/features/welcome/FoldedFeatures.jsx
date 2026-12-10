@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router';
 import { BigBuysArt, BudgetArt, ClientsArt, FoldDefs, MoodsArt, PaperBoat, TakeHomeArt, YearArt } from './foldArt';
+import Tide from './Tide';
 import { useUnfold } from './useUnfold';
 import './folds.css';
 
@@ -60,9 +61,9 @@ export default function FoldedFeatures() {
         <h2>
           Now set yours <em>afloat.</em>
         </h2>
-        <button type="button" className="w-btn" onClick={() => navigate('/register', { state: location.state })}>
-          Get started
-        </button>
+        <Tide as="button" type="button" className="w-btn" onClick={() => navigate('/register', { state: location.state })}>
+          <span className="tide__flip">Get started</span>
+        </Tide>
       </div>
     </section>
   );

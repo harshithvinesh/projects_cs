@@ -78,9 +78,6 @@ export default function DashboardPage() {
           <NightOwlSky />
           <AutumnSky />
           <WinterSky />
-          <p className="mono overview__crumb">
-            Overview / <b>{range.label}</b>
-          </p>
           <OverviewTop summary={summary} />
         </div>
 

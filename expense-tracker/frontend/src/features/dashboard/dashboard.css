@@ -4,10 +4,7 @@
   gap: 14px;
   padding-top: var(--sp-2);
 }
-.overview__crumb {
-  margin-bottom: -4px;
-}
-/* Crumb + welcome, with the Sunny sky behind them (summer sky spec) */
+/* Welcome text, with the mood sky behind them (summer sky spec) */
 .ov-head {
   position: relative;
   display: grid;
@@ -27,12 +24,16 @@
   display: grid;
   align-content: end;
   gap: 12px;
-  padding: 8px 4px;
+  padding: 38px 4px 8px; /* the skies need this height, above the name on phones */
+}
+.ov-hello__hi {
+  margin: 0;
+  color: var(--text-muted);
 }
 .ov-hello__name {
   font-size: clamp(38px, 4.6vw, 56px);
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
 }
 .ov-hello__name em {
   font-size: 1.06em;
@@ -65,7 +66,7 @@
   margin: 0;
   font-size: var(--fs-stat);
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -590,7 +591,7 @@
   margin: 14px 0 10px 14px;
   font-size: clamp(40px, 4.4vw, 54px);
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
 }
 .latest__amount svg {
   position: absolute;

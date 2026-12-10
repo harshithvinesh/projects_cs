@@ -23,8 +23,8 @@ function textRight(els, left) {
 
 /**
  * Where the arc may go so it never sits behind text. Prefer the full height to the right of all the
- * welcome text; if a long name leaves no room there, use the strip above the name (crumb and
- * "Welcome back," rows) with a smaller body.
+ * welcome text; if a long name leaves no room there, use the strip above the name (the
+ * "Welcome back," row and the space over it) with a smaller body.
  */
 function measureArea(head, bodyPx) {
   const box = head.getBoundingClientRect();
@@ -32,7 +32,7 @@ function measureArea(head, bodyPx) {
   const pad = 12;
   const name = head.querySelector('.ov-hello__name');
   const meta = head.querySelector('.ov-hello__meta');
-  const top = [head.querySelector('.overview__crumb'), head.querySelector('.ov-hello > p')];
+  const top = [head.querySelector('.ov-hello > p')];
   const right = (box.width - 4) / z;
   const height = box.height / z;
   const fullLeft = textRight([...top, name, meta], box.left) / z + pad;
@@ -48,7 +48,7 @@ function measureArea(head, bodyPx) {
 /**
  * Measures the free space for the sky element in `ref` (its parent is `.ov-head`) while `on`: on mount,
  * on resize, after fonts load, and whenever the text changes (name, the clients/sessions line once the
- * summary loads, the period in the crumb). The sky's CSS sets `--body-max`. Returns null until measured.
+ * summary loads). The sky's CSS sets `--body-max`. Returns null until measured.
  */
 export function useSkyArea(ref, on) {
   const { data: user } = useCurrentUser();

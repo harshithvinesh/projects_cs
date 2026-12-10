@@ -137,7 +137,6 @@ export default function ProfilePage() {
     <div className="profile">
       <header className="page-head">
         <div>
-          <p className="mono">Profile / {user.username}</p>
           <h1 className="page-head__title">
             Your <em>profile.</em>
           </h1>

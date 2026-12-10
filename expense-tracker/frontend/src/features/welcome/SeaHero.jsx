@@ -51,9 +51,9 @@ export default function SeaHero({ onLive }) {
             <Link to="/login" state={location.state} className="w-link">
               Log in
             </Link>
-            <button type="button" className="w-btn w-btn--ink w-btn--sm" onClick={go('/register')}>
-              Get started
-            </button>
+            <Tide as="button" type="button" className="w-btn w-btn--ink w-btn--sm" onClick={go('/register')}>
+              <span className="tide__flip">Get started</span>
+            </Tide>
           </header>
           <div className="sea-words" data-sea="words">
             <h1>
@@ -71,9 +71,9 @@ export default function SeaHero({ onLive }) {
               <Tide as="button" type="button" className="w-btn w-btn--ink" onClick={go('/register')}>
                 <span className="tide__flip">Get started</span> <ArrowRight size={16} aria-hidden="true" />
               </Tide>
-              <button type="button" className="w-btn w-btn--ghost" onClick={go('/login')}>
-                Try the demo
-              </button>
+              <Tide as="button" type="button" className="w-btn w-btn--ghost" onClick={go('/login')}>
+                <span className="tide__flip">Try the demo</span>
+              </Tide>
             </div>
           </div>
           <p className="sea-hint" data-sea="hint" aria-hidden="true">

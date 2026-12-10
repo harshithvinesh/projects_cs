@@ -42,14 +42,14 @@
   border-top: 1.5px solid var(--ink);
 }
 .fold h3 {
-  font-size: clamp(38px, 6vw, 84px);
+  font-size: var(--w-title);
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: var(--w-track);
   transition: transform 0.5s var(--ease-out);
 }
 .fold header p {
   margin: 0;
-  font: italic clamp(19px, 2vw, 28px) / 1.1 var(--font-serif);
+  font: italic var(--w-mid) / 1.1 var(--font-serif);
   text-align: right;
   transition: transform 0.5s var(--ease-out);
 }
@@ -129,7 +129,6 @@
 .fold__page p {
   max-width: 34ch;
   margin: 0;
-  font-size: clamp(16px, 1.5vw, 20px);
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -244,7 +243,7 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 26px;
+  gap: 24px;
   min-height: 92vh;
   padding: 12vh 24px;
   text-align: center;
@@ -270,8 +269,15 @@
   background: var(--ink);
   color: var(--paper);
 }
-.folds__end .w-btn:hover {
-  background: #33322f;
+.folds__end .tide__wave--a {
+  color: var(--paper);
+}
+.folds__end .tide__wave--b {
+  color: var(--water);
+}
+.folds__end .w-btn:hover,
+.folds__end .w-btn:focus-visible {
+  color: var(--ink);
 }
 
 @media (max-width: 600px) {
