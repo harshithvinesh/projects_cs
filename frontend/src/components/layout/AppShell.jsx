@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Eye, EyeOff, ChartNoAxesColumn, LayoutGrid, List, LogOut, Moon, Plus, Settings, Sun, UserRound, Users } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../app/useAuth';
@@ -8,6 +8,7 @@ import QuickAddModal from '../../features/quick-add/QuickAddModal';
 import MoodPrompt from '../../features/mood/MoodPrompt';
 import { useSeasonKey, useSeasonNav, useTabMarker } from '../../features/mood/useSeasonNav';
 import { FLOWER, MOON } from '../../lib/pageWipe';
+import { addModeFromSearch } from '../../lib/shortcuts';
 import { SeasonPlus, TintTide } from '../../features/mood/TintMoments';
 import './AppShell.css';
 
@@ -25,10 +26,11 @@ export default function AppShell() {
   const { data: user } = useCurrentUser();
   const logout = useLogout();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [theme, toggleTheme] = useTheme();
   const [hidden, toggleHidden] = useHideAmounts();
-  const [quickAdd, setQuickAdd] = useState(null); // null | 'EXPENSE' | 'INCOME' | 'CONSULTATION'
+  // null | 'EXPENSE' | 'INCOME' | 'CONSULTATION'. A home-screen shortcut launches the app at "/?add=expense|session".
+  const [quickAdd, setQuickAdd] = useState(() => addModeFromSearch(search));
   const navRef = useRef(null);
   const pillRef = useRef(null);
   const decoRef = useRef(null);
@@ -36,6 +38,11 @@ export default function AppShell() {
   const season = useSeasonKey();
   useTabMarker(navRef, pillRef, decoRef);
   const keep = season === 'spring' ? FLOWER : season === 'night' ? MOON : '';
+
+  // Drop the shortcut's ?add= once read, known or not, so a reload doesn't reopen Quick add.
+  useEffect(() => {
+    if (new URLSearchParams(search).has('add')) navigate({ pathname, search: '' }, { replace: true });
+  }, [search, pathname, navigate]);
 
   const handleLogout = () => logout.mutate(undefined, { onSettled: () => navigate('/welcome', { replace: true }) });
   const current = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
