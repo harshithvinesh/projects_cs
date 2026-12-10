@@ -153,6 +153,41 @@ const EXPORTS = {
       rows,
     );
   },
+
+  async 'planned-buys'(userId) {
+    const rows = await prisma.plannedBuy.findMany({
+      where: { userId },
+      include: { setAsides: { select: { amountPaise: true } } },
+      orderBy: [{ buyBy: 'asc' }, { createdAt: 'asc' }],
+    });
+    return toCsv(
+      [
+        { header: 'name', value: (b) => b.name },
+        { header: 'price_inr', value: (b) => rupees(b.pricePaise) },
+        { header: 'buy_by', value: (b) => b.buyBy },
+        { header: 'saved_inr', value: (b) => rupees(b.setAsides.reduce((s, a) => s + a.amountPaise, 0)) },
+        { header: 'bought_on', value: (b) => (b.boughtAt ? istDayKey(b.boughtAt) : '') },
+        { header: 'paid_inr', value: (b) => (b.paidPaise === null ? '' : rupees(b.paidPaise)) },
+      ],
+      rows,
+    );
+  },
+
+  async 'set-asides'(userId) {
+    const rows = await prisma.setAside.findMany({
+      where: { userId },
+      include: { plannedBuy: { select: { name: true } } },
+      orderBy: [{ month: 'asc' }, { createdAt: 'asc' }],
+    });
+    return toCsv(
+      [
+        { header: 'item', value: (s) => s.plannedBuy.name },
+        { header: 'month', value: (s) => s.month },
+        { header: 'amount_inr', value: (s) => rupees(s.amountPaise) },
+      ],
+      rows,
+    );
+  },
 };
 
 async function exportCsv(userId, dataset, now = new Date()) {
