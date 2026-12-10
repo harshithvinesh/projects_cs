@@ -15,6 +15,9 @@ const {
   IST_OFFSET_MS,
 } = require('../../lib/dates');
 
+const { monthTarget } = require('../targets/targets.service');
+const { fyOf, fyMonthsLeft, ratesFor, neededBilling } = require('../../lib/tax');
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SPARK_DAYS = 30;
 
@@ -308,4 +311,76 @@ async function yearOverview(userId, { fy }) {
   };
 }
 
-module.exports = { summary, trend, latestPurchase, recentPurchases, topCategories, tdsTotals, yearOverview, getLayout, saveLayout, resetLayout };
+// Income target card (spec: docs/superpowers/specs/2026-12-10-income-target-design.md §4). Always the
+// current IST month. `keepPaise` overrides the saved target (the editor's live preview, the demo's tab).
+const AVG_DAYS = 90;
+async function targetOverview(userId, { keepPaise } = {}, now = new Date()) {
+  const { year, month, day } = toIstFields(now);
+  const monthFrom = istMonthStart(year, month);
+  const monthTo = istMonthStart(year, month + 1);
+  const fyFrom = istMonthStart(month >= 3 ? year : year - 1, 3);
+  const counted = { userId, status: { not: 'CANCELLED' } };
+
+  const [thisMonth, before, recent, saved] = await Promise.all([
+    prisma.consultation.groupBy({
+      by: ['status'],
+      where: { ...counted, date: { gte: monthFrom, lt: monthTo } },
+      _sum: { feePaise: true, tdsPaise: true },
+    }),
+    prisma.consultation.aggregate({ where: { ...counted, date: { gte: fyFrom, lt: monthFrom } }, _sum: { feePaise: true } }),
+    prisma.consultation.aggregate({
+      where: { ...counted, date: { gte: new Date(now.getTime() - AVG_DAYS * DAY_MS), lte: now } },
+      _avg: { feePaise: true },
+    }),
+    keepPaise === undefined ? monthTarget(userId, istMonthKey(now), now) : null,
+  ]);
+
+  const sum = (status, key) => thisMonth.find((g) => g.status === status)?._sum[key] ?? 0;
+  const billedPaise = sum('PAID', 'feePaise') + sum('UNPAID', 'feePaise');
+  const receivedPaise = sum('PAID', 'feePaise') - sum('PAID', 'tdsPaise');
+  const owedPaise = sum('UNPAID', 'feePaise') - sum('UNPAID', 'tdsPaise');
+  const avgFeePaise = recent._avg.feePaise == null ? null : Math.round(recent._avg.feePaise);
+  const keep = keepPaise ?? saved.keepPaise;
+  const { fy: ratesFy, table } = ratesFor(fyOf(now));
+
+  const out = {
+    month: istMonthKey(now),
+    keepPaise: keep ?? null,
+    source: keepPaise === undefined ? saved.source : 'preview',
+    billedPaise,
+    receivedPaise,
+    owedPaise,
+    avgFeePaise,
+    neededPaise: null,
+    ratePct: null,
+    estTaxPaise: null,
+    keptSoFarPaise: null,
+    sessionsMore: null,
+    pace: null,
+    estimate: 'no_target',
+    ratesFy,
+  };
+  if (keep == null) return out;
+
+  const need = neededBilling({ keepPaise: keep, fyBilledBeforePaise: before._sum.feePaise ?? 0, monthsLeft: fyMonthsLeft(now), table });
+  if (need.overLimit) return { ...out, estimate: 'over_limit' };
+
+  const rate = need.ratePct / 100;
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const expectedPaise = Math.round((need.neededPaise * day) / daysInMonth);
+  let sessionsMore = null;
+  if (billedPaise >= need.neededPaise) sessionsMore = 0;
+  else if (avgFeePaise) sessionsMore = Math.ceil((need.neededPaise - billedPaise) / avgFeePaise);
+  return {
+    ...out,
+    estimate: 'ok',
+    neededPaise: need.neededPaise,
+    ratePct: need.ratePct,
+    estTaxPaise: Math.round(need.neededPaise * rate),
+    keptSoFarPaise: Math.round(billedPaise * (1 - rate)),
+    sessionsMore,
+    pace: { expectedPaise, daysElapsed: day, daysInMonth, onPace: billedPaise >= expectedPaise },
+  };
+}
+
+module.exports = { targetOverview, summary, trend, latestPurchase, recentPurchases, topCategories, tdsTotals, yearOverview, getLayout, saveLayout, resetLayout };
