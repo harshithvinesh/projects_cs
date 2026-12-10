@@ -113,6 +113,7 @@ model User {
   bills         Bill[]
   tasks         Task[]
   budgets       Budget[]
+  incomeTargets IncomeTarget[]
 }
 
 // Legacy — migrated into Transaction by prisma/migrate-expenses.js, removed after the frontend switches.
@@ -305,6 +306,21 @@ model Budget {
   oneOff      Boolean  @default(false) // true = this month only; later months skip it
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, month])
+}
+
+// Income target (docs/superpowers/specs/2026-12-10-income-target-design.md): what the owner wants to keep
+// after tax in an IST month. Carries forward like Budget.
+model IncomeTarget {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month     String   @db.VarChar(7) // "YYYY-MM", Asia/Kolkata
+  keepPaise Int // 100 to 1,000,000,000 (CHECK in the migration)
+  oneOff    Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@unique([userId, month])
 }
