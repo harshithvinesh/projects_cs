@@ -86,8 +86,8 @@ async function clearTarget(user, month, now = new Date()) {
 }
 
 // The target for one month (used by the Overview's Target card).
-async function monthTarget(userId, month) {
-  const [e] = await listTargets(userId, { from: month, to: month }, new Date());
+async function monthTarget(userId, month, now = new Date()) {
+  const [e] = await listTargets(userId, { from: month, to: month }, now);
   return e;
 }
 
