@@ -29,7 +29,7 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 ### Account (F12: export and delete)
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` \| `targets` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
+| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` \| `targets` \| `planned-buys` \| `set-asides` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
 | DELETE | `/account` | Clerk or demo cookie | JSON `{email}`: the account's current synced email typed to confirm | 204, demo cookie cleared. Deletes the PostgreSQL `User` row first (every table cascades), then deletes the Clerk user (Clerk failures are logged anonymously and do not fail the response) | 400 (`email` field error), 403 `DEMO_READ_ONLY` for the demo account, 429 |
 
 ### Transactions
@@ -90,6 +90,20 @@ Budgets are keyed by the logged-in user and the month, so another user's are nev
 | DELETE | `/income-targets/:month` | — | 204; the month inherits again |
 
 Same rules as budgets: keyed by the logged-in user and month; the demo account gets 403 `DEMO_READ_ONLY` on PUT and DELETE.
+
+### Planned buys (F35)
+| Method | Path | Request | Response |
+|---|---|---|---|
+| GET | `/planned-buys` | — | `{data:{items:[{id, name, pricePaise, buyBy, categoryId, boughtAt, paidPaise, savedPaise, savedBeforePaise, tickedPaise\|null, plannedPaise, monthsLeft, status:'saving'\|'ready'\|'late'\|'bought'}], totals:{setAsidePaise, coveredPaise}}}`: open items and items bought this IST month, soonest buy-by first. The Budget card adds `setAsidePaise − coveredPaise` to committed |
+| POST | `/planned-buys` | `{name (1–60), pricePaise (100–1,000,000,000), buyBy (YYYY-MM, this month to +60), categoryId?}` | 201 `{data:item}`; 409 `TOO_MANY` past 20 open items |
+| PATCH | `/planned-buys/:id` | any of the above | `{data:item}`; 409 `ALREADY_BOUGHT` |
+| DELETE | `/planned-buys/:id` | — | 204; its set-asides go too, a recorded expense stays |
+| PUT | `/planned-buys/:id/set-aside` | `{amountPaise}` (at most what's left before this month) | `{data:item}` (this IST month, upsert) |
+| DELETE | `/planned-buys/:id/set-aside` | — | `{data:item}`; 404 `NOT_SET_ASIDE` |
+| POST | `/planned-buys/:id/bought` | `{paidPaise}` | `{data:item}`; records one EXPENSE; 409 `ALREADY_BOUGHT` |
+| DELETE | `/planned-buys/:id/bought` | — | `{data:item}`; removes that expense; 409 `NOT_BOUGHT` |
+
+Another user's item returns 404; the demo account gets 403 `DEMO_READ_ONLY` on every write.
 
 ### Categories
 | Method | Path | Notes |

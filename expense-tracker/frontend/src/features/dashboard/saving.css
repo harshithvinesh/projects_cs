@@ -1,0 +1,117 @@
+/* Saving for card (spec: docs/superpowers/specs/2026-12-10-planned-buys-design.md). Tokens only. */
+.saving-card__head {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.saving-card__total {
+  font-size: 15px;
+}
+.saving-card__total .mono {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.saving-card__body {
+  min-height: 0;
+  overflow-y: auto;
+}
+.saving-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--sp-3) var(--sp-5);
+}
+.saving-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--border);
+}
+.saving-row__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.saving-row__name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saving-row__meta {
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.saving-row--late .saving-row__meta {
+  color: var(--text);
+  text-decoration: underline dotted;
+}
+.saving-row__edit {
+  margin-left: auto;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.saving-row__edit:hover {
+  color: var(--text);
+}
+.saving-row__bar {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--chip);
+  overflow: hidden;
+}
+.saving-row__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tint);
+  transition: width 0.5s ease-out;
+}
+.saving-row__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: 13px;
+}
+.saving-row__saved {
+  color: var(--text-muted);
+}
+.saving-row__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--tint);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.saving-row__done:hover {
+  background: var(--surface-hover);
+}
+.saving-form__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  justify-content: space-between;
+}
+@media (prefers-reduced-motion: reduce) {
+  .saving-row__bar span {
+    transition: none;
+  }
+}

@@ -12,13 +12,14 @@ export function useTransactionList({ type, q }) {
   });
 }
 
-// Deleting a session's income sets that session back to unpaid (backend), so refresh those too.
+// Deleting a session's income sets that session back to unpaid, and deleting a planned buy's expense
+// reopens it (backend), so refresh those too.
 export function useDeleteTransaction() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id) => transactionsApi.remove(id),
     onSuccess: () => {
-      for (const key of [keys.transactions, keys.dashboard, keys.consultations, keys.clients]) {
+      for (const key of [keys.transactions, keys.dashboard, keys.consultations, keys.clients, keys.plannedBuys]) {
         queryClient.invalidateQueries({ queryKey: key });
       }
     },
