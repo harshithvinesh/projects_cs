@@ -32,5 +32,9 @@ services:
         sync: false # optional; from your Sentry project. Without it, error tracking is off
       - key: FRONTEND_URL
         sync: false # e.g. https://know-your-money-iota.vercel.app
-      - key: GOOGLE_CLIENT_ID
-        sync: false # optional; the same ID as VITE_GOOGLE_CLIENT_ID on Vercel
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false # Clerk publishable key (matches VITE_CLERK_PUBLISHABLE_KEY on Vercel)
+      - key: CLERK_SECRET_KEY
+        sync: false # Clerk secret key from Clerk Dashboard
+      - key: CLERK_JWT_KEY
+        sync: false # optional: Clerk JWKS public key for networkless JWT verification

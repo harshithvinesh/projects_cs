@@ -1,13 +1,15 @@
 const jwt = require('jsonwebtoken');
+const { getAuth } = require('@clerk/express');
+const prisma = require('../config/prisma');
 const env = require('../config/env');
 const AppError = require('../lib/AppError');
+const { isDemoEmail } = require('../lib/demo');
+const { resolveClerkUser } = require('../modules/auth/auth.service');
 
 const COOKIE_NAME = 'token';
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-// httpOnly: page scripts can't read it (XSS can't steal it).
-// SameSite=Lax: not sent on cross-site requests (CSRF protection).
-// In production the frontend reaches the API through a Vercel /api rewrite, so it is same-site.
+// Used only for the shared demo account's session cookie (Option A).
 const cookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
@@ -24,7 +26,6 @@ function clearAuthCookie(res) {
 }
 
 function readCookie(req, name) {
-  // (exported for the rate limiter, which counts per user when logged in)
   const header = req.headers.cookie;
   if (!header) return undefined;
   for (const part of header.split(';')) {
@@ -36,19 +37,49 @@ function readCookie(req, name) {
   return undefined;
 }
 
-// Requires a valid login cookie. Sets req.user = { id, userId, email }.
-function protect(req, res, next) {
-  const token = readCookie(req, COOKIE_NAME);
-  if (!token) return next(new AppError('UNAUTHORIZED', 401, 'Not logged in'));
-
+// Requires a valid Clerk session (or the demo-only httpOnly cookie). Sets req.user = { id, userId, email, clerkUserId }.
+async function protect(req, res, next) {
   try {
-    const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
-    if (!payload.sub) throw new Error('token has no subject');
-    // userId kept for the legacy expense controller.
-    req.user = { id: payload.sub, userId: payload.sub, email: payload.email };
+    const auth = getAuth(req);
+    if (auth?.userId) {
+      const user = await resolveClerkUser(auth.userId, req.app.locals.clerkUsers);
+      req.user = { id: user.id, userId: user.id, email: user.email, clerkUserId: auth.userId };
+      return next();
+    }
+
+    // If a Clerk credential (Bearer header or __session cookie) was sent but did not verify, reject immediately.
+    if (req.headers.authorization || readCookie(req, '__session')) {
+      return next(new AppError('UNAUTHORIZED', 401, 'Session expired or invalid, please log in again'));
+    }
+
+    const demoToken = readCookie(req, COOKIE_NAME);
+    if (!demoToken) {
+      return next(new AppError('UNAUTHORIZED', 401, 'Not logged in'));
+    }
+
+    let payload;
+    try {
+      payload = jwt.verify(demoToken, env.JWT_SECRET, { algorithms: ['HS256'] });
+    } catch {
+      return next(new AppError('UNAUTHORIZED', 401, 'Session expired or invalid, please log in again'));
+    }
+
+    if (!payload.sub || !isDemoEmail(payload.email)) {
+      return next(new AppError('UNAUTHORIZED', 401, 'Session expired or invalid, please log in again'));
+    }
+
+    const demoUser = await prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { id: true, email: true },
+    });
+    if (!demoUser || !isDemoEmail(demoUser.email)) {
+      return next(new AppError('UNAUTHORIZED', 401, 'Session expired or invalid, please log in again'));
+    }
+
+    req.user = { id: demoUser.id, userId: demoUser.id, email: demoUser.email, clerkUserId: null };
     return next();
-  } catch {
-    return next(new AppError('UNAUTHORIZED', 401, 'Session expired or invalid, please log in again'));
+  } catch (err) {
+    return next(err);
   }
 }
 

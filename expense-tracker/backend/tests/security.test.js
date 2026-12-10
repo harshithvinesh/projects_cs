@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
+import { createRequire } from 'node:module';
 import request from 'supertest';
 import { createApp } from './helpers.js';
+
+const require = createRequire(import.meta.url);
+const env = require('../src/config/env.js');
 
 describe('app security basics', () => {
   const app = createApp();
@@ -33,10 +37,20 @@ describe('app security basics', () => {
     expect(missing.body.error.code).toBe('NOT_FOUND');
 
     const badJson = await request(app)
-      .post('/api/auth/login')
+      .post('/api/auth/demo')
       .set('Content-Type', 'application/json')
-      .send('{"email":');
+      .send('{"broken":');
     expect(badJson.status).toBe(400);
     expect(badJson.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('fails to start outside test when CLERK_SECRET_KEY is missing', () => {
+    const base = {
+      DATABASE_URL: 'postgresql://kym:pw@localhost:5432/db',
+      JWT_SECRET: 'a-very-long-secret-that-is-32-chars-min',
+      CLERK_PUBLISHABLE_KEY: 'pk_live_abc',
+    };
+    expect(() => env.parseEnv({ ...base, NODE_ENV: 'production' })).toThrow(/CLERK_SECRET_KEY/);
+    expect(() => env.parseEnv({ ...base, NODE_ENV: 'development' })).toThrow(/CLERK_SECRET_KEY/);
   });
 });

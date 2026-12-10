@@ -1,15 +1,12 @@
 // One function per backend endpoint (docs/API.md). Each returns the response body ({ data, meta? }).
-import { get, post, put, patch, del, delWithBody } from './client';
+import { get, post, put, patch, del, delWithBody, downloadCsv } from './client';
 
 export const authApi = {
   me: () => get('/auth/me'),
-  login: (body) => post('/auth/login', body),
-  register: (body) => post('/auth/register', body),
+  demo: () => post('/auth/demo', {}),
   logout: () => post('/auth/logout'),
-  google: (credential) => post('/auth/google', { credential }),
   updateProfile: (body) => patch('/auth/profile', body),
   updatePreferences: (body) => patch('/auth/preferences', body),
-  changePassword: (body) => post('/auth/password', body),
 };
 
 export const dashboardApi = {
@@ -71,8 +68,7 @@ export const tasksApi = {
 };
 
 export const accountApi = {
-  // A plain link downloads it: the cookie goes along and the API answers with a CSV attachment.
-  exportUrl: (dataset) => `/api/account/export/${dataset}`,
+  exportCsv: (dataset) => downloadCsv(`/account/export/${dataset}`, `kym-${dataset}.csv`),
   remove: (body) => delWithBody('/account', body),
 };
 

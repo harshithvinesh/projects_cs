@@ -90,8 +90,9 @@ model User {
   username        String
   name            String?
   avatar          String?
-  passwordHash    String?  @map("password") // null for Google-only accounts until a password is set
-  googleId        String?  @unique // Google's stable "sub" id
+  passwordHash    String?  @map("password") // legacy / demo account; nullable for Clerk-only accounts
+  googleId        String?  @unique // legacy Google sub id; kept nullable for rollback safety
+  clerkUserId     String?  @unique // Clerk's user_... ID
   ingestTokenHash String?  @unique // sha256 of the SMS ingest token
   timezone        String   @default("Asia/Kolkata")
   dashboardLayout Json? // Overview layout { v, desktop, phone }; null = default (docs/superpowers/specs/2026-12-04-editable-overview-design.md)
