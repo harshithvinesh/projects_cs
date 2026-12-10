@@ -105,7 +105,10 @@ flowchart TD
 
 ## 5. Navigation and layout
 - **Desktop (≥1024px):** a narrow left icon rail (Dashboard, Transactions, Clients, Import inbox, Settings) plus a top bar with the date-range filter, search and avatar.
-- **Mobile (<768px):** a bottom tab bar with 4 tabs and a big central **+** button that opens quick-add.
+- **Mobile (<768px):** a floating pill at the bottom (`TabBar.jsx`): Overview, Transactions, **+**, Clients, Analytics in five equal columns, with a `--chip` marker that slides to the open page. Profile is the avatar at the top; Settings is reached from it.
+  - **Shrinks on scroll:** after 24 px of scrolling down it narrows to icons only (272 px wide); 24 px up, or near the top, brings the names back (`scrollStep` in `src/lib/tabBar.js`). Every page opens with the full bar.
+  - **Hold for shortcuts:** a tap on **+** opens quick-add on Expense; holding it 380 ms makes the pill grow upward into Expense · Income · Session. ×, a tap outside or Esc closes it; ↑ on the focused + opens it from a keyboard.
+  - No swipe between pages or swipe back: Android already has its own back gesture, and swipes would clash with dragging cards in Edit layout.
 - **Overview board (F29):** below the welcome line and filters, every card is a widget on a 12-column grid (74 px rows, 12 px gaps) from 1100 px up; below that the cards stack in the account's saved order (2 columns from 768 px, 1 below).
 - **Edit layout:** cards get a dashed border, a × to remove and a resize corner; drag to move (a dashed slot shows where it lands, other cards are pushed down); a widget library below the board adds widgets. Phones and tablets reorder by press-and-hold + drag or ↑/↓ buttons. Keyboard: arrows move, Shift+arrows resize, Delete removes. **Done** saves, **Cancel** reverts, **Reset to default**. Card content is inert while editing.
 - **Wide screens (≥1440px):** the whole app shell (top bar and pages, content up to 1320px) is drawn at `zoom: 1.25` (`AppShell.css`), so it fills big monitors at the size the owner prefers. Full-screen overlays on `<body>` (water, mood effects) stay unzoomed. Code that measures inside the shell (mood skies in `useSkyArea`, Edit layout drag in `Board.jsx`, `LogoLoader`) divides screen pixels by `cssZoom()` from `src/lib/zoom.js`.
