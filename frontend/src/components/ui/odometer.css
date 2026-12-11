@@ -1,0 +1,46 @@
+/* Odometer numbers (src/lib/odometer.js) */
+.odo {
+  display: inline-flex;
+  align-items: flex-start;
+  height: 1.1em;
+  line-height: 1.1;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: top;
+  /* the drum: digits fade a little at the window's edges */
+  -webkit-mask: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+}
+.odo__slot {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  text-align: center;
+  transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
+}
+.odo__col {
+  display: flex;
+  flex-direction: column;
+}
+.odo__col span {
+  display: block;
+  height: 1.1em;
+}
+.odo-change {
+  position: absolute;
+  right: var(--sp-5, 20px);
+  bottom: var(--sp-5, 20px);
+  opacity: 0;
+  font: 500 var(--fs-label, 12px) / 1 var(--font-mono);
+  letter-spacing: 0;
+  pointer-events: none;
+}
+.odo-change.is-good {
+  color: var(--positive, var(--tint));
+}
+.odo-change.is-bad {
+  color: var(--negative);
+}
+.stat-card--ink .odo-change {
+  color: var(--tint-text);
+}

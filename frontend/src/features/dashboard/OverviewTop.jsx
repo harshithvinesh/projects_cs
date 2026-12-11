@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { useCurrentUser } from '../../app/useAuth';
 import { formatINR } from '../../lib/money';
 import { Skeleton } from '../../components/ui/States';
+import Odometer from '../../components/ui/Odometer';
 
 export function Change({ value, invert = false, vs }) {
   if (value === null || value === undefined) return <p className="stat-card__delta">No data to compare yet</p>;
@@ -19,7 +20,7 @@ export function Change({ value, invert = false, vs }) {
   );
 }
 
-export function StatCard({ icon: Icon, label, paise, delta, to, highlight = false, loading, scene }) {
+export function StatCard({ icon: Icon, label, paise, delta, to, highlight = false, loading, scene, tone = 'gain' }) {
   return (
     <article className={`card stat-card ${highlight ? 'stat-card--ink' : ''} ${scene ? 'stat-card--scene' : ''}`}>
       {scene}
@@ -43,7 +44,7 @@ export function StatCard({ icon: Icon, label, paise, delta, to, highlight = fals
       ) : (
         <div className="stat-card__body">
           <p className="stat-card__value num" title={formatINR(paise)}>
-            {formatINR(paise).replace(/\.00$/, '')}
+            <Odometer paise={paise} tone={tone} />
           </p>
           {delta}
         </div>
