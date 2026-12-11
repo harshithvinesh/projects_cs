@@ -26,7 +26,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Area | What exists | Where |
 |---|---|---|
 | Auth | Clerk (`@clerk/react` + `@clerk/express`) for login, sign-up, email verification, password reset and Google social login; links/creates `User` in PostgreSQL via `clerkUserId`; shared demo keeps a read-only `httpOnly` cookie (`POST /api/auth/demo`); `CLERK_SECRET_KEY` and `JWT_SECRET` required | `backend/src/modules/auth/`, `backend/src/middleware/auth.js`, `frontend/src/features/auth/` |
-| Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user | `backend/src/modules/transactions/`, `categories/` |
+| Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user; deleting tears the row out into a paper ball, with 5 s to Undo before the delete is sent (just goes with effects off or reduced motion) | `backend/src/modules/transactions/`, `categories/`, `frontend/src/lib/tearOut.js` |
 | Clients and consultations | CRUD; a PAID session creates its linked income transaction | `backend/src/modules/clients/` |
 | Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
 | TDS on income (F13) | TDS rate per client (default 10%), TDS per session (prefilled, editable); a paid session's income is fee − TDS; *TDS this FY* widget with a link to the income-tax portal; TDS in CSV export | `backend/src/modules/clients/`, `frontend/src/features/dashboard/TdsCard.jsx` |
