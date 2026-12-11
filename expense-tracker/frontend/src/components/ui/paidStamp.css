@@ -1,0 +1,59 @@
+/* The PAID stamp (PaidStamp.jsx). The row it sits in needs position: relative. */
+:root {
+  --stamp-wood: #6b4a2f;
+  --stamp-wood-2: #4a3220;
+}
+:root[data-theme='light'] {
+  --stamp-wood: #a8784f;
+  --stamp-wood-2: #7d5634;
+}
+.paid-stamp,
+.paid-stamp__tool {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  pointer-events: none;
+}
+.paid-stamp {
+  color: var(--tint);
+}
+.paid-stamp svg {
+  display: block;
+  width: 104px;
+  height: 46px;
+  overflow: visible;
+}
+.paid-stamp rect {
+  fill: none;
+  stroke: currentColor;
+}
+.paid-stamp text {
+  fill: currentColor;
+  font: 700 34px/1 var(--font-body);
+  letter-spacing: 0.14em;
+}
+.paid-stamp .paid-stamp__date {
+  font: 600 10px/1 var(--font-mono);
+  letter-spacing: 0.18em;
+}
+.paid-stamp__specks i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -1px 0 0 -1px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+.paid-stamp__tool {
+  z-index: 3;
+  width: 84px;
+  height: 84px;
+  margin: -79px 0 0 -42px;
+}
+.paid-stamp__tool svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
