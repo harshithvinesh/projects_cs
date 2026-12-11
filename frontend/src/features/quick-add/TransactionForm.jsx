@@ -9,6 +9,7 @@ import { rupeesToPaise } from '../../lib/money';
 import { dateInputToIso, todayInputValue } from '../../lib/dates';
 import './forms.css';
 import { celebrate } from '../../lib/celebrate';
+import { printReceipt } from '../../lib/receipt';
 
 const METHODS = [
   ['UPI', 'UPI'],
@@ -27,11 +28,20 @@ export default function TransactionForm({ type, onDone }) {
 
   const save = useMutation({
     mutationFn: transactionsApi.create,
-    onSuccess: () => {
+    onSuccess: (res, body) => {
       celebrate();
       queryClient.invalidateQueries({ queryKey: keys.dashboard });
       queryClient.invalidateQueries({ queryKey: keys.transactions });
       onDone();
+      printReceipt({
+        kind: type,
+        id: res?.data?.id,
+        title: body.title,
+        category: options.find((c) => c.id === body.categoryId)?.name,
+        method: body.method,
+        date: body.date,
+        amountPaise: body.amountPaise,
+      });
     },
     onError: (error) => setErrors(fieldErrors(error)),
   });
