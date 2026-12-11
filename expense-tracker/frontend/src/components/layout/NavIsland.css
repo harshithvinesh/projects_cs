@@ -1,0 +1,465 @@
+/* Top navigation (NavIsland.jsx) and the panels it grows into (NavPanels.jsx, also used by the phone bar).
+   Demo: docs/design/mood-demos/nav-blend.html. Sizes are set by springs in JS. */
+.isle,
+.isle-layer {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
+}
+.isle {
+  z-index: 72;
+  height: 56px;
+  overflow: hidden;
+  border: 1px solid var(--faint);
+  border-radius: 28px;
+  background: var(--surface-strong);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+.isle-layer {
+  top: 16px;
+  z-index: 71;
+  border-radius: 26px;
+  background: var(--tint);
+  pointer-events: none;
+}
+.isle-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease);
+}
+:root[data-theme='light'] .isle-dim {
+  background: rgba(40, 38, 34, 0.28);
+}
+.isle-dim.is-on {
+  opacity: 1;
+}
+
+.isle__row {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 54px;
+  padding: 0 6px;
+  translate: -50% 0;
+}
+/* The tint marker: its two ends move on springs of their own, so it stretches between tabs */
+.isle__blob {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  height: 42px;
+  border-radius: 21px;
+  background: var(--tint);
+}
+.isle__deco {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.isle__tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 17px;
+  border-radius: 21px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color var(--dur) var(--ease);
+}
+.isle__tab:hover,
+.isle__tab.is-peek {
+  color: var(--text);
+}
+.isle__tab.is-current {
+  color: var(--tint-text);
+}
+.isle__season {
+  display: none;
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+}
+.isle__season svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.is-current .isle__season {
+  display: block;
+}
+.isle__gap {
+  width: 1px;
+  height: 22px;
+  margin: 0 8px;
+  background: var(--faint);
+}
+.isle__btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.isle__btn:hover,
+.isle__btn.is-peek {
+  background: var(--chip);
+}
+.isle__add svg {
+  transition: rotate 0.35s var(--ease);
+}
+.isle__add[aria-expanded='true'] svg {
+  rotate: 45deg;
+}
+.isle__menu {
+  margin-left: 4px;
+  background: var(--chip);
+}
+.isle__menu:hover {
+  background: var(--faint);
+}
+.isle__menu i,
+.menu-btn i {
+  position: relative;
+  width: 16px;
+  height: 9px;
+}
+.isle__menu i::before,
+.isle__menu i::after,
+.menu-btn i::before,
+.menu-btn i::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.8px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.45s var(--ease), top 0.45s var(--ease);
+}
+.isle__menu i::before,
+.menu-btn i::before {
+  top: 0;
+}
+.isle__menu i::after,
+.menu-btn i::after {
+  top: 7.2px;
+}
+[aria-expanded='true'] > i::before {
+  top: 3.6px;
+  transform: rotate(45deg);
+}
+[aria-expanded='true'] > i::after {
+  top: 3.6px;
+  transform: rotate(-45deg);
+}
+/* Scrolled down: only where you are, and + */
+.is-small .isle__tab:not(.is-current),
+.is-small .isle__menu,
+.is-small .isle__gap {
+  display: none;
+}
+.is-small .isle__add {
+  margin-left: 6px;
+}
+
+.isle__panel {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  width: 560px;
+  padding: 12px 24px 24px;
+  visibility: hidden;
+  opacity: 0;
+  translate: -50% 0;
+  scale: 0.97;
+  transition: opacity 0.12s, scale 0.3s var(--ease), visibility 0s 0.12s;
+}
+.isle__panel.is-on {
+  visibility: visible;
+  opacity: 1;
+  scale: 1;
+  transition: opacity 0.22s 0.07s, scale 0.4s var(--ease);
+}
+.isle__panel[aria-hidden] {
+  cursor: pointer;
+}
+.isle__panel--menu {
+  padding-left: 40px;
+}
+
+/* ---------- panel content (shared with the phone bar) ---------- */
+.navp-name {
+  position: relative;
+  width: max-content;
+  margin: 4px 0 16px;
+  font: italic 400 40px/1 var(--font-serif);
+  letter-spacing: -0.015em;
+}
+.navp-pen {
+  position: absolute;
+  left: -2px;
+  bottom: -7px;
+  width: calc(100% + 6px);
+  height: 14px;
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.05;
+  transition: stroke-dashoffset 0.6s var(--ease);
+}
+.is-on .navp-name .navp-pen {
+  stroke-dashoffset: 0;
+  transition-delay: 0.2s;
+}
+.navp-big {
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.navp-big em {
+  font-family: var(--font-serif);
+  font-size: 1.06em;
+}
+.navp-soft {
+  color: var(--text-muted);
+}
+.navp-late {
+  color: var(--negative);
+}
+.navp-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.navp-big + .navp-line {
+  margin-top: 8px;
+}
+.navp-line:last-child {
+  padding-bottom: 0;
+  border: 0;
+}
+.navp-tank {
+  position: relative;
+  height: 34px;
+  margin: 14px 0 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--text);
+  border-radius: 17px;
+}
+.navp-tank svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  fill: var(--tint);
+}
+.navp-tank.is-over svg {
+  fill: var(--negative);
+}
+.navp-months {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  height: 92px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.navp-months li {
+  display: grid;
+  flex: 1;
+  max-width: 40px;
+  align-content: end;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.navp-months i {
+  margin-bottom: 4px;
+  border: 1px solid var(--faint);
+  border-radius: 5px;
+  background: var(--chip);
+}
+.navp-months i.is-over {
+  border-color: var(--negative);
+}
+.navp-months .is-now i {
+  border-color: var(--tint);
+  background: var(--tint);
+}
+.navp-picks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.navp-picks button {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid var(--faint);
+  border-radius: 18px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.navp-picks button:is(:hover, :focus-visible) {
+  border-color: var(--tint);
+  background: var(--tint);
+  color: var(--tint-text);
+}
+
+.navp-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navp-links a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+.navp-links b {
+  position: relative;
+  font: italic 400 48px/1.05 var(--font-serif);
+  letter-spacing: -0.015em;
+  transition: translate 0.45s var(--ease);
+}
+.navp-links small {
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: right;
+  transition: color var(--dur) var(--ease);
+}
+.navp-links a:is(:hover, :focus-visible) b {
+  translate: 12px 0;
+}
+.navp-links a:is(:hover, :focus-visible) small {
+  color: var(--text);
+}
+.navp-links a:is(:hover, :focus-visible, .active) .navp-pen {
+  stroke-dashoffset: 0;
+}
+.navp-links a.active b::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.navp-links li,
+.navp-foot {
+  opacity: 0;
+  translate: 0 12px;
+  transition: opacity 0.12s, translate 0.4s var(--ease);
+}
+.is-on .navp-links li,
+.is-on .navp-foot {
+  opacity: 1;
+  translate: 0;
+  transition: opacity 0.4s calc(0.1s + var(--i) * 0.05s), translate 0.6s var(--ease) calc(0.1s + var(--i) * 0.05s);
+}
+.navp-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--faint);
+}
+.navp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.navp-pill:hover,
+.navp-pill.active {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.navp-round {
+  width: 40px;
+  padding: 0;
+  justify-content: center;
+}
+.navp-push {
+  margin-left: auto;
+}
+.navp-avatar {
+  display: inline-flex;
+  border-radius: var(--r-pill);
+  text-decoration: none;
+}
+.navp-avatar.active .avatar,
+.navp-avatar:hover .avatar {
+  box-shadow: 0 0 0 2px var(--surface-strong), 0 0 0 3.5px var(--text);
+}
+
+@media (max-width: 767px) {
+  .isle,
+  .isle-layer,
+  .isle-dim {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .isle__panel,
+  .isle__panel.is-on,
+  .navp-links li,
+  .navp-foot,
+  .navp-pen,
+  .isle-dim {
+    transition: none !important;
+  }
+}
