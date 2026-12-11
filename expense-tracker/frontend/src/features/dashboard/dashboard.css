@@ -696,3 +696,10 @@
     display: inline;
   }
 }
+/* a month that spent more than it earned, flagged by hand */
+.bars__flag {
+  fill: none;
+  stroke: var(--negative);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
