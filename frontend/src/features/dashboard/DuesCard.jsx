@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarClock, Check, Plus } from 'lucide-react';
 import Card from '../../components/ui/Card';
@@ -9,6 +9,8 @@ import { daysAgo, daysUntil, dueLabel, formatDay } from '../../lib/dates';
 import { useOwed, useSetConsultationStatus } from './useDashboard';
 import { useBills, useToggleBillPaid } from './useDues';
 import AddBillModal from './AddBillModal';
+import PaidStamp from '../../components/ui/PaidStamp';
+import { useStampMotion } from '../../components/ui/useStampMotion';
 
 // PRD F18 "Due & owed": bills you pay (with a paid switch) and sessions clients still owe you.
 const SHOW_BILLS = 4;
@@ -28,6 +30,7 @@ function initials(name) {
 // ---------- you pay ----------
 function BillRow({ bill, onToggle, saving }) {
   const paid = bill.settled || bill.paidRecently;
+  const [justPaid, setJustPaid] = useState(false); // stamp it straight away, before the server answers
   const late = !paid && daysUntil(bill.dueDate) < 0;
   const meta = paid
     ? bill.repeat === 'MONTHLY'
@@ -44,13 +47,17 @@ function BillRow({ bill, onToggle, saving }) {
         <p className="mono">{late ? <b>{meta}</b> : meta}</p>
       </div>
       <p className="owed__amount num bill__amount">{formatINR(bill.amountPaise)}</p>
+      {(paid || justPaid) && <PaidStamp id={bill.id} date={paid ? bill.lastPaidAt : undefined} animate={justPaid} />}
       <button
         type="button"
         role="switch"
         aria-checked={paid}
         className="switch"
         disabled={saving}
-        onClick={() => onToggle(!paid)}
+        onClick={() => {
+          setJustPaid(!paid);
+          onToggle(!paid, () => setJustPaid(false));
+        }}
         aria-label={paid ? `Undo the payment for ${bill.title}` : `Mark ${bill.title} paid`}
       />
     </li>
@@ -85,7 +92,7 @@ function YouPay({ onAdd }) {
               key={b.id}
               bill={b}
               saving={toggle.isPending && toggle.variables?.id === b.id}
-              onToggle={(paid) => toggle.mutate({ id: b.id, paid })}
+              onToggle={(paid, onError) => toggle.mutate({ id: b.id, paid }, { onError })}
             />
           ))}
         </ul>
@@ -105,8 +112,21 @@ function reminderText(c) {
   return `Hi ${c.client.name.split(' ')[0]}, a gentle reminder about ${formatINR(c.feePaise - c.tdsPaise)} for our session on ${formatDay(c.date)}. Thank you!`;
 }
 
+const STAMP_WAIT_MS = 850; // let the stamp land before the paid session leaves the list
+
 function OwedRow({ c, onPaid, saving }) {
   const [copied, setCopied] = useState(false);
+  const [stamping, setStamping] = useState(false);
+  const motion = useStampMotion();
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function markPaid() {
+    setStamping(true);
+    const send = () => onPaid(() => setStamping(false));
+    if (motion) timer.current = setTimeout(send, STAMP_WAIT_MS);
+    else send();
+  }
   const late = daysAgo(c.date);
 
   async function remind() {
@@ -131,6 +151,7 @@ function OwedRow({ c, onPaid, saving }) {
         </p>
       </div>
       <p className="owed__amount num">{formatINR(c.feePaise - c.tdsPaise)}</p>
+      {stamping && <PaidStamp id={c.id} animate />}
       <div className="owed__actions">
         <button type="button" className="mini-btn" onClick={remind} aria-label={`Copy a payment reminder for ${c.client.name}`}>
           {copied ? 'COPIED ✓' : 'REMIND'}
@@ -138,8 +159,8 @@ function OwedRow({ c, onPaid, saving }) {
         <button
           type="button"
           className="mini-btn mini-btn--ink"
-          onClick={onPaid}
-          disabled={saving}
+          onClick={markPaid}
+          disabled={saving || stamping}
           aria-label={`Mark ${c.client.name}'s session on ${formatDay(c.date)} paid`}
         >
           <Check size={12} aria-hidden="true" /> PAID
@@ -173,7 +194,7 @@ function YoureOwed({ onLogSession }) {
             key={c.id}
             c={c}
             saving={setStatus.isPending && setStatus.variables?.id === c.id}
-            onPaid={() => setStatus.mutate({ id: c.id, status: 'PAID' })}
+            onPaid={(onError) => setStatus.mutate({ id: c.id, status: 'PAID' }, { onError })}
           />
         ))}
       </ul>
