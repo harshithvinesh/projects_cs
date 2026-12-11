@@ -17,6 +17,7 @@ import SpringSky from "../mood/SpringSky";
 import SummerSky from "../mood/SummerSky";
 import WinterSky from "../mood/WinterSky";
 import { useSummary } from "./useDashboard";
+import MonthPageTurn from "./MonthPageTurn";
 import Board from "./board/Board";
 import { BudgetDraftProvider } from "./BudgetDraftContext";
 import { useLayout } from "./board/useLayout";
@@ -135,6 +136,7 @@ export default function DashboardPage() {
             </>
           ) : (
             <>
+              <MonthPageTurn />
               <Button
                 variant="secondary"
                 size="sm"
