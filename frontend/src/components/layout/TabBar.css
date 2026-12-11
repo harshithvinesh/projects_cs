@@ -43,7 +43,7 @@
     inset: 0 auto 0 0;
     width: 20%;
     border-radius: 27px;
-    background: var(--chip);
+    background: var(--tint);
     transition: transform calc(var(--dur) * 1.5) var(--ease);
   }
   .tabbar__link {
@@ -61,6 +61,9 @@
     -webkit-tap-highlight-color: transparent;
   }
   .tabbar__link.active {
+    color: var(--tint-text);
+  }
+  .tabbar__link.is-peek:not(.active) {
     color: var(--text);
   }
   /* Squeezed, not removed: screen readers still read the page names */
@@ -106,7 +109,7 @@
   .tabbar__add svg {
     transition: transform var(--dur) var(--ease);
   }
-  .is-open .tabbar__add svg {
+  .tabbar__add[aria-expanded='true'] svg {
     transform: rotate(45deg);
   }
 
@@ -121,34 +124,49 @@
     grid-template-rows: 1fr;
     opacity: 1;
   }
-  .tabbar__shortcuts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
+  .tabbar__panel {
     min-height: 0;
-    overflow: hidden;
+    max-height: calc(100dvh - 140px);
+    overflow: auto;
+    padding: 0 2px;
   }
-  .tabbar__shortcut {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 76px;
+  .tabbar__panel > * {
+    margin-bottom: 10px;
+  }
+  .tabbar__panel .navp-picks {
+    gap: 5px;
     margin-bottom: 5px;
-    border: 0;
+  }
+  .tabbar__panel .navp-picks button {
+    gap: 10px;
+    padding: 14px 12px;
+    border-color: transparent;
     border-radius: 27px;
     background: var(--chip);
+    font-size: 14px;
+  }
+  .tabbar__panel--menu {
+    padding: 14px 14px 0 30px;
+  }
+  .tabbar__panel .navp-links b {
+    font-size: 40px;
+  }
+  .tabbar__peek {
+    display: block;
+    width: 100%;
+    padding: 14px 14px 6px;
+    border: 0;
+    background: none;
     color: var(--text);
     font: inherit;
-    font-size: 13px;
+    text-align: left;
     cursor: pointer;
   }
-  .tabbar__shortcut:active {
-    background: var(--border);
+  .tabbar__peek .navp-big {
+    font-size: 24px;
   }
-  .tabbar__shortcut:focus-visible {
-    outline-offset: -3px;
+  .tabbar__peek .navp-name {
+    font-size: 34px;
   }
 
   .tabbar-scrim {
@@ -156,7 +174,7 @@
     inset: 0;
     z-index: 10;
     display: block;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.5);
     touch-action: none;
   }
 }
