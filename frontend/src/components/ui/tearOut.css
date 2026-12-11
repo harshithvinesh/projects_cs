@@ -1,0 +1,111 @@
+/* Tear-out delete (src/lib/tearOut.js) and its Undo toast. */
+:root {
+  --paper-a: #55534c;
+  --paper-b: #35332e;
+}
+html[data-theme='light'] {
+  --paper-a: #fffdf6;
+  --paper-b: #e9e5d8;
+}
+
+.tear-scrap.tear-scrap {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  background: var(--paper-a);
+  color: var(--text);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  overflow: hidden;
+}
+.tear-scrap > * {
+  transition: opacity 0.12s;
+}
+.tear-scrap button,
+.tear-scrap .row-tide {
+  visibility: hidden;
+}
+.tear-scrap--ball > * {
+  opacity: 0;
+}
+.tear-scrap.tear-scrap--ball {
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.35) 0 2px, transparent 4px),
+    radial-gradient(circle at 64% 66%, rgba(0, 0, 0, 0.25) 0 3px, transparent 6px),
+    conic-gradient(from 30deg, var(--paper-a), var(--paper-b), var(--paper-a) 30%, var(--paper-b) 45%, var(--paper-a) 60%, var(--paper-b) 78%, var(--paper-a));
+  box-shadow:
+    inset -3px -4px 6px rgba(0, 0, 0, 0.25),
+    0 4px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* A row put back by Undo grows back in. */
+.tear-back {
+  animation: tear-back 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: top;
+}
+@keyframes tear-back {
+  from {
+    opacity: 0;
+    transform: scaleY(0.3);
+  }
+}
+
+.undo-toast {
+  position: fixed;
+  z-index: 55;
+  left: 50%;
+  bottom: var(--sp-6);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(440px, calc(100vw - 32px));
+  min-height: 44px;
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-small);
+  transform: translateX(-50%);
+  animation: undo-in 0.2s var(--ease);
+}
+.undo-toast span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.undo-toast button {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+.undo-toast button:hover,
+.undo-toast button:focus-visible {
+  background: var(--surface-hover);
+}
+@keyframes undo-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (max-width: 767px) {
+  /* above the floating tab bar */
+  .undo-toast {
+    bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tear-back,
+  .undo-toast {
+    animation: none;
+  }
+}

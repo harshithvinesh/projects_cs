@@ -7,6 +7,8 @@ import { formatINR, formatMethod } from '../../lib/money';
 import { formatDayLong, istDayKey } from '../../lib/dates';
 import { useDeleteTransaction, useTransactionList } from './useTransactions';
 import RowTide from '../../components/ui/RowTide';
+import { useTearDelete } from './useTearDelete';
+import '../../components/ui/tearOut.css';
 import './transactions.css';
 
 const TYPES = [
@@ -35,6 +37,7 @@ export default function TransactionsPage() {
   const q = useDebounced(search.trim(), 300);
   const list = useTransactionList({ type, q });
   const remove = useDeleteTransaction();
+  const { hidden, toast, backId, tear, undo } = useTearDelete(remove.mutate);
 
   useEffect(() => {
     setParams(
@@ -62,19 +65,19 @@ export default function TransactionsPage() {
     const rows = list.data?.pages.flatMap((page) => page.data) ?? [];
     const out = [];
     for (const t of rows) {
+      if (hidden.has(t.id)) continue;
       const key = istDayKey(t.date);
       if (out.at(-1)?.key !== key) out.push({ key, label: formatDayLong(t.date), rows: [] });
       out.at(-1).rows.push(t);
     }
     return out;
-  }, [list.data]);
+  }, [list.data, hidden]);
 
-  function onDelete(t) {
+  // Tear-out delete with a 5 s Undo before anything is sent.
+  function onDelete(t, e) {
     const linked = t.fingerprint?.startsWith('consultation:');
-    const msg = linked
-      ? `Delete "${t.title}"? The session it came from will be marked unpaid again.`
-      : `Delete "${t.title}" (${formatINR(t.amountPaise)})? This can't be undone.`;
-    if (window.confirm(msg)) remove.mutate(t.id);
+    const text = linked ? `Deleted ${t.title}. Its session goes back to unpaid.` : `Deleted ${t.title}`;
+    tear(t.id, e.currentTarget.closest('li'), text);
   }
 
   return (
@@ -131,7 +134,7 @@ export default function TransactionsPage() {
               <h2 className="mono tx__day">{g.label}</h2>
               <ul className="tx__rows">
                 {g.rows.map((t) => (
-                  <li key={t.id} className="tx__row tide-row">
+                  <li key={t.id} className={`tx__row tide-row${backId === t.id ? ' tear-back' : ''}`}>
                     <RowTide seed={t.id} />
                     <div className="tx__main">
                       <p className="tx__title tide-flip">{t.title}</p>
@@ -153,8 +156,7 @@ export default function TransactionsPage() {
                     <button
                       type="button"
                       className="icon-btn icon-btn--sm tx__delete"
-                      onClick={() => onDelete(t)}
-                      disabled={remove.isPending && remove.variables === t.id}
+                      onClick={(e) => onDelete(t, e)}
                       aria-label={`Delete ${t.title}`}
                       title="Delete"
                     >
@@ -172,6 +174,15 @@ export default function TransactionsPage() {
           </button>
         )}
       </section>
+
+      {toast && (
+        <div className="undo-toast" role="status">
+          <span>{toast.text}</span>
+          <button type="button" onClick={undo}>
+            Undo
+          </button>
+        </div>
+      )}
     </div>
   );
 }
