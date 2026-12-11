@@ -5,7 +5,7 @@
 ## As built (Dec 2026)
 - Style: **Lab notebook** (dark editorial), chosen from `docs/design/style-directions.html` (plates 01 and 02).
 - Tokens live in `frontend/src/styles/tokens.css`; shared pieces in `frontend/src/styles/ui.css`; feature styles next to each feature.
-- Screens: Welcome, Log in, Register, Overview (editable board, F29), Transactions, Clients, Settings, Profile, Quick add modal. Light/dark toggle and "hide amounts" (F25) in the top bar, saved per device.
+- Screens: Welcome, Log in, Register, Overview (editable board, F29), Transactions, Clients, Settings, Profile, Quick add modal. Light/dark toggle and "hide amounts" (F25) in the navigation menu, saved per device.
 
 - **App icon (F24):** "Notebook": ruled paper `#f1f0ec`, an ink italic Instrument Serif *K* `#0a0a0a`, a margin line `#7fa8dc` (fixed; an installed icon can't follow the mood tint). Flat, no glow. Source `docs/design/app-icon.html`; PNGs in `frontend/public/icons/` (192, 512, 512 maskable with the K inside the 80% safe zone, 180 apple-touch, 32 favicon). Splash and title bar use `#0a0a0a`.
 - **Settings → Install the app:** a card before *Download your data*: a secondary *Install the app* button only when Chrome offers an install, "Installed" inside the installed app, otherwise a one-line tip (Chrome ⋮ menu → *Install app*).
@@ -104,8 +104,8 @@ flowchart TD
 ```
 
 ## 5. Navigation and layout
-- **Desktop (≥1024px):** a narrow left icon rail (Dashboard, Transactions, Clients, Import inbox, Settings) plus a top bar with the date-range filter, search and avatar.
-- **Mobile (<768px):** a floating pill at the bottom (`TabBar.jsx`): Overview, Transactions, **+**, Clients, Analytics in five equal columns, with a `--chip` marker that slides to the open page. Profile is the avatar at the top; Settings is reached from it.
+- **Tablet and desktop (≥768px):** the logo alone at the top left, and a floating bar centred at the top (`NavIsland.jsx`): Overview · Transactions · Clients · Analytics, a thin divider, **+**, and a menu button (two lines that turn into a cross). The open page has a `--tint` marker with the mood's mark (drop, sun, flower, leaf, snowflake, moon, ink blot); its two ends move on separate springs so it stretches between tabs. The bar's width and height move on springs (a small bounce); a `--tint` layer behind it springs a little faster, so the tint shows at the edge while it grows. Pointing at a tab (about 160 ms) grows it into that page's quick look, headed by the page name in the serif italic with a pen underline; **+** grows into Expense · Income · Session; the menu grows into the four pages in 48px serif italics with a short note each and the footer (avatar → Profile, Settings, hide amounts, light/dark, log out), and dims the page. Click toggles + and the menu so they stay; hovering closes after about 240 ms away. Scrolling down shrinks it to the current page and **+**. Panels are 560px wide. Shared panel content: `NavPanels.jsx`.
+- **Mobile (<768px):** the logo and a menu button at the top, and a floating pill at the bottom (`TabBar.jsx`): Overview, Transactions, **+**, Clients, Analytics in five equal columns, with a `--tint` marker on the open page. It grows upward into the same panels: hold **+** for the add choices, hold a page for its quick look (tap opens it), the top menu button for the menu.
   - **Shrinks on scroll:** after 24 px of scrolling down it narrows to icons only (272 px wide); 24 px up, or near the top, brings the names back (`scrollStep` in `src/lib/tabBar.js`). Every page opens with the full bar.
   - **Hold for shortcuts:** a tap on **+** opens quick-add on Expense; holding it 380 ms makes the pill grow upward into Expense · Income · Session. ×, a tap outside or Esc closes it; ↑ on the focused + opens it from a keyboard.
   - No swipe between pages or swipe back: Android already has its own back gesture, and swipes would clash with dragging cards in Edit layout.
