@@ -5,23 +5,19 @@
   padding: 0 var(--sp-6) var(--sp-8);
 }
 
-/* ---------- top bar: logo · actions, then the pages as tabs on a second row ---------- */
+/* ---------- top: the logo; the pages are in the floating bar (NavIsland.css) ---------- */
 .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-4) 0 0;
-  margin-bottom: var(--sp-4);
-  background: var(--bg);
+  height: 84px;
+  margin-bottom: var(--sp-2);
 }
 .topbar__logo {
   display: flex;
   align-items: center;
   gap: 3px;
+  margin-right: auto;
   font-weight: 600;
   font-size: 16px;
   letter-spacing: -0.02em;
@@ -32,37 +28,9 @@
   border-radius: 50%;
   background: var(--text);
 }
-.topbar__nav {
-  position: relative;
-  order: 3;
-  flex-basis: 100%;
-  display: flex;
-  gap: var(--sp-6);
-  border-bottom: 1px solid var(--border);
-}
-.topbar__link {
-  position: relative;
-  z-index: 2;
-  padding: 4px 0 12px;
-  color: var(--text-muted);
-  font-size: 14px;
-  text-decoration: none;
-  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
-}
-.topbar__link:hover {
-  color: var(--text);
-}
-.topbar__link.active {
-  color: var(--text);
-}
-.topbar__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-left: auto;
-}
-.topbar__add {
-  min-height: 40px;
+/* Phones only: opens the menu from the bottom bar */
+.menu-btn {
+  display: none;
 }
 
 .shell__main {
@@ -74,23 +42,13 @@
   .shell {
     padding: 0 var(--sp-4) 112px;
   }
-  .topbar__nav,
-  .topbar__add,
-  .topbar__logout {
-    display: none;
+  .topbar {
+    height: 66px;
   }
-  .topbar__actions {
-    margin-left: auto;
+  .menu-btn {
+    display: grid;
+    place-items: center;
   }
-}
-
-/* The avatar opens the Profile page */
-.topbar__avatar {
-  display: inline-flex;
-  border-radius: var(--r-pill);
-}
-.topbar__avatar.active .avatar {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text);
 }
 
 /* Wide screens: the whole app is drawn 25% larger (spec: owner request, Dec 2026). Overlays on <body>
@@ -98,57 +56,5 @@
 @media (min-width: 1440px) {
   .shell {
     zoom: 1.25;
-  }
-}
-
-/* Season tab marker (F30, useSeasonNav.js): a tint underline slides under the active tab on the second
-   row; Spring and Night owl add a small flower or moon. Demo: docs/design/mood-demos/nav-layouts.html (3). */
-.topbar__pill {
-  position: absolute;
-  z-index: 1;
-  bottom: -1px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--tint);
-  pointer-events: none;
-  transition: left 0.45s cubic-bezier(0.3, 1.25, 0.5, 1), width 0.45s cubic-bezier(0.3, 1.25, 0.5, 1);
-}
-:root:not([data-mood]) .topbar__pill {
-  background: var(--text);
-}
-.topbar__deco {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-.topbar__keep {
-  display: none;
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  margin-top: -9px;
-}
-.topbar__keep svg {
-  display: block;
-}
-:root[data-mood='spring'] .topbar__link.active,
-:root[data-mood='night'] .topbar__link.active {
-  padding-left: 20px;
-}
-:root[data-mood='spring'] .topbar__link.active .topbar__keep,
-:root[data-mood='night'] .topbar__link.active .topbar__keep {
-  display: block;
-}
-:root[data-mood='night'] .topbar__keep {
-  color: var(--tint);
-}
-@media (prefers-reduced-motion: reduce) {
-  .topbar__pill {
-    transition: none;
   }
 }
