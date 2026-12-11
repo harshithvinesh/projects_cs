@@ -1,39 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router';
-import { ArrowDownLeft, ArrowUpRight, CalendarPlus, Plus } from 'lucide-react';
-import { scrollStep } from '../../lib/tabBar';
-import './TabBar.css';
+import { useEffect, useRef } from "react";
+import { NavLink, useLocation } from "react-router";
+import { Plus } from "lucide-react";
+import { AddPicks, NavMenu, PagePeek } from "./NavPanels";
+import { useCompact } from "./useCompact";
+import "./NavIsland.css";
+import "./TabBar.css";
 
 const HOLD_MS = 380;
-const SHORTCUTS = [
-  { mode: 'EXPENSE', label: 'Expense', icon: ArrowUpRight },
-  { mode: 'INCOME', label: 'Income', icon: ArrowDownLeft },
-  { mode: 'CONSULTATION', label: 'Session', icon: CalendarPlus },
-];
-
-/** True while the page is scrolled down. Remembered per page, so every page opens with the full bar. */
-function useCompact(pathname) {
-  const [compactOn, setCompactOn] = useState(null);
-  useEffect(() => {
-    let state = { anchor: window.scrollY, compact: false };
-    const onScroll = () => {
-      state = scrollStep(state, window.scrollY);
-      setCompactOn(state.compact ? pathname : null);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [pathname]);
-  return compactOn === pathname;
-}
+const isActive = (pathname, to, end) =>
+  end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
 
 /**
- * Phone navigation: a floating pill with two pages either side of +. It shrinks to icons on scroll.
- * Tap + for Quick add; hold it (or press ↑ on a keyboard) and the pill grows into Expense · Income · Session.
+ * Phone navigation: a floating pill with two pages either side of +. It shrinks to icons on scroll. It grows
+ * upward into a panel (view): hold + (or press ↑ on a keyboard) for Expense · Income · Session, hold a page
+ * for a quick look at it, or tap the menu button at the top for the menu. Tap + for Quick add.
+ * view / setView live in AppShell, which owns the menu button.
  */
-export default function TabBar({ tabs, onNavigate, onAdd }) {
+export default function TabBar({
+  tabs,
+  onNavigate,
+  onAdd,
+  view,
+  setView,
+  menu,
+}) {
   const { pathname } = useLocation();
   const compact = useCompact(pathname);
-  const [open, setOpen] = useState(false);
+  const open = view !== null;
   const addRef = useRef(null);
   const firstRef = useRef(null);
   const timer = useRef(0);
@@ -42,51 +35,66 @@ export default function TabBar({ tabs, onNavigate, onAdd }) {
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    if (open && byKeyboard.current) firstRef.current?.focus();
+    if (byKeyboard.current || view === "menu")
+      firstRef.current?.focus({ preventScroll: true });
     byKeyboard.current = false;
-  }, [open]);
+  }, [view]);
+  // Esc closes whatever is open, from anywhere.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      setView(null);
+      (view === "menu"
+        ? document.querySelector(".menu-btn")
+        : addRef.current
+      )?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, view, setView]);
 
-  const active = tabs.findIndex((t) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)));
+  const active = tabs.findIndex((t) => isActive(pathname, t.to, t.end));
   const half = tabs.length / 2;
 
-  const startHold = (e) => {
+  const startHold = (key, e) => {
     held.current = false;
-    if (e.button !== 0 || open) return;
+    if (e.button !== 0 || view === key) return;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       held.current = true;
-      setOpen(true);
+      setView(key);
       navigator.vibrate?.(10);
     }, HOLD_MS);
   };
   const endHold = () => clearTimeout(timer.current);
-
-  const handleAdd = (e) => {
+  // Letting go after a hold also fires a click: that one only ends the hold. (detail 0 = keyboard)
+  const wasHold = (e) => {
     endHold();
-    // Letting go after a hold also fires a click: that one only ends the hold. (detail 0 = keyboard)
     if (held.current && e.detail !== 0) {
       held.current = false;
-      return;
+      return true;
     }
-    if (open) setOpen(false);
-    else onAdd('EXPENSE');
+    return false;
+  };
+
+  const handleAdd = (e) => {
+    if (wasHold(e)) return;
+    if (open) setView(null);
+    else onAdd("EXPENSE");
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Escape' && open) {
-      setOpen(false);
-      addRef.current?.focus();
-    } else if (e.key === 'ArrowUp' && e.target === addRef.current) {
+    if (e.key === "ArrowUp" && e.target === addRef.current) {
       e.preventDefault();
       byKeyboard.current = true;
-      setOpen(true);
+      setView("add");
     }
   };
 
-  const choose = (mode) => {
-    setOpen(false);
-    addRef.current?.focus(); // Quick add hands focus back here when it closes
-    onAdd(mode);
+  const go = (e, to, end) => {
+    setView(null);
+    onNavigate(e, to, end);
   };
 
   const link = ({ to, label, icon: Icon, end }) => (
@@ -94,10 +102,18 @@ export default function TabBar({ tabs, onNavigate, onAdd }) {
       key={to}
       to={to}
       end={end}
-      className="tabbar__link"
+      className={`tabbar__link${view === to ? " is-peek" : ""}`}
+      onPointerDown={(e) => startHold(to, e)}
+      onPointerUp={() => endHold()}
+      onPointerCancel={() => endHold()}
+      onPointerLeave={() => endHold()}
+      onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => {
-        setOpen(false);
-        onNavigate(e, to, end);
+        if (wasHold(e)) {
+          e.preventDefault();
+          return;
+        }
+        go(e, to, end);
       }}
     >
       <Icon size={20} aria-hidden="true" />
@@ -105,29 +121,70 @@ export default function TabBar({ tabs, onNavigate, onAdd }) {
     </NavLink>
   );
 
+  const page = tabs.find((t) => t.to === view);
+  let panel = null;
+  if (view === "add") {
+    panel = (
+      <AddPicks
+        firstRef={firstRef}
+        onPick={(mode) => {
+          setView(null);
+          addRef.current?.focus(); // Quick add hands focus back here when it closes
+          onAdd(mode);
+        }}
+      />
+    );
+  } else if (view === "menu") {
+    panel = <NavMenu {...menu} pages={tabs} firstRef={firstRef} onGo={go} />;
+  } else if (page) {
+    panel = (
+      <button
+        type="button"
+        className="tabbar__peek"
+        onClick={(e) => go(e, page.to, page.end)}
+        aria-label={`Open ${page.label}`}
+      >
+        <PagePeek page={page} />
+      </button>
+    );
+  }
+
   return (
     <>
-      {open && <div className="tabbar-scrim" aria-hidden="true" onClick={() => setOpen(false)} />}
+      {open && (
+        <div
+          className="tabbar-scrim"
+          aria-hidden="true"
+          onClick={() => setView(null)}
+        />
+      )}
       <nav
-        className={`tabbar${compact && !open ? ' is-compact' : ''}${open ? ' is-open' : ''}`}
+        className={`tabbar${compact && !open ? " is-compact" : ""}${open ? " is-open" : ""}`}
         aria-label="Main navigation"
         onKeyDown={handleKeyDown}
       >
-        <div className="tabbar__menu" id="tabbar-shortcuts" role="group" aria-label="Add" inert={!open}>
-          <div className="tabbar__shortcuts">
-            {SHORTCUTS.map(({ mode, label, icon: Icon }, i) => (
-              <button key={mode} ref={i === 0 ? firstRef : null} type="button" className="tabbar__shortcut" onClick={() => choose(mode)}>
-                <Icon size={20} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
+        <div
+          className="tabbar__menu"
+          id="tabbar-panel"
+          role="group"
+          aria-label={
+            view === "add" ? "Add" : view === "menu" ? "Menu" : page?.label
+          }
+          inert={!open}
+        >
+          <div
+            className={`tabbar__panel${open ? " is-on" : ""}${view === "menu" ? " tabbar__panel--menu" : ""}`}
+          >
+            {panel}
           </div>
         </div>
         <div className="tabbar__row">
           {active >= 0 && (
             <span
               className="tabbar__marker"
-              style={{ transform: `translateX(${(active < half ? active : active + 1) * 100}%)` }}
+              style={{
+                transform: `translateX(${(active < half ? active : active + 1) * 100}%)`,
+              }}
               aria-hidden="true"
             />
           )}
@@ -136,13 +193,13 @@ export default function TabBar({ tabs, onNavigate, onAdd }) {
             ref={addRef}
             type="button"
             className="tabbar__add"
-            aria-label={open ? 'Close add menu' : 'Add'}
-            aria-expanded={open}
-            aria-controls="tabbar-shortcuts"
-            onPointerDown={startHold}
-            onPointerUp={endHold}
-            onPointerCancel={endHold}
-            onPointerLeave={endHold}
+            aria-label={view === "add" ? "Close add menu" : "Add"}
+            aria-expanded={view === "add"}
+            aria-controls="tabbar-panel"
+            onPointerDown={(e) => startHold("add", e)}
+            onPointerUp={() => endHold()}
+            onPointerCancel={() => endHold()}
+            onPointerLeave={() => endHold()}
             onContextMenu={(e) => e.preventDefault()}
             onClick={handleAdd}
           >
