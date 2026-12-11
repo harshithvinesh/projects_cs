@@ -20,6 +20,11 @@ export function setCelebratePrefs(next) {
 const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+/** Whether small save moments (the receipt, F30) may play: effects on and no reduced motion. */
+export function effectsAllowed() {
+  return prefs.effects && !reducedMotion();
+}
+
 /** Play the mood's effect after a create or mark-paid ('save', 2 s) or on app open ('open', 2.5 s). */
 export function celebrate(kind = 'save') {
   const now = Date.now();

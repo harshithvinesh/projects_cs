@@ -8,6 +8,7 @@ import { formatINR, paiseToInput, rupeesToPaise, rupeesToPaiseOrZero, tdsFor } f
 import { dateInputToIso, todayInputValue } from '../../lib/dates';
 import './forms.css';
 import { celebrate } from '../../lib/celebrate';
+import { printReceipt } from '../../lib/receipt';
 
 const NEW_CLIENT = '__new__';
 const DEFAULT_TDS_BP = 1000; // a new client starts at 10% (194J), like the server
@@ -34,12 +35,21 @@ export default function ConsultationForm({ onDone }) {
       if (clientName) clientId = (await clientsApi.create({ name: clientName })).data.id;
       return consultationsApi.create({ ...consultation, clientId });
     },
-    onSuccess: () => {
+    onSuccess: (res, body) => {
       celebrate();
       queryClient.invalidateQueries({ queryKey: keys.dashboard });
       queryClient.invalidateQueries({ queryKey: keys.clients });
       queryClient.invalidateQueries({ queryKey: keys.transactions });
       onDone();
+      printReceipt({
+        kind: 'SESSION',
+        id: res?.data?.id,
+        client: body.clientName || (clients.data || []).find((c) => c.id === body.clientId)?.name,
+        date: body.date,
+        feePaise: body.feePaise,
+        tdsPaise: body.tdsPaise,
+        paid: body.status === 'PAID',
+      });
     },
     onError: (error) => {
       const fields = fieldErrors(error);

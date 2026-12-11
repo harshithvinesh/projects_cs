@@ -1,0 +1,111 @@
+/* The receipt after Quick add (src/lib/receipt.js). Thermal paper: light in both themes, ink-only print. */
+.receipt-feed {
+  position: fixed;
+  z-index: 80; /* above the nav (72) it prints out of */
+  overflow: visible;
+  clip-path: inset(0 -200vw -200vh -200vw); /* hidden behind the bar until it feeds out; free once torn */
+  pointer-events: none;
+  /* the paper's edge: a hairline, so light paper still reads on a light page */
+  filter: drop-shadow(0 0 0.6px var(--faint)) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.06));
+}
+.receipt-feed.is-up {
+  clip-path: inset(-200vh -200vw 0 -200vw);
+}
+.receipt {
+  --paper: #efede6;
+  --ink: #1b1b19;
+  --ink-2: #6d6b64;
+  /* bottom zigzag, right to left, so it closes after the top edge */
+  --zz: 100% calc(100% - 6px), 95% 100%, 90% calc(100% - 6px), 85% 100%, 80% calc(100% - 6px), 75% 100%, 70% calc(100% - 6px), 65% 100%,
+    60% calc(100% - 6px), 55% 100%, 50% calc(100% - 6px), 45% 100%, 40% calc(100% - 6px), 35% 100%, 30% calc(100% - 6px), 25% 100%,
+    20% calc(100% - 6px), 15% 100%, 10% calc(100% - 6px), 5% 100%, 0 calc(100% - 6px);
+  --tear: 0 5px, 4% 0, 9% 4px, 13% 1px, 18% 6px, 24% 2px, 29% 5px, 34% 0, 40% 4px, 46% 1px, 51% 6px, 57% 2px, 62% 5px, 68% 0, 73% 4px,
+    79% 1px, 84% 6px, 90% 2px, 95% 5px, 100% 1px;
+  padding: 14px 16px 20px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 11.5px/1.55 var(--font-mono);
+  letter-spacing: 0.02em;
+  clip-path: polygon(0 0, 100% 0, var(--zz));
+}
+:root[data-theme='light'] .receipt {
+  --paper: #fffef9;
+}
+.receipt.is-torn-top {
+  clip-path: polygon(var(--tear), var(--zz));
+}
+.receipt.is-torn-bottom {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), 95% 100%, 90% calc(100% - 4px), 84% calc(100% - 1px), 79% calc(100% - 6px),
+    73% calc(100% - 2px), 68% calc(100% - 5px), 62% 100%, 57% calc(100% - 4px), 51% calc(100% - 1px), 46% calc(100% - 6px),
+    40% calc(100% - 2px), 34% calc(100% - 5px), 29% 100%, 24% calc(100% - 4px), 18% calc(100% - 1px), 13% calc(100% - 6px),
+    9% calc(100% - 2px), 4% calc(100% - 5px), 0 100%);
+}
+.receipt p {
+  margin: 0;
+}
+.receipt__brand {
+  text-align: center;
+  font: italic 400 20px/1.15 var(--font-serif);
+  letter-spacing: 0;
+}
+.receipt__mark {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 6px;
+  color: var(--tint);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  vertical-align: -1px;
+}
+:root:not([data-mood]) .receipt__mark {
+  color: var(--ink); /* Classic: ink only */
+}
+/* the paper hangs from the slot; this wrapper sways */
+.receipt-hang {
+  will-change: transform;
+}
+/* the printer's mouth: a dark slit along the bar's edge, open while it prints */
+.receipt-mouth {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: -3px;
+  height: 5px;
+  border-radius: 4px;
+  background: #0a0a0a;
+  border: 1px solid var(--faint);
+  transform: scaleX(0);
+}
+.receipt-feed.is-up .receipt-mouth {
+  top: auto;
+  bottom: -3px;
+}
+.receipt__c {
+  text-align: center;
+}
+.receipt__muted {
+  color: var(--ink-2);
+}
+.receipt__rule {
+  margin: 7px 0;
+  border-top: 1.5px dashed var(--ink-2);
+}
+.receipt__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.receipt__total {
+  font-size: 16px;
+  font-weight: 600;
+}
+.receipt__bars {
+  width: 70%;
+  height: 24px;
+  margin: 10px auto 2px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 8px,
+    var(--ink) 8px 11px, transparent 11px 12px);
+}
