@@ -402,6 +402,7 @@
   gap: 8px;
 }
 .owed__row {
+  position: relative; /* for the PAID stamp */
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto;
   grid-template-areas:
