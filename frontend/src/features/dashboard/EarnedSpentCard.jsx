@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States';
 import { formatINR, formatINRCompact } from '../../lib/money';
 import { fyLabel, fyStartYear, monthKeyLabel, shortMonth } from '../../lib/dates';
+import { usePenDraw } from '../../lib/usePenDraw';
 import { useTrend } from './useDashboard';
 
 // Monthly: the last 6 months. FY: the last 24 months folded into April–March years (PRD F14).
@@ -39,7 +40,9 @@ function spentLabel(b) {
   return ratio > 1 ? `SPENT ${ratio.toFixed(1)}× EARNED` : `SPENT ${Math.round(ratio * 100)}%`;
 }
 
-function Bars({ buckets, selected, onSelect }) {
+function Bars({ buckets, selected, onSelect, drawKey }) {
+  const svgRef = useRef(null);
+  usePenDraw(svgRef, drawKey, { speed: 2.2 });
   const W = 340, H = 222, L = 44, R = 334, T = 46, B = 190;
   const n = buckets.length;
   const { max, ticks } = niceAxis(Math.max(...buckets.map((b) => Math.max(b.earned, b.spent))) * 1.08);
@@ -68,7 +71,7 @@ function Bars({ buckets, selected, onSelect }) {
   };
 
   return (
-    <svg className="bars" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Earned and spent. Choose a bar for details.">
+    <svg ref={svgRef} className="bars" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Earned and spent. Choose a bar for details.">
       <defs>
         <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="6" className="bars__hatch" />
@@ -80,8 +83,8 @@ function Bars({ buckets, selected, onSelect }) {
       <g className="bars__grid">
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={L} x2={R} y1={y(v)} y2={y(v)} />
-            <text className="num" x={L - 8} y={y(v) + 3} textAnchor="end">
+            <line data-pen="stroke" x1={L} x2={R} y1={y(v)} y2={y(v)} />
+            <text data-pen="fade" className="num" x={L - 8} y={y(v) + 3} textAnchor="end">
               {v ? formatINRCompact(v) : '0'}
             </text>
           </g>
@@ -105,23 +108,27 @@ function Bars({ buckets, selected, onSelect }) {
             >
               <rect className="bars__hit" x={x(i) - slot / 2} y={T - 30} width={slot} height={B - T + 30} />
               {b.earned > 0 && (
-                <rect className={`bars__track ${on ? 'is-on' : ''}`} x={x(i) - bw / 2} y={ye} width={bw} height={B - ye} rx={bw / 2} fill={`url(#${on ? 'hatch-ink' : 'hatch'})`} />
+                <rect data-pen="fill" className={`bars__track ${on ? 'is-on' : ''}`} x={x(i) - bw / 2} y={ye} width={bw} height={B - ye} rx={bw / 2} fill={`url(#${on ? 'hatch-ink' : 'hatch'})`} />
               )}
-              {b.spent > 0 && <rect className={`bars__fill ${on ? 'is-on' : ''}`} x={x(i) - bw / 2} y={ys} width={bw} height={B - ys} rx={bw / 2} />}
+              {b.spent > 0 && <rect data-pen="fill" className={`bars__fill ${on ? 'is-on' : ''}`} x={x(i) - bw / 2} y={ys} width={bw} height={B - ys} rx={bw / 2} />}
               {/* Earned outline on top, so it stays visible when spending is higher */}
               {b.earned > 0 && b.spent > b.earned && (
-                <rect className={`bars__outline ${on ? 'is-on' : ''}`} x={x(i) - bw / 2} y={ye} width={bw} height={B - ye} rx={bw / 2} />
+                <rect data-pen="stroke" className={`bars__outline ${on ? 'is-on' : ''}`} x={x(i) - bw / 2} y={ye} width={bw} height={B - ye} rx={bw / 2} />
               )}
-              <circle className={`bars__dot ${on ? 'is-on' : ''}`} cx={x(i)} cy={Math.min(ye, ys) - 10} r={on ? 5 : 3.5} />
-              <text className={on ? 'is-on' : ''} x={x(i)} y={B + 18} textAnchor="middle">
+              <circle data-pen="fade" className={`bars__dot ${on ? 'is-on' : ''}`} cx={x(i)} cy={Math.min(ye, ys) - 10} r={on ? 5 : 3.5} />
+              <text data-pen="fade" className={on ? 'is-on' : ''} x={x(i)} y={B + 18} textAnchor="middle">
                 {b.short.toUpperCase()}
               </text>
+              {/* spent more than earned: flagged with a red wavy line, as a hand would */}
+              {b.spent > b.earned && b.spent > 0 && (
+                <path data-pen="stroke" className="bars__flag" d={`M${x(i) - 13},${B + 25} q6.5,-3 13,0 t13,0`} />
+              )}
             </g>
           );
         })}
       </g>
       {change !== null && (
-        <g aria-hidden="true">
+        <g aria-hidden="true" data-pen="fade">
           <rect className="bars__pill" x={x(selected) - 23} y={top - 38} width="46" height="16" rx="8" />
           <text className="bars__pill-text" x={x(selected)} y={top - 27} textAnchor="middle">
             {change >= 0 ? '+' : '−'}
@@ -129,7 +136,7 @@ function Bars({ buckets, selected, onSelect }) {
           </text>
         </g>
       )}
-      <g aria-hidden="true" className="bars__tip">
+      <g aria-hidden="true" className="bars__tip" data-pen="fade">
         <rect x={tx} y={ty} width={tw} height="56" rx="10" />
         <text x={tx + 10} y={ty + 15}>
           {sel.long.toUpperCase()}
@@ -185,7 +192,7 @@ export default function EarnedSpentCard() {
         </EmptyState>
       ) : (
         <>
-          <Bars buckets={buckets} selected={selected} onSelect={(i) => setPicked((p) => ({ ...p, [mode]: i }))} />
+          <Bars buckets={buckets} drawKey={mode} selected={selected} onSelect={(i) => setPicked((p) => ({ ...p, [mode]: i }))} />
           <p className="mono legend">
             <span>
               <i className="legend__solid" />
