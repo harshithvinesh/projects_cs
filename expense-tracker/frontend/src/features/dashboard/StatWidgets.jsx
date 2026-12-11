@@ -34,6 +34,7 @@ export function SpentStat({ summary, range }) {
     <StatCard
       icon={ArrowUpRight}
       label="Spent"
+      tone="cost"
       paise={summary.data?.spentPaise}
       loading={summary.isPending}
       to="/transactions?type=EXPENSE"
