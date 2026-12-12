@@ -4,6 +4,7 @@ import { useCurrentUser } from '../../app/useAuth';
 import { formatINR } from '../../lib/money';
 import { Skeleton } from '../../components/ui/States';
 import Odometer from '../../components/ui/Odometer';
+import TallyMarks from './TallyMarks';
 
 export function Change({ value, invert = false, vs }) {
   if (value === null || value === undefined) return <p className="stat-card__delta">No data to compare yet</p>;
@@ -78,9 +79,12 @@ export default function OverviewTop({ summary }) {
         </h1>
         <div className="ov-hello__meta">
           {s && (
-            <span className="mono">
-              {s.clients} client{s.clients === 1 ? '' : 's'} · {s.consultations} session{s.consultations === 1 ? '' : 's'}
-            </span>
+            <>
+              <span className="mono">
+                {s.clients} client{s.clients === 1 ? '' : 's'} · {s.consultations} session{s.consultations === 1 ? '' : 's'}
+              </span>
+              <TallyMarks key={s.from} count={s.consultations} />
+            </>
           )}
         </div>
       </div>
