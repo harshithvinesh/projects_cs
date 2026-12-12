@@ -16,7 +16,7 @@ function textRight(els, left) {
       range.selectNodeContents(n);
       for (const r of range.getClientRects()) right = Math.max(right, r.right - left);
     }
-    for (const chip of el.querySelectorAll('.chip')) right = Math.max(right, chip.getBoundingClientRect().right - left);
+    for (const chip of el.querySelectorAll('.chip, .tally')) right = Math.max(right, chip.getBoundingClientRect().right - left);
   }
   return right;
 }
