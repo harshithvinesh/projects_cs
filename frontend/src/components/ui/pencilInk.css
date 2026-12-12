@@ -1,0 +1,68 @@
+/* Pencil, then ink (PencilInk.jsx). */
+.pencil-ink {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+.pencil-ink__pencil {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  filter: url(#kym-graphite);
+  letter-spacing: 0.01em;
+}
+.pencil-ink__ink {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+  letter-spacing: 0.01em;
+  clip-path: inset(0 100% 0 0);
+}
+.pencil-ink__nib {
+  position: absolute;
+  top: 55%;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--tint);
+  opacity: 0;
+}
+.pencil-ink.is-inked .pencil-ink__ink {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.52s linear;
+}
+.pencil-ink.is-inked .pencil-ink__pencil {
+  opacity: 0;
+  transition: opacity 0.2s 0.45s;
+}
+.pencil-ink.is-inked .pencil-ink__nib {
+  animation: pencil-ink-nib 0.52s linear;
+}
+@keyframes pencil-ink-nib {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pencil-ink.is-inked .pencil-ink__ink,
+  .pencil-ink.is-inked .pencil-ink__pencil {
+    transition: none;
+  }
+  .pencil-ink.is-inked .pencil-ink__nib {
+    animation: none;
+  }
+}
