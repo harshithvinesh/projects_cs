@@ -1,0 +1,42 @@
+/* Highlight.jsx: a highlighter swipe behind the week's biggest spend. */
+.hl {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  padding: 0 4px;
+  margin: 0 -4px;
+}
+.hl::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 8% -3px 4% -2px;
+  border-radius: 3px 9px 4px 10px;
+  background: color-mix(in srgb, var(--tint) 40%, transparent);
+  transform: skewX(-10deg);
+  transform-origin: left center;
+}
+:root[data-theme='light'] .hl::before {
+  background: color-mix(in srgb, var(--tint) 26%, transparent);
+}
+.hl--swipe::before {
+  animation: hl-swipe 0.5s cubic-bezier(0.4, 0.1, 0.3, 1) 0.35s both;
+}
+@keyframes hl-swipe {
+  from {
+    transform: skewX(-10deg) scaleX(0);
+  }
+}
+.hl-note {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--tint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hl--swipe::before {
+    animation: none;
+  }
+}
