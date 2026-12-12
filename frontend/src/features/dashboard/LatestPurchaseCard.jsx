@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States';
 import { formatINR, formatMethod } from '../../lib/money';
 import { formatDay } from '../../lib/dates';
 import { useLatestPurchase } from './useDashboard';
+import InstantPhoto from './InstantPhoto';
 
 // A loose, slightly overshooting loop, like a pen circling the number.
 const CIRCLE = (() => {
@@ -48,7 +49,8 @@ export default function LatestPurchaseCard({ onAdd }) {
           }
         />
       ) : (
-        <div className="latest">
+        <div className="latest latest--photo">
+          <InstantPhoto key={p.id} purchase={p} />
           <p className="mono">
             {formatDay(p.date)}
             {p.method && ` · ${formatMethod(p.method)}`}
