@@ -4,7 +4,8 @@ import Card from '../../components/ui/Card';
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States';
 import { formatINR } from '../../lib/money';
 import { formatDay } from '../../lib/dates';
-import { useRecentPurchases } from './useDashboard';
+import { useBiggestThisWeek, useRecentPurchases } from './useDashboard';
+import Highlight, { HighlightNote } from '../../components/ui/Highlight';
 
 // 30 daily totals → a tiny line. Pure SVG: cheap enough for every row.
 function Sparkline({ values, label }) {
@@ -30,6 +31,7 @@ function itemsLabel(items) {
 export default function RecentPurchases({ onAdd }) {
   const recent = useRecentPurchases(6);
   const rows = recent.data || [];
+  const biggest = useBiggestThisWeek();
 
   return (
     <Card
@@ -91,12 +93,19 @@ export default function RecentPurchases({ onAdd }) {
                   <td>
                     <span className="recent-table__title">{p.title}</span>
                     {itemsLabel(p.items) && <span className="recent-table__items">{itemsLabel(p.items)}</span>}
+                    {p.id === biggest && (
+                      <span className="recent-table__items">
+                        <HighlightNote />
+                      </span>
+                    )}
                   </td>
                   <td>
                     <span className="chip">{p.category?.name || 'None'}</span>
                   </td>
                   <td className="mono hide-sm">{formatDay(p.date)}</td>
-                  <td className="ta-right num recent-table__amount">{formatINR(p.amountPaise)}</td>
+                  <td className="ta-right num recent-table__amount">
+                    {p.id === biggest ? <Highlight>{formatINR(p.amountPaise)}</Highlight> : formatINR(p.amountPaise)}
+                  </td>
                   <td className="ta-right hide-sm">
                     <Sparkline values={p.spark} label={p.category ? `${p.category.name} spending over the last 30 days` : 'No category trend'} />
                   </td>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { consultationsApi, dashboardApi, keys, transactionsApi } from '../../api';
 import { celebrate } from '../../lib/celebrate';
+import { biggestThisWeek } from '../../lib/highlight';
 
 // Each card loads (and fails) on its own, so one slow query never blanks the page.
 export const useSummary = (params = {}) =>
@@ -58,7 +59,9 @@ export const useSpendTimes = () =>
       let cursor;
       for (let page = 0; page < MAX_PAGES; page += 1) {
         const body = await transactionsApi.list({ type: 'EXPENSE', from, limit: 100, ...(cursor && { cursor }) });
-        rows.push(...body.data.map((t) => ({ date: t.date, amountPaise: t.amountPaise, categoryId: t.categoryId })));
+        rows.push(
+          ...body.data.map((t) => ({ id: t.id, date: t.date, amountPaise: t.amountPaise, categoryId: t.categoryId, isRefund: t.isRefund })),
+        );
         cursor = body.meta?.nextCursor;
         if (!cursor) break;
       }
@@ -89,4 +92,12 @@ export function useSetConsultationStatus() {
       }
     },
   });
+}
+
+// The biggest expense since Monday (India time), for the highlighter in Transactions and Recent
+// purchases. Uses the same 90 days of expenses as the heatmap, so it's the real biggest, not just the
+// biggest on screen. Returns its id, or null.
+export function useBiggestThisWeek() {
+  const spend = useSpendTimes();
+  return spend.data ? biggestThisWeek(spend.data) : null;
 }
