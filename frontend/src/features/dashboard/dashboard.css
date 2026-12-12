@@ -750,3 +750,83 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* ---------- tear-off day calendar beside the name (DayCalendar.jsx) ---------- */
+.ov-hello__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+.ov-hello__row .ov-hello__name {
+  min-width: 0;
+}
+.daycal {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 60px;
+  margin-bottom: 2px;
+}
+.daycal__ring {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9px;
+  border-radius: 5px 5px 1px 1px;
+  background: var(--tint);
+  z-index: 3;
+}
+.daycal__sheet {
+  position: absolute;
+  inset: 6px 0 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-top: 8px;
+  border-radius: 0 0 5px 5px;
+  background: var(--chip);
+  box-shadow: 0 1px 0 var(--border), 0 3px 0 -1px var(--border);
+  transform-origin: 100% 0;
+}
+.daycal__wd {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.daycal__d {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--text);
+}
+.daycal__note {
+  margin-top: 3px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--tint);
+  transform: rotate(-4deg);
+  clip-path: inset(0 100% 0 0);
+}
+.daycal__sheet.is-yesterday {
+  z-index: 2;
+}
+.daycal__sheet.is-yesterday .daycal__d {
+  font-size: 21px;
+}
+.daycal__sheet.is-writing .daycal__note {
+  clip-path: inset(-4px -4px -4px 0);
+  transition: clip-path 0.7s steps(10);
+}
+@media (max-width: 600px) {
+  .daycal {
+    width: 44px;
+    height: 52px;
+  }
+  .daycal__d {
+    font-size: 23px;
+  }
+}
