@@ -1,0 +1,113 @@
+/* No-spend doodles: the Month view of When you spend (NoSpendMonth.jsx). Shaded days reuse .heat-cell's
+   hatch levels; doodles are ink, chains are the mood's tint. */
+.nospend {
+  display: grid;
+  gap: 4px;
+}
+.nospend__week,
+.nospend__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.nospend__wd {
+  text-align: center;
+  font-size: 9px;
+}
+.nospend__day {
+  position: relative;
+  height: 30px;
+  border-radius: 6px;
+}
+.nospend__day.is-future,
+.nospend__day.is-before {
+  border: 1px dashed var(--border);
+  opacity: 0.6;
+}
+.nospend__day.is-spent.h1 {
+  border: 1px solid var(--border);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-muted) 55%, transparent) 0 1px, transparent 1px 5px);
+}
+.nospend__day.is-spent.h2 {
+  background: repeating-linear-gradient(135deg, var(--text-muted) 0 1.5px, transparent 1.5px 4px);
+}
+.nospend__day.is-spent.h3 {
+  background: var(--text-muted);
+}
+.nospend__day.is-spent.h4 {
+  background: var(--text);
+}
+.nospend__num {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+.nospend__day.is-spent.h3 .nospend__num,
+.nospend__day.is-spent.h4 .nospend__num {
+  color: var(--bg);
+}
+.nospend__doodle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -8px 0 0 -9px;
+  overflow: visible;
+}
+.nospend__doodle path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nospend__day.is-today .nospend__doodle {
+  opacity: 0.35; /* today isn't over: pencilled in */
+}
+.nospend__day.is-now {
+  box-shadow: 0 0 0 1.5px var(--tint);
+}
+.nospend__chain {
+  position: absolute;
+  top: 50%;
+  right: -8px;
+  width: 12px;
+  height: 8px;
+  margin-top: -3px;
+  overflow: visible;
+  z-index: 1;
+}
+.nospend__chain path {
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.nospend.is-drawing .nospend__doodle path,
+.nospend.is-drawing .nospend__chain path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: nospend-draw 0.6s ease-out forwards;
+  animation-delay: calc(var(--n) * 90ms);
+}
+.nospend.is-drawing .nospend__chain path {
+  animation-duration: 0.3s;
+  animation-delay: calc(var(--n) * 90ms + 0.45s);
+}
+@keyframes nospend-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nospend.is-drawing .nospend__doodle path,
+  .nospend.is-drawing .nospend__chain path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
