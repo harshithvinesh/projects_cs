@@ -710,3 +710,43 @@
   align-items: center;
   gap: 6px;
 }
+
+/* ---------- tally marks beside the session count (TallyMarks.jsx) ---------- */
+.tally {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tally__marks {
+  display: block;
+  overflow: visible;
+}
+.tally__marks path {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.tally__marks path.is-new {
+  stroke: var(--tint);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tally-draw 0.35s ease-out 0.15s forwards;
+}
+@keyframes tally-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.tally__more {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tally__marks path.is-new {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
