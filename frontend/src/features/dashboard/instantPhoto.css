@@ -1,0 +1,88 @@
+/* InstantPhoto.jsx: the Latest purchase as a taped-on instant photo. */
+:root {
+  --photo-paper: #ece8dc;
+  --photo-ink: #1b1a17;
+  --photo-tape: rgba(240, 236, 220, 0.3);
+}
+:root[data-theme='light'] {
+  --photo-paper: #fffdf6;
+  --photo-tape: rgba(200, 190, 160, 0.45);
+}
+.latest--photo {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 14px;
+}
+.latest--photo > * {
+  grid-column: 1;
+}
+.latest--photo > .photo {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: start;
+}
+.photo {
+  position: relative;
+  margin: 6px 4px 0 0;
+  width: 92px;
+  padding: 7px 7px 22px;
+  background: var(--photo-paper);
+  border-radius: 2px;
+  transform: rotate(3deg);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+}
+.photo__tape {
+  position: absolute;
+  top: -9px;
+  left: 24px;
+  width: 46px;
+  height: 16px;
+  background: var(--photo-tape);
+  transform: rotate(-5deg);
+  clip-path: polygon(4% 0, 96% 6%, 100% 100%, 0 94%);
+}
+.photo__img {
+  display: grid;
+  place-items: center;
+  height: 72px;
+  color: var(--photo-ink);
+  box-shadow: inset 0 -16px 0 rgba(0, 0, 0, 0.1);
+}
+.photo__cap {
+  position: absolute;
+  left: 8px;
+  right: 6px;
+  bottom: 4px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--photo-ink);
+}
+.photo--develop .photo__img {
+  animation: photo-develop 4s ease-out 0.3s both;
+}
+.photo--develop .photo__cap {
+  animation: photo-cap 0.8s ease-out 3.2s both;
+}
+@keyframes photo-develop {
+  0% {
+    filter: grayscale(1) brightness(0.18) contrast(0.6) blur(1.4px);
+  }
+  35% {
+    filter: grayscale(0.85) brightness(0.55) sepia(0.6) contrast(0.7) blur(0.8px);
+  }
+  100% {
+    filter: none;
+  }
+}
+@keyframes photo-cap {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo--develop .photo__img,
+  .photo--develop .photo__cap {
+    animation: none;
+  }
+}
