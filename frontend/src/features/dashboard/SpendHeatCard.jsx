@@ -6,8 +6,10 @@ import { formatINR } from '../../lib/money';
 import { istWeekdayHour } from '../../lib/dates';
 import { useCategories } from '../quick-add/useCategories';
 import { useSpendTimes } from './useDashboard';
+import NoSpendMonth from './NoSpendMonth';
 
-// PRD F22: when in the week, and when in the day, the money goes.
+// PRD F22: when in the week, and when in the day, the money goes. The Month view shows this month day by
+// day, with doodles on the days nothing went out (NoSpendMonth.jsx).
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SLOTS = [
   { label: '6–10A', name: 'mornings', test: (h) => h >= 6 && h < 10 },
@@ -42,12 +44,14 @@ export default function SpendHeatCard() {
   const spend = useSpendTimes();
   const categories = useCategories();
   const [categoryId, setCategoryId] = useState('all');
+  const [view, setView] = useState('month');
   const expenseCategories = (categories.data || []).filter((c) => c.kind !== 'INCOME');
 
-  const heat = useMemo(() => {
-    const rows = (spend.data || []).filter((r) => categoryId === 'all' || r.categoryId === categoryId);
-    return buildGrid(rows);
-  }, [spend.data, categoryId]);
+  const rows = useMemo(
+    () => (spend.data || []).filter((r) => categoryId === 'all' || r.categoryId === categoryId),
+    [spend.data, categoryId],
+  );
+  const heat = useMemo(() => buildGrid(rows), [rows]);
 
   return (
     <Card
@@ -59,17 +63,29 @@ export default function SpendHeatCard() {
       }
       icon={Clock}
       action={
-        <label className="pill-select">
-          <span className="visually-hidden">Category</span>
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="all">All</option>
-            {expenseCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
+        <div className="heat__controls">
+          <div className="seg" role="group" aria-label="View">
+            {[
+              ['month', 'MONTH'],
+              ['week', 'WEEK'],
+            ].map(([value, text]) => (
+              <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>
+                {text}
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+          <label className="pill-select">
+            <span className="visually-hidden">Category</span>
+            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+              <option value="all">All</option>
+              {expenseCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       }
     >
       {spend.isPending ? (
@@ -80,6 +96,8 @@ export default function SpendHeatCard() {
         <EmptyState icon={Clock} title="No spending in the last 90 days">
           {categoryId === 'all' ? 'Your spending pattern appears here once you add expenses.' : 'Nothing in this category yet.'}
         </EmptyState>
+      ) : view === 'month' ? (
+        <NoSpendMonth rows={rows} />
       ) : (
         <>
           <p className="mono heat-legend" aria-hidden="true">
@@ -106,7 +124,9 @@ export default function SpendHeatCard() {
                 {heat.grid[s].map((v, d) => {
                   const lv = heat.level(v);
                   const text = `${DAYS[d]} ${slot.name}: ${v ? formatINR(v) : 'nothing'}`;
-                  return <span key={d} role="cell" className={`heat-cell h${lv}`} title={text} aria-label={`${text} (${LEVEL_NAMES[lv]})`} />;
+                  return (
+                    <span key={d} role="cell" className={`heat-cell h${lv}`} title={text} aria-label={`${text} (${LEVEL_NAMES[lv]})`} />
+                  );
                 })}
               </div>
             ))}
