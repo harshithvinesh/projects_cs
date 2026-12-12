@@ -7,6 +7,8 @@ import { formatINR, formatMethod } from '../../lib/money';
 import { formatDayLong, istDayKey } from '../../lib/dates';
 import { useDeleteTransaction, useTransactionList } from './useTransactions';
 import RowTide from '../../components/ui/RowTide';
+import Highlight, { HighlightNote } from '../../components/ui/Highlight';
+import { useBiggestThisWeek } from '../dashboard/useDashboard';
 import { useTearDelete } from './useTearDelete';
 import '../../components/ui/tearOut.css';
 import './transactions.css';
@@ -35,6 +37,7 @@ export default function TransactionsPage() {
   const type = TYPES.some(([t]) => t === params.get('type')) ? params.get('type') : '';
   const [search, setSearch] = useState(params.get('q') || '');
   const q = useDebounced(search.trim(), 300);
+  const biggest = useBiggestThisWeek();
   const list = useTransactionList({ type, q });
   const remove = useDeleteTransaction();
   const { hidden, toast, backId, tear, undo } = useTearDelete(remove.mutate);
@@ -142,6 +145,12 @@ export default function TransactionsPage() {
                         {[t.merchant, t.method && formatMethod(t.method), SOURCE[t.source]]
                           .filter(Boolean)
                           .join(' · ') || ' '}
+                        {t.id === biggest && (
+                          <>
+                            {' '}
+                            <HighlightNote />
+                          </>
+                        )}
                       </p>
                     </div>
                     {t.category || t.type === 'TRANSFER' ? (
@@ -150,8 +159,17 @@ export default function TransactionsPage() {
                       <span className="tx__cat tx__cat--none">Uncategorised</span>
                     )}
                     <p className={`tx__amount num tx__amount--${t.type.toLowerCase()}`}>
-                      {SIGN[t.type]}
-                      {formatINR(t.amountPaise)}
+                      {t.id === biggest ? (
+                        <Highlight>
+                          {SIGN[t.type]}
+                          {formatINR(t.amountPaise)}
+                        </Highlight>
+                      ) : (
+                        <>
+                          {SIGN[t.type]}
+                          {formatINR(t.amountPaise)}
+                        </>
+                      )}
                     </p>
                     <button
                       type="button"
