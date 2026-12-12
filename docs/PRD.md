@@ -128,7 +128,7 @@ flowchart LR
 *Insight and safety*
 | # | Requirement | MVP |
 |---|---|---|
-| F22 | **When you spend:** heatmap of spending by time of day × weekday, filterable by category, with a one-line insight | ✅ |
+| F22 | **When you spend:** heatmap of spending by time of day × weekday, filterable by category, with a one-line insight. A *Month* view (the default) shows this month day by day: shaded by how much went out, and a small doodle in the mood's shape (a drop, a sun, a flower, a leaf, a snowflake, a moon, a star) on each day nothing was spent, with no-spend days side by side in a week linked by a chain and a line counting them (`NoSpendMonth.jsx`, `lib/noSpend.js`) | ✅ |
 | F23 | **Months of runway:** savings ÷ average monthly spend over the last 3 months | ✅ |
 | F24 | **Installable app (PWA) + Android share target:** add to home screen; share an SMS text or a receipt photo from any app straight into the Import inbox | ✅ install built · share target with F7/F9 |
 | F25 | **Hide amounts:** one tap blurs all ₹ values (remembered on the device). Hiding spills ink over the figures on screen as the blur goes on; showing wipes it off with one cloth stroke (`frontend/src/lib/inkSpill.js`; just the blur with effects off or reduced motion) | ✅ |
