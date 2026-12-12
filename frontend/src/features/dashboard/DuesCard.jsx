@@ -10,6 +10,7 @@ import { useOwed, useSetConsultationStatus } from './useDashboard';
 import { useBills, useToggleBillPaid } from './useDues';
 import AddBillModal from './AddBillModal';
 import PaidStamp from '../../components/ui/PaidStamp';
+import PencilInk, { INK_MS } from '../../components/ui/PencilInk';
 import { useStampMotion } from '../../components/ui/useStampMotion';
 
 // PRD F18 "Due & owed": bills you pay (with a paid switch) and sessions clients still owe you.
@@ -116,16 +117,28 @@ const STAMP_WAIT_MS = 850; // let the stamp land before the paid session leaves 
 
 function OwedRow({ c, onPaid, saving }) {
   const [copied, setCopied] = useState(false);
+  const [inked, setInked] = useState(false);
   const [stamping, setStamping] = useState(false);
   const motion = useStampMotion();
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // The pen inks the pencilled name first, then the stamp comes down, then the row leaves.
   function markPaid() {
-    setStamping(true);
-    const send = () => onPaid(() => setStamping(false));
-    if (motion) timer.current = setTimeout(send, STAMP_WAIT_MS);
-    else send();
+    setInked(true);
+    const undo = () => {
+      setInked(false);
+      setStamping(false);
+    };
+    if (!motion) {
+      setStamping(true);
+      onPaid(undo);
+      return;
+    }
+    timer.current = setTimeout(() => {
+      setStamping(true);
+      timer.current = setTimeout(() => onPaid(undo), STAMP_WAIT_MS);
+    }, INK_MS);
   }
   const late = daysAgo(c.date);
 
@@ -145,7 +158,9 @@ function OwedRow({ c, onPaid, saving }) {
         {initials(c.client.name)}
       </span>
       <div className="owed__who">
-        <p className="owed__name">{c.client.name}</p>
+        <p className="owed__name">
+          <PencilInk text={c.client.name} inked={inked} />
+        </p>
         <p className="mono">
           {late === 0 ? 'Today' : <b>{late} day{late === 1 ? '' : 's'} late</b>} · {formatDay(c.date)}
         </p>
@@ -160,7 +175,7 @@ function OwedRow({ c, onPaid, saving }) {
           type="button"
           className="mini-btn mini-btn--ink"
           onClick={markPaid}
-          disabled={saving || stamping}
+          disabled={saving || inked}
           aria-label={`Mark ${c.client.name}'s session on ${formatDay(c.date)} paid`}
         >
           <Check size={12} aria-hidden="true" /> PAID
