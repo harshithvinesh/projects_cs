@@ -1,0 +1,19 @@
+/* Ink-spill hide amounts (src/lib/inkSpill.js). Above the nav so the menu's figures get it too. */
+.ink-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+.ink-blot {
+  position: fixed;
+  overflow: visible;
+}
+.ink-blot path,
+.ink-blot circle {
+  fill: color-mix(in srgb, var(--tint) 62%, #23232e);
+}
+html[data-theme='light'] .ink-blot path,
+html[data-theme='light'] .ink-blot circle {
+  fill: color-mix(in srgb, var(--tint) 45%, #07071a);
+}
