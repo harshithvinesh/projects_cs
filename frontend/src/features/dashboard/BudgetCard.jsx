@@ -263,6 +263,31 @@ function History({ history }) {
   );
 }
 
+/**
+ * Over budget: a red pen strikes through what was left and writes the overspend in the margin,
+ * like a teacher's correction. Drawn when it mounts; just there with effects off or reduced motion.
+ */
+function RedPen({ overPaise }) {
+  return (
+    <span className="red-pen">
+      <span className="red-pen__struck">
+        <span className="num">{formatINR(0)}</span> left
+        <svg className="red-pen__strike" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+          <path pathLength="1" d="M2,17 C30,13 60,19 98,14" />
+          <path pathLength="1" d="M6,22 C35,18 65,22 94,9" />
+        </svg>
+      </span>
+      <span className="red-pen__note">
+        over by <span className="num">{formatINR(overPaise)}</span>
+        <svg className="red-pen__ring" viewBox="0 0 22 22" aria-hidden="true">
+          <path d="M11 2 C3 2,1 10,3 15 C6 21,17 21,20 14 C22 8,17 1,10 3" />
+          <path d="M11 7 V13 M11 16 V16.5" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
 export default function BudgetCard() {
   const n = useBudgetNumbers();
   const { effects } = useMood();
@@ -337,9 +362,7 @@ export default function BudgetCard() {
                       <span className="num">{formatINR(left)}</span> left
                     </>
                   ) : (
-                    <span className="budget-card__over">
-                      +<span className="num">{formatINR(-left)}</span> over
-                    </span>
+                    <RedPen overPaise={-left} />
                   )}
                 </p>
               </div>
