@@ -58,7 +58,7 @@ Text keeps at least 4.5:1 contrast on `--surface`. Never colour alone: add a sig
 | `--fs-stat` | 38px (30px mobile) | Stat values |
 | `--fs-h1` | 44px (34px mobile) | Page titles |
 
-Numbers use `tabular-nums` and the class `.num`, which is also what "hide amounts" blurs. Amounts use `Intl.NumberFormat('en-IN')` (₹1,23,456); compact values ₹12.4K / ₹3.2L / ₹1.1Cr.
+Numbers use `tabular-nums` and the class `.num`, which is also what "hide amounts" blurs. The switch spills ink: the blur goes on at once, and a wobbly blot (with two flecks) grows over each figure on screen, top to bottom, 60 ms apart (up to 40), sized to the text, then fades into the blur; showing puts the ink back and one skewed cloth stroke wipes it off left to right. Ink is `--tint` 62% into `#23232e` (dark) or 45% into `#07071a` (light), drawn above the nav (`lib/inkSpill.js`, `components/ui/inkSpill.css`). Just the blur with effects off or reduced motion. Amounts use `Intl.NumberFormat('en-IN')` (₹1,23,456); compact values ₹12.4K / ₹3.2L / ₹1.1Cr.
 
 ### Spacing, radius, shadow
 - **Spacing on a 4-pt grid:** `--sp-1` 4 · `--sp-2` 8 · `--sp-3` 12 · `--sp-4` 16 · `--sp-6` 24 · `--sp-8` 32 · `--sp-12` 48.
