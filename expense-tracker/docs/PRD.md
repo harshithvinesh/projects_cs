@@ -131,7 +131,7 @@ flowchart LR
 | F22 | **When you spend:** heatmap of spending by time of day × weekday, filterable by category, with a one-line insight | ✅ |
 | F23 | **Months of runway:** savings ÷ average monthly spend over the last 3 months | ✅ |
 | F24 | **Installable app (PWA) + Android share target:** add to home screen; share an SMS text or a receipt photo from any app straight into the Import inbox | ✅ install built · share target with F7/F9 |
-| F25 | **Hide amounts:** one tap blurs all ₹ values (remembered on the device) | ✅ |
+| F25 | **Hide amounts:** one tap blurs all ₹ values (remembered on the device). Hiding spills ink over the figures on screen as the blur goes on; showing wipes it off with one cloth stroke (`frontend/src/lib/inkSpill.js`; just the blur with effects off or reduced motion) | ✅ |
 | F26 | Recurring payment detection (suggests bills for F18 from past transactions) | Later |
 | F27 | Push notifications for bills due, late clients and tax dates; app lock (PIN / fingerprint) | Later |
 | F28 | Cash wallet (ATM withdrawals → cash balance) and reimbursable client expenses added to invoices | Later |
