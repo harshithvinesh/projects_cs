@@ -5,6 +5,7 @@ import { formatINR } from '../../lib/money';
 import { Skeleton } from '../../components/ui/States';
 import Odometer from '../../components/ui/Odometer';
 import TallyMarks from './TallyMarks';
+import DayCalendar from './DayCalendar';
 
 export function Change({ value, invert = false, vs }) {
   if (value === null || value === undefined) return <p className="stat-card__delta">No data to compare yet</p>;
@@ -74,9 +75,12 @@ export default function OverviewTop({ summary }) {
     <section className="ov-top" aria-label="Welcome">
       <div className="ov-hello">
         <p className="ov-hello__hi">Welcome back,</p>
-        <h1 className="ov-hello__name">
-          <Name user={user} />
-        </h1>
+        <div className="ov-hello__row">
+          <DayCalendar />
+          <h1 className="ov-hello__name">
+            <Name user={user} />
+          </h1>
+        </div>
         <div className="ov-hello__meta">
           {s && (
             <>
