@@ -703,3 +703,10 @@
   stroke-width: 1.6;
   stroke-linecap: round;
 }
+.heat__controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
