@@ -45,8 +45,81 @@
   color: var(--text);
   font-weight: 500;
 }
-.budget-card__over {
+/* Red-pen correction when over budget: two strokes through "₹0 left", a note in the margin. */
+.red-pen {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.red-pen__struck {
+  position: relative;
+}
+.red-pen__strike {
+  position: absolute;
+  left: -6px;
+  top: -4px;
+  width: calc(100% + 12px);
+  height: calc(100% + 8px);
+  overflow: visible;
+  pointer-events: none;
+}
+.red-pen__strike path,
+.red-pen__ring path {
+  fill: none;
+  stroke: var(--negative);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.red-pen__strike path {
+  stroke-width: 2.2;
+  stroke-dasharray: 1;
+  animation: red-pen-stroke 0.26s ease-in-out both;
+}
+.red-pen__strike path + path {
+  animation-delay: 0.2s;
+}
+.red-pen__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--negative);
+  font: italic 20px/1 var(--font-serif);
+  transform: rotate(-3deg);
+  animation: red-pen-write 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.45s both;
+}
+.red-pen__ring {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+}
+.red-pen__ring path {
+  stroke-width: 1.6;
+}
+@keyframes red-pen-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes red-pen-write {
+  from {
+    clip-path: inset(-10px 100% -10px -10px);
+  }
+  to {
+    clip-path: inset(-10px -10px -10px -10px);
+  }
+}
+.budget-card--still .red-pen__strike path,
+.budget-card--still .red-pen__note {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .red-pen__strike path,
+  .red-pen__note {
+    animation: none;
+  }
 }
 .budget-card__figures {
   margin: 0;
@@ -278,5 +351,15 @@
   }
   .budget-bar__layer {
     transition: none;
+  }
+}
+/* Phones: the correction goes on its own line under the bar, so the bar keeps its width. */
+@media (max-width: 600px) {
+  .budget-card__meter:has(.red-pen) {
+    flex-wrap: wrap;
+    row-gap: var(--sp-2);
+  }
+  .budget-card__meter:has(.red-pen) > :first-child {
+    flex-basis: 100%;
   }
 }
