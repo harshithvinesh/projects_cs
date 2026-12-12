@@ -34,12 +34,20 @@
 }
 .saving-tile {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-3);
+  align-items: center;
   min-width: 0;
   padding: 10px var(--sp-4);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
+}
+.saving-tile__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  align-self: stretch;
 }
 .saving-tile--late {
   border-style: dashed;
