@@ -1,0 +1,138 @@
+/* The mood's jar on Saving for (src/lib/seasonJar.js). Ink, flat fills, no glows. */
+.season-jar {
+  --jar-snow: #f1f0ec;
+  --jar-seed: #8a6a46;
+  width: 64px;
+  height: 79px;
+  overflow: visible;
+  flex: none;
+}
+html[data-theme='light'] .season-jar {
+  --jar-snow: #e3ebf1;
+  --jar-seed: #7a5a36;
+}
+.season-jar .jar-g {
+  transform-box: view-box;
+  transform-origin: 85px 196px;
+}
+.season-jar .jar-lid {
+  transform-box: view-box;
+  transform-origin: 46px 36px;
+}
+.season-jar .jar-glass {
+  fill: color-mix(in srgb, var(--text) 4%, transparent);
+  stroke: var(--text);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.season-jar .jar-shine {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+.season-jar .jar-lid rect {
+  fill: var(--chip);
+  stroke: var(--text);
+  stroke-width: 2.4;
+}
+.season-jar .jar-ink {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.season-jar .jar-tint {
+  fill: var(--tint);
+  stroke: var(--text);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.season-jar .jar-coin ellipse {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.1;
+}
+.season-jar .jar-water {
+  fill: color-mix(in srgb, var(--tint) 38%, transparent);
+}
+.season-jar .jar-water-top {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.4;
+}
+.season-jar .jar-glass-a {
+  fill: var(--tint);
+}
+.season-jar .jar-glass-b {
+  fill: color-mix(in srgb, var(--tint) 55%, var(--surface));
+}
+.season-jar .jar-glass-c {
+  fill: color-mix(in srgb, var(--tint) 70%, #2a6b5e);
+}
+.season-jar .jar-seaglass path {
+  stroke: var(--text);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.season-jar .jar-seed ellipse {
+  fill: var(--jar-seed);
+  stroke: var(--text);
+  stroke-width: 1;
+}
+.season-jar .jar-stem {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.season-jar .jar-petal {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.1;
+}
+.season-jar .jar-heart {
+  fill: #f3b341;
+  stroke: var(--text);
+  stroke-width: 1.1;
+}
+.season-jar .jar-snow {
+  fill: var(--jar-snow);
+  stroke: var(--text);
+  stroke-width: 1.4;
+}
+.season-jar .jar-flake {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.season-jar .jar-body {
+  fill: var(--text);
+}
+.season-jar .jar-wing {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 0.8;
+}
+.season-jar .jar-tail {
+  fill: var(--tint);
+  stroke: var(--text);
+  stroke-width: 0.6;
+  animation: jar-blink 2.4s ease-in-out infinite;
+}
+.season-jar--still .jar-tail {
+  animation: none;
+  opacity: 0.8;
+}
+@keyframes jar-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  45%,
+  60% {
+    opacity: 1;
+  }
+}
