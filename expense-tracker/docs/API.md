@@ -24,12 +24,12 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 | POST | `/auth/logout` | — | — | 204, demo cookie cleared (frontend also calls Clerk `signOut()`) | — |
 | GET | `/auth/me` | Clerk or demo cookie | — | `{data:{user}}` (on first Clerk sign-in, links by verified email or creates `User` + default categories; syncs verified primary email from Clerk unless taken; includes `mood`, `effects`, `moodChosenAt`, `isDemo`) | 401, 403 `EMAIL_NOT_VERIFIED`, 409 `CONFLICT` |
 | PATCH | `/auth/preferences` | Clerk or demo cookie | `{mood?, effects?}`, at least one; `mood` one of `RAINY SUNNY SPRING AUTUMN WINTER NIGHT CLASSIC`. Saving `mood` sets `moodChosenAt` | `{data:{user}}` | 400, 403 `DEMO_READ_ONLY` (the demo keeps its mood in the browser tab) |
-| PATCH | `/auth/profile` | Clerk or demo cookie | JSON `{name?, username?, avatar?}`; `avatar` is a `data:image/(jpeg\|png\|webp);base64,…` URL ≤ 200 KB (the browser resizes to 256×256 first), or `null` to remove | `{data:{user}}` | 400, 403 `DEMO_READ_ONLY` |
+| PATCH | `/auth/profile` | Clerk or demo cookie | JSON `{name?, username?, avatar?, upiId?}`; `upiId` is `name@bank` (where invoices ask clients to pay) or `null`; `avatar` is a `data:image/(jpeg\|png\|webp);base64,…` URL ≤ 200 KB (the browser resizes to 256×256 first), or `null` to remove | `{data:{user}}` | 400, 403 `DEMO_READ_ONLY` |
 
 ### Account (F12: export and delete)
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` \| `targets` \| `planned-buys` \| `set-asides` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
+| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` \| `targets` \| `planned-buys` \| `set-asides` \| `invoices` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
 | DELETE | `/account` | Clerk or demo cookie | JSON `{email}`: the account's current synced email typed to confirm | 204, demo cookie cleared. Deletes the PostgreSQL `User` row first (every table cascades), then deletes the Clerk user (Clerk failures are logged anonymously and do not fail the response) | 400 (`email` field error), 403 `DEMO_READ_ONLY` for the demo account, 429 |
 
 ### Transactions
@@ -90,6 +90,19 @@ Budgets are keyed by the logged-in user and the month, so another user's are nev
 | DELETE | `/income-targets/:month` | — | 204; the month inherits again |
 
 Same rules as budgets: keyed by the logged-in user and month; the demo account gets 403 `DEMO_READ_ONLY` on PUT and DELETE.
+
+### Invoices (F20)
+An invoice is `{id, clientId, number:'2026-27/001', status:'SENT'|'PAID'|'CANCELLED', issuedAt, dueAt, cancelledAt, paidAt, fromName, clientName, upiId, mood, lines:[{date, feePaise, tdsPaise}], feePaise, tdsPaise, payPaise}`. The PDF is made in the browser; the server never sees it.
+
+| Method | Path | Body / query | Response |
+|---|---|---|---|
+| GET | `/invoices` | `clientId?, limit, cursor` | `{data:[invoice], meta:{nextCursor}}`, newest first |
+| POST | `/invoices` | `{clientId, sessionIds (1–20, no repeats), dueDays: 7 \| 15 \| 30, mood}` | 201 `{data:invoice}`; 400 `NO_UPI`, 400 `NOTHING_TO_PAY`; 409 `SESSION_NOT_BILLABLE` (paid, another client's or already on an invoice); 404 client |
+| POST | `/invoices/:id/paid` | — | `{data:invoice}`; every session on it becomes PAID with its income; 409 `INVOICE_CANCELLED` |
+| DELETE | `/invoices/:id/paid` | — | `{data:invoice}`; every session goes back to UNPAID and its income is removed |
+| POST | `/invoices/:id/cancel` | — | `{data:invoice}`; frees its sessions, for good; 409 `INVOICE_PAID` |
+
+While a session is on an invoice, changing its client, date, fee or TDS, cancelling it or deleting it gives 409 `ON_INVOICE`. A client with invoices can't be deleted: 409 `HAS_INVOICES`.
 
 ### Planned buys (F35)
 | Method | Path | Request | Response |

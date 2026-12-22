@@ -29,7 +29,7 @@
 ## Tests
 - New service logic → unit tests. New endpoint → a Supertest test covering success, validation error, and **another user's record returns 404**.
 - SMS and statement parsers: one test per format, using fake sample texts.
-- Run before finishing: `npm test` and `npm run lint` in `backend/`, and `npm run build` in `frontend/`. Report failures honestly.
+- Run before finishing: `npm test` and `npm run lint` in `backend/`, and `npm test`, `npm run lint` and `npm run build` in `frontend/`. Report failures honestly.
 
 ## Commits
 - Small, conventional: `feat(ingest): parse SBI UPI debit SMS`, `fix(auth): require JWT_SECRET`, `docs: …`, `test: …`, `chore: …`.

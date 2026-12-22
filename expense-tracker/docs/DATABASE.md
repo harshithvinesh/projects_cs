@@ -43,6 +43,9 @@ erDiagram
   User ||--o{ IncomeTarget : aims
   User ||--o{ PlannedBuy : plans
   PlannedBuy ||--o{ SetAside : "saved by"
+  User ||--o{ Invoice : sends
+  Client ||--o{ Invoice : gets
+  Invoice |o--o{ Consultation : bills
 ```
 
 ## 3. Models
@@ -63,6 +66,7 @@ erDiagram
 | mood | enum `Mood`: `RAINY · SUNNY · SPRING · AUTUMN · WINTER · NIGHT · CLASSIC`, default `CLASSIC` | F30 mood theme |
 | effects | Boolean, default true | Weather effects on or off |
 | moodChosenAt? | DateTime (timestamptz) | Set whenever a mood is saved (Skip saves Classic). Null = never asked, so the app shows the one-time prompt |
+| upiId? | String | Where invoices ask clients to pay (F20); treat as personal data |
 | createdAt, updatedAt | DateTime | |
 
 ### Client
@@ -83,6 +87,7 @@ erDiagram
 | tdsPaise | Int, default 0 | TDS the client deducted. What you received is always `feePaise − tdsPaise` (not stored), and that is the linked income transaction's amount |
 | status | enum `UNPAID · PAID · CANCELLED` | |
 | transactionId? | String, unique | Linked to the income transaction once it's paid |
+| invoiceId? | String | The invoice it was billed on (F20); cleared when that invoice is cancelled |
 | note? | String | |
 
 ### Category
@@ -234,6 +239,20 @@ One confirmed set-aside for a planned buy in one IST month. Saved = the sum of a
 | createdAt | | |
 
 Unique: `(plannedBuyId, month)`. Index: `(userId, month)`.
+
+### Invoice (F20)
+What was sent never changes: names, UPI ID, mood and lines are copies from that day. Paid isn't stored: an invoice is paid once every session on it is.
+
+| Field | Type | Notes |
+|---|---|---|
+| id, userId, clientId | uuid | Cascade with the user. The API refuses to delete a client who has invoices |
+| fy, seq | Int | April start year (IST) and 1, 2, 3… within it, shown as `2026-27/001`. Given out under a lock on the user's row; never reused |
+| issuedAt, dueAt, cancelledAt? | timestamptz | |
+| fromName, clientName, upiId | String | Copies |
+| mood | enum `Mood` | The look it was made in |
+| lines | Json | `[{date, feePaise, tdsPaise}]`, oldest first |
+
+Unique: `(userId, fy, seq)`. Index: `(clientId, issuedAt)`.
 
 ### RateLimitHit (rate limits and login lock, not user data)
 Fixed-window counters shared by every API copy (`src/lib/pgRateStore.js`, `src/lib/loginGuard.js`). Not tied to a user and not cascaded: keys are an IP, an anonymous user id or a keyed hash of an email, never the email itself.

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Download, Smartphone, Trash2, UserRound } from 'lucide-react';
+import { Download, QrCode, Smartphone, Trash2, UserRound } from 'lucide-react';
 import { useCurrentUser, useDeleteAccount } from '../../app/useAuth';
 import { accountApi } from '../../api';
 import { errorMessage, fieldErrors } from '../../api/client';
@@ -9,9 +9,11 @@ import Field from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { PageLoader } from '../../components/ui/States';
+import UpiForm from '../invoices/UpiForm';
 import MoodSettings from '../mood/MoodSettings';
 import { useInstall } from '../../lib/install';
 import '../quick-add/forms.css';
+import '../invoices/invoices.css';
 import './settings.css';
 
 // PRD F12: take your data with you, or delete the account. (Categories and SMS setup come later.)
@@ -19,6 +21,7 @@ const EXPORTS = [
   { dataset: 'transactions', label: 'Transactions', hint: 'Every income, expense and transfer, with items' },
   { dataset: 'sessions', label: 'Sessions', hint: 'Each consultation: client, fee, paid or not' },
   { dataset: 'clients', label: 'Clients', hint: 'With session count, paid and unpaid totals' },
+  { dataset: 'invoices', label: 'Invoices', hint: 'Number, client, amount, TDS, paid or not' },
   { dataset: 'bills', label: 'Bills', hint: 'Next due date, repeat, last paid' },
   { dataset: 'tasks', label: 'To-dos', hint: 'Open and done' },
   { dataset: 'categories', label: 'Categories', hint: 'Names and merchant keywords' },
@@ -43,6 +46,15 @@ function InstallCard() {
           On Android, open this site in Chrome and choose <em>Install app</em> from the ⋮ menu.
         </p>
       )}
+    </Card>
+  );
+}
+
+// PRD F20: the UPI ID printed on invoices.
+function UpiCard({ user }) {
+  return (
+    <Card className="settings-card" title="Getting paid" icon={QrCode}>
+      {user.isDemo ? <p className="field__hint">Invoices from the demo use a made-up UPI ID, so nobody can pay them.</p> : <UpiForm user={user} />}
     </Card>
   );
 }
@@ -201,6 +213,7 @@ export default function SettingsPage() {
         </Link>
       </header>
       <MoodSettings />
+      <UpiCard user={user} />
       <InstallCard />
       <ExportCard />
       <DeleteCard user={user} />

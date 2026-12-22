@@ -1,0 +1,150 @@
+/* Invoices (F20): the dialog is wider than the others, with the page beside its options. */
+.modal:has(.invoice) {
+  width: min(960px, calc(100vw - 32px));
+}
+.modal:has(.invoice) h2 {
+  overflow-wrap: anywhere;
+}
+.invoice {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+.invoice__panel {
+  display: grid;
+  gap: var(--sp-3);
+}
+.invoice__panel p {
+  margin: 0;
+}
+.invoice__pick {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.invoice__pick label {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--sp-3);
+  min-height: 52px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.invoice__pick input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--tint);
+}
+.invoice__pick small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.invoice__pick .is-late {
+  color: var(--negative);
+}
+.invoice__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 48px;
+  border-top: 1px solid var(--border);
+}
+.invoice__row .input {
+  width: auto;
+  min-height: 36px;
+}
+.invoice__sum {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.invoice__actions {
+  display: grid;
+  gap: var(--sp-2);
+}
+.invoice__message {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--chip);
+  overflow-wrap: anywhere;
+}
+.invoice__view {
+  overflow: auto;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+.invoice__view button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  cursor: zoom-in;
+}
+.invoice__view.is-big button {
+  width: 200%;
+  cursor: zoom-out;
+}
+.invoice__view button:focus-visible {
+  outline-offset: -3px;
+  outline-color: #14130f;
+}
+.invoice__view canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The client's invoices, under their sessions */
+.invoice-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.invoice-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-4);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.invoice-list button:hover {
+  background: var(--surface-hover);
+}
+.upi-form {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+}
+.upi-form .field {
+  width: 100%;
+  max-width: 360px;
+}
+
+@media (max-width: 767px) {
+  .modal:has(.invoice) {
+    width: 100vw;
+  }
+  .invoice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .invoice__pick {
+    max-height: none;
+  }
+}

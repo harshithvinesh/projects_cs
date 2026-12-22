@@ -4,6 +4,7 @@ const { toCsv, rupees } = require('../../lib/csv');
 const { istDateTime, istDayKey } = require('../../lib/dates');
 const { isDemoEmail } = require('../../lib/demo');
 const { log, errorFields } = require('../../lib/logger');
+const { listAll: listAllInvoices } = require('../invoices/invoices.service');
 const { anonUserId } = require('../../lib/anonId');
 
 const byDate = [{ date: 'desc' }, { id: 'desc' }];
@@ -80,6 +81,24 @@ const EXPORTS = {
         { header: 'added_ist', value: (c) => istDateTime(c.createdAt) },
       ],
       rows,
+    );
+  },
+
+  async invoices(userId) {
+    return toCsv(
+      [
+        { header: 'number', value: (i) => i.number },
+        { header: 'client', value: (i) => i.clientName },
+        { header: 'issued_ist', value: (i) => istDateTime(i.issuedAt) },
+        { header: 'due_ist', value: (i) => istDateTime(i.dueAt) },
+        { header: 'status', value: (i) => i.status },
+        { header: 'fee_inr', value: (i) => rupees(i.feePaise) },
+        { header: 'tds_inr', value: (i) => rupees(i.tdsPaise) },
+        { header: 'to_pay_inr', value: (i) => rupees(i.payPaise) },
+        { header: 'to_pay_paise', value: (i) => i.payPaise },
+        { header: 'sessions', value: (i) => i.lines.map((l) => istDayKey(new Date(l.date))).join('; ') },
+      ],
+      await listAllInvoices(userId),
     );
   },
 
