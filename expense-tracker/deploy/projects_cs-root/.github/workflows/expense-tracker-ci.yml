@@ -76,6 +76,7 @@ jobs:
           cache-dependency-path: expense-tracker/frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
       - name: No source maps in the production build
         run: test -z "$(find dist -name '*.map')"

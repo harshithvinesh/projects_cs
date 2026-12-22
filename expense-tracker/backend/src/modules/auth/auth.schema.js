@@ -9,11 +9,15 @@ const avatar = z
   .max(280_000, 'Photo is too large (max 200 KB)')
   .regex(AVATAR, 'Photo must be a JPEG, PNG or WebP image');
 
+// A UPI ID like name@bank. No other characters, since it goes into a payment link.
+const upiId = z.string().trim().regex(/^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9]{1,63}$/, 'Enter a UPI ID like name@bank');
+
 const profileBody = z
   .object({
     name: z.string().trim().min(1).max(80).nullable(),
     username: z.string().trim().min(2).max(40),
     avatar: avatar.nullable(),
+    upiId: upiId.nullable(),
   })
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Nothing to update');
@@ -29,4 +33,4 @@ const preferencesBody = z
   .strict()
   .refine((body) => Object.keys(body).length > 0, 'Nothing to update');
 
-module.exports = { demoBody, profileBody, preferencesBody };
+module.exports = { MOODS, demoBody, profileBody, preferencesBody };

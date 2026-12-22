@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router';
-import { BriefcaseBusiness, Plus, Users } from 'lucide-react';
+import { BriefcaseBusiness, FileText, Plus, Users } from 'lucide-react';
 import { errorMessage } from '../../api/client';
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States';
 import { formatINR, paiseToInput, percentToBp, rupeesToPaiseOrZero } from '../../lib/money';
 import { daysAgo, formatDay } from '../../lib/dates';
 import { useSetConsultationStatus } from '../dashboard/useDashboard';
 import { useClients, useClientSessions, useCreateClient, useUpdateClient, useUpdateSession } from './useClients';
+import InvoiceDialog from '../invoices/InvoiceDialog';
+import { useClientInvoices } from '../invoices/useInvoices';
 import RowTide from '../../components/ui/RowTide';
 import ClientSky from '../mood/ClientSky';
 import { clientWeather } from '../../lib/clientWeather';
@@ -128,10 +130,42 @@ function TdsCell({ session }) {
   );
 }
 
+const INVOICE_LABEL = { SENT: 'Not paid yet', PAID: 'Paid', CANCELLED: 'Cancelled' };
+const INVOICE_STATUS = { SENT: 'unpaid', PAID: 'paid', CANCELLED: 'cancelled' };
+
+function Invoices({ invoices, onOpen }) {
+  if (invoices.isError) return <ErrorState error={invoices.error} onRetry={invoices.refetch} />;
+  if (!invoices.data?.length) return null;
+  return (
+    <section aria-labelledby="client-invoices">
+      <h3 id="client-invoices" className="mono">
+        Invoices
+      </h3>
+      <ul className="invoice-list">
+        {invoices.data.map((i) => (
+          <li key={i.id}>
+            <button type="button" onClick={() => onOpen(i)}>
+              <span className="mono">{i.number}</span>
+              <span className={`status status--${INVOICE_STATUS[i.status]}`}>
+                <i aria-hidden="true" />
+                {INVOICE_LABEL[i.status]}
+              </span>
+              <span className="num">{formatINR(i.payPaise)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Sessions({ client, onLogSession }) {
   const sessions = useClientSessions(client.id);
   const setStatus = useSetConsultationStatus();
+  const invoices = useClientInvoices(client.id);
+  const [dialog, setDialog] = useState(null); // { invoice } while the invoice dialog is open; invoice null = a new one
   const rows = sessions.data || [];
+  const billable = rows.filter((s) => s.status === 'UNPAID' && !s.invoiceId).reverse(); // oldest first
   // What reaches the bank: fee − TDS (PRD F13).
   const sum = (status) => rows.filter((s) => s.status === status).reduce((t, s) => t + s.feePaise - s.tdsPaise, 0);
 
@@ -150,6 +184,12 @@ function Sessions({ client, onLogSession }) {
           <BriefcaseBusiness size={16} aria-hidden="true" />
           <span>Log a session</span>
         </button>
+        {billable.length > 0 && (
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => setDialog({ invoice: null })} aria-label="Make an invoice">
+            <FileText size={16} aria-hidden="true" />
+            <span>Make an invoice</span>
+          </button>
+        )}
       </header>
       <div className="client-detail__totals">
         <div>
@@ -161,6 +201,8 @@ function Sessions({ client, onLogSession }) {
           <p className="client-detail__value num">{formatINR(sum('UNPAID'))}</p>
         </div>
       </div>
+
+      <Invoices invoices={invoices} onOpen={(invoice) => setDialog({ invoice })} />
 
       {sessions.isPending ? (
         <div className="stack">
@@ -214,7 +256,13 @@ function Sessions({ client, onLogSession }) {
                     </td>
                     <td className="ta-right num">{formatINR(s.feePaise)}</td>
                     <td className="ta-right">
-                      <TdsCell key={`${s.id}:${s.tdsPaise}`} session={s} />
+                      {s.invoiceId ? (
+                        <span className="num" title="On an invoice, so it can’t be changed">
+                          {formatINR(s.tdsPaise)}
+                        </span>
+                      ) : (
+                        <TdsCell key={`${s.id}:${s.tdsPaise}`} session={s} />
+                      )}
                     </td>
                     <td className="ta-right num">{formatINR(s.feePaise - s.tdsPaise)}</td>
                     <td className="ta-right">
@@ -241,6 +289,7 @@ function Sessions({ client, onLogSession }) {
           {errorMessage(setStatus.error)}
         </p>
       )}
+      {dialog && <InvoiceDialog client={client} sessions={billable} invoice={dialog.invoice} onClose={() => setDialog(null)} />}
     </section>
   );
 }

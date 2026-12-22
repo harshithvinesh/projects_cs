@@ -13,7 +13,6 @@ const NEXT = [
   ['Statement upload', 'Drop the YONO export; duplicates are skipped on their own.', 'Next'],
   ['Payment matching', '“₹2,700 from Meera” → “mark her 2 Dec session paid?”', 'Planned'],
   ['Receipt → items', 'Photograph a bill, get every line item and price.', 'Planned'],
-  ['Invoices with UPI QR', 'A PDF invoice your client can pay by scanning.', 'Later'],
 ];
 
 function Reveal({ as: Tag = 'div', className = '', children, ...props }) {

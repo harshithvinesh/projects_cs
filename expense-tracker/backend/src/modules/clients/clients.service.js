@@ -26,6 +26,9 @@ async function updateClient(userId, clientId, data) {
 
 async function removeClient(userId, clientId) {
   await findOwned(prisma.client, userId, clientId);
+  if (await prisma.invoice.count({ where: { userId, clientId } })) {
+    throw new AppError('HAS_INVOICES', 409, "This client has invoices, so they can't be deleted.");
+  }
   // Consultations go with the client; income already received stays as transactions.
   await prisma.client.delete({ where: { id: clientId } });
 }
@@ -89,8 +92,15 @@ async function createConsultation(userId, data) {
   });
 }
 
+// A sent invoice has to keep matching its sessions, so what it says is locked until it's cancelled.
+function assertNotOnInvoice(consultation) {
+  if (consultation.invoiceId) throw new AppError('ON_INVOICE', 409, 'This session is on an invoice. Cancel the invoice first.');
+}
+
 async function updateConsultation(userId, consultationId, data) {
   const existing = await findOwned(prisma.consultation, userId, consultationId);
+  const changesBill = ['clientId', 'date', 'feePaise', 'tdsPaise'].some((k) => data[k] !== undefined);
+  if (changesBill || data.status === 'CANCELLED') assertNotOnInvoice(existing);
   // Moving it to another client is only allowed if that client is also the caller's.
   const client = await findOwned(prisma.client, userId, data.clientId ?? existing.clientId);
   // TDS is never recalculated on edit; a lower fee that would leave it above the fee is refused.
@@ -105,6 +115,7 @@ async function updateConsultation(userId, consultationId, data) {
 
 async function removeConsultation(userId, consultationId) {
   const consultation = await findOwned(prisma.consultation, userId, consultationId);
+  assertNotOnInvoice(consultation);
   await prisma.$transaction([
     prisma.transaction.deleteMany({ where: { userId, fingerprint: `consultation:${consultation.id}` } }),
     prisma.consultation.delete({ where: { id: consultationId } }),
@@ -112,6 +123,7 @@ async function removeConsultation(userId, consultationId) {
 }
 
 module.exports = {
+  syncIncome,
   listClients,
   createClient,
   updateClient,

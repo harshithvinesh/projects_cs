@@ -87,7 +87,7 @@ export function useSetConsultationStatus() {
     mutationFn: ({ id, status }) => consultationsApi.update(id, { status }),
     onSuccess: (_data, { status }) => {
       if (status === 'PAID') celebrate();
-      for (const key of [keys.consultations, keys.dashboard, keys.transactions, keys.clients]) {
+      for (const key of [keys.consultations, keys.invoices, keys.dashboard, keys.transactions, keys.clients]) {
         queryClient.invalidateQueries({ queryKey: key });
       }
     },

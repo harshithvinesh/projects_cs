@@ -100,6 +100,7 @@ model User {
   mood            Mood      @default(CLASSIC) // mood theme (docs/superpowers/specs/2026-12-04-mood-themes-design.md)
   effects         Boolean   @default(true) // play the mood's weather effects
   moodChosenAt    DateTime? @db.Timestamptz(3) // null = never asked; the app shows the picker once
+  upiId           String? // where invoices ask clients to pay (F20)
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
 
@@ -117,6 +118,7 @@ model User {
   incomeTargets IncomeTarget[]
   plannedBuys   PlannedBuy[]
   setAsides     SetAside[]
+  invoices      Invoice[]
 }
 
 // Legacy — migrated into Transaction by prisma/migrate-expenses.js, removed after the frontend switches.
@@ -146,6 +148,7 @@ model Client {
 
   consultations Consultation[]
   tasks         Task[]
+  invoices      Invoice[]
 
   @@unique([userId, name])
 }
@@ -162,12 +165,15 @@ model Consultation {
   status        ConsultationStatus @default(UNPAID)
   transactionId String?            @unique // income Transaction created when marked PAID
   transaction   Transaction?       @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  invoiceId     String? // the invoice it was billed on; cleared when that invoice is cancelled
+  invoice       Invoice?           @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   note          String?
   createdAt     DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime           @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([userId, date])
   @@index([clientId, date])
+  @@index([invoiceId])
 }
 
 model Category {
@@ -395,4 +401,29 @@ model SetAside {
 
   @@unique([plannedBuyId, month])
   @@index([userId, month])
+}
+
+// Invoices (F20). What was sent never changes: names, UPI ID, mood and lines are copies from that day.
+// Paid isn't stored; an invoice is paid once every session on it is.
+model Invoice {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId    String
+  client      Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  fy          Int // April start year in India time; numbers restart each year
+  seq         Int // 1, 2, 3… within the year; never reused, also not after cancelling
+  issuedAt    DateTime  @db.Timestamptz(3)
+  dueAt       DateTime  @db.Timestamptz(3)
+  cancelledAt DateTime? @db.Timestamptz(3)
+  fromName    String
+  clientName  String
+  upiId       String
+  mood        Mood
+  lines       Json // [{ date, feePaise, tdsPaise }], oldest first
+
+  consultations Consultation[]
+
+  @@unique([userId, fy, seq])
+  @@index([clientId, issuedAt])
 }

@@ -27,6 +27,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 |---|---|---|
 | Auth | Clerk (`@clerk/react` + `@clerk/express`) for login, sign-up, email verification, password reset and Google social login; links/creates `User` in PostgreSQL via `clerkUserId`; shared demo keeps a read-only `httpOnly` cookie (`POST /api/auth/demo`); `CLERK_SECRET_KEY` and `JWT_SECRET` required | `backend/src/modules/auth/`, `backend/src/middleware/auth.js`, `frontend/src/features/auth/` |
 | Transactions, categories | CRUD with filters, search and cursor pagination; default categories per user; the biggest expense since Monday (India time, refunds left out) gets a highlighter swipe in the mood's tint and a "biggest this week" note in Transactions and Recent purchases (just there with effects off or reduced motion; `components/ui/Highlight.jsx`, `lib/highlight.js`); deleting tears the row out into a paper ball, with 5 s to Undo before the delete is sent (just goes with effects off or reduced motion) | `backend/src/modules/transactions/`, `categories/`, `frontend/src/lib/tearOut.js` |
+| Invoices (F20) | On a client, *Make an invoice* ticks their unpaid sessions (up to 20) and previews an A4 page in the current mood with a UPI QR code for the exact amount after TDS. Then share the PDF (phone) or save it, copy the message, and *Mark paid* marks all its sessions paid with their income (undo). Cancelling frees the sessions. Paid and cancelled ones carry a stamp and no QR code. What a sent invoice says is a copy, and its sessions' fee, TDS and date are locked. The UPI ID is typed once (the dialog or Settings → *Getting paid*). In the CSV export | `backend/src/modules/invoices/`, `frontend/src/features/invoices/`, `frontend/src/lib/invoicePage.js`, `invoicePdf.js` |
 | Clients and consultations | CRUD; a PAID session creates its linked income transaction | `backend/src/modules/clients/` |
 | Dashboard API | Summary, 1–24 month trend, latest purchase, recent purchases with sparklines | `backend/src/modules/dashboard/` |
 | TDS on income (F13) | TDS rate per client (default 10%), TDS per session (prefilled, editable); a paid session's income is fee − TDS; *TDS this FY* widget with a link to the income-tax portal; TDS in CSV export | `backend/src/modules/clients/`, `frontend/src/features/dashboard/TdsCard.jsx` |
@@ -53,7 +54,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
 | Local run | Docker Compose: PostgreSQL 16, backend on :4000, frontend on :5173 | `docker-compose.yml` |
 
-**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F20–F28 below (F13, F18, F19, F29, F30, F33, F34, F35 and the monthly budget part of F11 are built). The `transfer` type exists but nothing detects self-transfers yet.
+**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F21–F28 below (F13, F18, F19, F20, F29, F30, F33, F34, F35 and the monthly budget part of F11 are built). The `transfer` type exists but nothing detects self-transfers yet.
 
 ## 4. Main user journeys
 
@@ -122,7 +123,7 @@ flowchart LR
 | F17 | **Auto-match payments:** an incoming credit (SMS or statement) that fits an unpaid consultation by amount (fee or fee − TDS) and client name is suggested as "Mark this session paid?" in the Import inbox | ✅ (with F9) |
 | F18 | **Due & owed:** *You pay*: bills with a due date or monthly repeat (rent, recharge), marked paid by a switch. *You're owed*: unpaid consultations with days late and a Remind action (copies a ready message for WhatsApp) | ✅ |
 | F19 | **To do:** a small checklist on the dashboard (title, optional client, optional due date, done). Deliberately small: no boards, statuses or tags | ✅ |
-| F20 | **Invoices:** create a PDF invoice from consultations, with a UPI QR code (`upi://pay` link), share on WhatsApp | After MVP |
+| F20 | **Invoices:** create a PDF invoice from consultations, with a UPI QR code (`upi://pay` link), share on WhatsApp. **DECIDED (23 Dec 2026):** the *Season* look (the mood's marks hang from the top); the QR amount is after TDS; numbers count up per financial year (2026-27/001) and restart each April; no GST lines yet; a sent invoice never changes, so a mistake is cancelled and made again, and its number stays used | ✅ |
 | F21 | **Advance tax helper:** reminders for 15 Jun / 15 Sep / 15 Dec / 15 Mar and an estimate under section 44ADA (50% of receipts as income). An estimate only, not tax advice | After MVP |
 
 *Insight and safety*
@@ -170,7 +171,7 @@ Visual style: **Lab notebook** (dark editorial; see `docs/design/style-direction
 
 ## 8. Data (summary; details in DATABASE.md)
 
-User · Client · Consultation · Transaction · Category · PurchaseItem · ImportJob · ImportItem, plus **Bill** (F18), **Task** (F19), **Budget** (monthly budget, part of F11) **IncomeTarget** (F34), and **PlannedBuy** with **SetAside** (F35), and **Invoice** later (F20).
+User · Client · Consultation · Transaction · Category · PurchaseItem · ImportJob · ImportItem, plus **Bill** (F18), **Task** (F19), **Budget** (monthly budget, part of F11) **IncomeTarget** (F34), **PlannedBuy** with **SetAside** (F35), and **Invoice** (F20).
 New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not stored); Client `tdsRateBp`; Transaction `scope` (BUSINESS / PERSONAL, F16) and `isRefund` (F15).
 **Sensitive:** amounts, merchant names, last 4 digits of the account number (from SMS), receipt images. The full account number, OTPs and balances are **never** stored.
 
@@ -188,7 +189,7 @@ New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not sto
 ## 10. MVP vs later
 
 **MVP (resume-ready):** F1–F9, F12, F13–F19, F22–F25, F29, F30, security fixes, the dashboard on real data, deployed (Vercel + Render + Neon/Supabase PostgreSQL), basic tests.
-**After MVP:** F20 invoices with UPI QR, F21 advance tax helper.
+**After MVP:** F20 invoices with UPI QR (built), F21 advance tax helper.
 **Later:** trading, per-category budgets and alerts, F26–F28, savings goals, a monthly recap, GST threshold meter (registration above ₹20L of services), more bank or card accounts, a native Android app, Account Aggregator, multiple currencies, shared or family accounts.
 **Out of scope:** making payments, giving investment advice, storing bank logins.
 

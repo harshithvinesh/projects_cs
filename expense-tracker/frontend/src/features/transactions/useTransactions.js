@@ -19,7 +19,7 @@ export function useDeleteTransaction() {
   return useMutation({
     mutationFn: (id) => transactionsApi.remove(id),
     onSuccess: () => {
-      for (const key of [keys.transactions, keys.dashboard, keys.consultations, keys.clients, keys.plannedBuys]) {
+      for (const key of [keys.transactions, keys.dashboard, keys.consultations, keys.invoices, keys.clients, keys.plannedBuys]) {
         queryClient.invalidateQueries({ queryKey: key });
       }
     },

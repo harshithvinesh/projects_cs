@@ -52,6 +52,14 @@ export const consultationsApi = {
   update: (id, body) => patch(`/consultations/${id}`, body),
 };
 
+export const invoicesApi = {
+  list: (params) => get('/invoices', params),
+  create: (body) => post('/invoices', body),
+  markPaid: (id) => post(`/invoices/${id}/paid`),
+  undoPaid: (id) => del(`/invoices/${id}/paid`),
+  cancel: (id) => post(`/invoices/${id}/cancel`),
+};
+
 export const billsApi = {
   list: () => get('/bills'),
   create: (body) => post('/bills', body),
@@ -97,6 +105,7 @@ export const keys = {
   categories: ['categories'],
   clients: ['clients'],
   consultations: ['consultations'],
+  invoices: ['invoices'],
   transactions: ['transactions'],
   bills: ['bills'],
   tasks: ['tasks'],

@@ -20,6 +20,7 @@ function publicUser(user) {
     mood: user.mood,
     effects: user.effects,
     moodChosenAt: user.moodChosenAt ?? null,
+    upiId: user.upiId ?? null,
   };
 }
 
