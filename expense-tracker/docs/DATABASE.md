@@ -146,7 +146,7 @@ erDiagram
 | createdAt | DateTime | |
 
 ### Bill (F18 "You pay")
-A payment you make on a date, once or every month (rent, recharge, a subscription).
+A payment you make on a date, once or every month or year (rent, recharge). F33 subscriptions are bills with `subscription` set.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -154,7 +154,9 @@ A payment you make on a date, once or every month (rent, recharge, a subscriptio
 | title | String (1–80) | "Rent", "Phone recharge" |
 | amountPaise | Int > 0 | CHECK in the database |
 | dueDate | timestamptz | The **next unpaid** due date |
-| repeat | enum `NONE` · `MONTHLY` | Monthly bills roll forward when paid |
+| repeat | enum `NONE` · `MONTHLY` · `YEARLY` | Repeating bills roll forward when paid |
+| subscription | Boolean, default false | Also a tap on the Subscriptions card; must repeat |
+| stoppedAt | timestamptz? | Turned off since then (subscriptions only): not due, can't be paid |
 | categoryId | uuid? → Category | SET NULL; defaults to "Bills" |
 | method | PaymentMethod? | How it is usually paid |
 | lastPaidAt | timestamptz? | When the switch was last turned on |
@@ -162,7 +164,7 @@ A payment you make on a date, once or every month (rent, recharge, a subscriptio
 | lastTransactionId | uuid? unique → Transaction | The EXPENSE created by paying; SET NULL if deleted |
 | note, createdAt, updatedAt | | |
 
-**Paying** creates an EXPENSE transaction (fingerprint `bill:<id>:<due yyyy-mm-dd IST>`, so paying the same due twice is impossible), stores it in `lastTransactionId`, and either rolls `dueDate` forward one month (MONTHLY) or leaves it (NONE, now paid). **Undo** deletes that transaction and puts `dueDate` back. Index: `(userId, dueDate)`.
+**Paying** creates an EXPENSE transaction (fingerprint `bill:<id>:<due yyyy-mm-dd IST>`, so paying the same due twice is impossible), stores it in `lastTransactionId`, and either rolls `dueDate` forward one month (MONTHLY) or year (YEARLY), or leaves it (NONE, now paid). **Undo** deletes that transaction and puts `dueDate` back. **Starting a stopped subscription** moves a past `dueDate` to the first renewal from today on. Index: `(userId, dueDate)`.
 
 ### Task (F19 "To do")
 Deliberately small: no statuses, tags or boards.

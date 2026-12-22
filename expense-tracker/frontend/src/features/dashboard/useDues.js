@@ -33,6 +33,27 @@ export function useCreateBill() {
   });
 }
 
+// ---------- subscriptions (F33): bills shown as taps ----------
+export function useSubscriptionMutations() {
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: keys.bills });
+  // Turning a tap is optimistic: it shuts at once and opens again if the save fails.
+  const turn = useMutation({
+    mutationFn: ({ id, stopped }) => billsApi.update(id, { stopped }),
+    onMutate: async ({ id, stopped }) => {
+      await queryClient.cancelQueries({ queryKey: keys.bills });
+      const before = queryClient.getQueryData(keys.bills);
+      const stoppedAt = stopped ? new Date().toISOString() : null;
+      queryClient.setQueryData(keys.bills, (list = []) => list.map((b) => (b.id === id ? { ...b, stoppedAt } : b)));
+      return { before };
+    },
+    onError: (_err, _vars, ctx) => queryClient.setQueryData(keys.bills, ctx?.before),
+    onSettled: refresh,
+  });
+  const remove = useMutation({ mutationFn: (id) => billsApi.remove(id), onSuccess: refresh });
+  return { turn, remove };
+}
+
 // ---------- tasks (F19 "To do") ----------
 export const useTasks = () => useQuery({ queryKey: keys.tasks, queryFn: async () => (await tasksApi.list({ done: 'all' })).data });
 

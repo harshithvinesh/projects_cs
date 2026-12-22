@@ -114,7 +114,7 @@ export function useBudgetNumbers() {
     earnedPaise,
   });
   const fixedPaise = (bills.data || [])
-    .filter((b) => b.repeat === "MONTHLY")
+    .filter((b) => b.repeat === "MONTHLY" && !b.stoppedAt)
     .reduce((s, b) => s + b.amountPaise, 0);
   return {
     budgetPaise,

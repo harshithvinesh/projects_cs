@@ -6,6 +6,7 @@ import { ErrorState, Skeleton } from '../../components/ui/States';
 import { errorMessage } from '../../api/client';
 import { formatINR } from '../../lib/money';
 import { daysAgo, daysUntil, dueLabel, formatDay } from '../../lib/dates';
+import { billUnpaid } from '../../lib/storm';
 import { useOwed, useSetConsultationStatus } from './useDashboard';
 import { useBills, useToggleBillPaid } from './useDues';
 import AddBillModal from './AddBillModal';
@@ -17,6 +18,7 @@ import { useStampMotion } from '../../components/ui/useStampMotion';
 const SHOW_BILLS = 4;
 const SHOW_PAID = 2;
 const SHOW_OWED = 4;
+const REPEATS = { NONE: '', MONTHLY: ' · monthly', YEARLY: ' · yearly' };
 const SOON_DAYS = 30; // bills due further out stay off the overview
 
 function initials(name) {
@@ -34,10 +36,10 @@ function BillRow({ bill, onToggle, saving }) {
   const [justPaid, setJustPaid] = useState(false); // stamp it straight away, before the server answers
   const late = !paid && daysUntil(bill.dueDate) < 0;
   const meta = paid
-    ? bill.repeat === 'MONTHLY'
+    ? bill.repeat !== 'NONE' && !bill.stoppedAt
       ? `Paid ${formatDay(bill.lastPaidAt)} · next ${formatDay(bill.dueDate)}`
       : `Paid ${formatDay(bill.lastPaidAt)}`
-    : `${dueLabel(bill.dueDate)} · ${formatDay(bill.dueDate)}${bill.repeat === 'MONTHLY' ? ' · monthly' : ''}`;
+    : `${dueLabel(bill.dueDate)} · ${formatDay(bill.dueDate)}${REPEATS[bill.repeat]}`;
   return (
     <li className={`owed__row bill ${paid ? 'is-paid' : ''}`}>
       <span className="avatar avatar--initials owed__avatar" aria-hidden="true">
@@ -74,7 +76,7 @@ function YouPay({ onAdd }) {
   // Unpaid bills due soon (soonest first), then anything paid in the last week, so a
   // payment you just switched on stays visible and can be undone.
   const all = bills.data || [];
-  const unpaid = all.filter((b) => !b.settled && !b.paidRecently && daysUntil(b.dueDate) <= SOON_DAYS).slice(0, SHOW_BILLS);
+  const unpaid = all.filter((b) => billUnpaid(b) && daysUntil(b.dueDate) <= SOON_DAYS).slice(0, SHOW_BILLS);
   const visible = [...unpaid, ...all.filter((b) => b.paidRecently).slice(0, SHOW_PAID)];
 
   return (
@@ -227,7 +229,7 @@ function Totals() {
   const bills = useBills();
   const owed = useOwed();
   const toPay = (bills.data || [])
-    .filter((b) => !b.settled && !b.paidRecently && daysUntil(b.dueDate) <= SOON_DAYS)
+    .filter((b) => billUnpaid(b) && daysUntil(b.dueDate) <= SOON_DAYS)
     .reduce((s, b) => s + b.amountPaise, 0);
   const toCollect = (owed.data || []).reduce((s, c) => s + c.feePaise - c.tdsPaise, 0);
   return (

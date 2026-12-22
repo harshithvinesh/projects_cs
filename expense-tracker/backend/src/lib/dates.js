@@ -40,12 +40,12 @@ function previousPeriod(from, to) {
   return { from: new Date(from.getTime() - length), to: new Date(from) };
 }
 
-// The same IST date and time one month later. The day is clamped to the month's length,
-// so 31 Jan → 28/29 Feb and 31 Mar → 30 Apr (used to roll monthly bills forward).
-function addIstMonth(date) {
+// The same IST date and time one month (or `months`) later. The day is clamped to the month's length,
+// so 31 Jan → 28/29 Feb and 31 Mar → 30 Apr (used to roll repeating bills forward).
+function addIstMonth(date, months = 1) {
   const s = new Date(date.getTime() + IST_OFFSET_MS);
   const year = s.getUTCFullYear();
-  const month = s.getUTCMonth() + 1;
+  const month = s.getUTCMonth() + months;
   const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const day = Math.min(s.getUTCDate(), lastDay);
   const ms = Date.UTC(year, month, day, s.getUTCHours(), s.getUTCMinutes(), s.getUTCSeconds(), s.getUTCMilliseconds());

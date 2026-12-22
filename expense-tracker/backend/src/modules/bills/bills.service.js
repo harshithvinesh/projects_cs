@@ -9,7 +9,9 @@ const { addIstMonth, istDayKey } = require('../../lib/dates');
 const withCategory = { category: { select: { id: true, name: true } } };
 const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
 
-// A one-off bill is settled once paid; a monthly one is never "done", it just moves on.
+const REPEAT_MONTHS = { MONTHLY: 1, YEARLY: 12 };
+
+// A one-off bill is settled once paid; a repeating one is never "done", it just moves on.
 const isSettled = (bill) => bill.repeat === 'NONE' && Boolean(bill.lastTransactionId);
 
 function present(bill, now = new Date()) {
@@ -32,7 +34,21 @@ async function listBills(userId) {
   return rows.map((b) => present(b, now)).sort((a, b) => Number(a.settled) - Number(b.settled));
 }
 
+// F33: a subscription repeats, and only a subscription can be stopped.
+function checkSubscription({ subscription, repeat, stoppedAt }) {
+  if (subscription && repeat === 'NONE') throw new AppError('VALIDATION_ERROR', 400, 'A subscription renews every month or every year');
+  if (stoppedAt && !subscription) throw new AppError('VALIDATION_ERROR', 400, 'Only a subscription can be turned off');
+}
+
+// The first renewal from today on, counted from the original date so 31 Jan doesn't drift to the 28th.
+function nextRenewal(dueDate, repeat, now) {
+  let next = dueDate;
+  for (let n = 1; istDayKey(next) < istDayKey(now); n += 1) next = addIstMonth(dueDate, n * REPEAT_MONTHS[repeat]);
+  return next;
+}
+
 async function createBill(userId, data) {
+  checkSubscription(data);
   let categoryId = await ownedCategoryId(userId, data.categoryId);
   if (!categoryId && data.categoryId === undefined) {
     const bills = await prisma.category.findFirst({ where: { userId, name: 'Bills' } });
@@ -42,8 +58,13 @@ async function createBill(userId, data) {
   return present(bill);
 }
 
-async function updateBill(userId, billId, data) {
-  await findOwned(prisma.bill, userId, billId);
+async function updateBill(userId, billId, { stopped, ...data }, now = new Date()) {
+  const bill = await findOwned(prisma.bill, userId, billId);
+  if (stopped !== undefined) data.stoppedAt = stopped ? (bill.stoppedAt ?? now) : null;
+  const next = { ...bill, ...data };
+  checkSubscription(next);
+  // Started again: renewals missed while it was off were never owed.
+  if (bill.stoppedAt && !next.stoppedAt) data.dueDate = nextRenewal(next.dueDate, next.repeat, now);
   if (data.categoryId) await ownedCategoryId(userId, data.categoryId);
   return present(await prisma.bill.update({ where: { id: billId }, data, include: withCategory }));
 }
@@ -57,6 +78,7 @@ async function removeBill(userId, billId) {
 async function payBill(userId, billId, now = new Date()) {
   const bill = await findOwned(prisma.bill, userId, billId);
   if (isSettled(bill)) throw new AppError('ALREADY_PAID', 409, 'This bill is already paid');
+  if (bill.stoppedAt) throw new AppError('BILL_STOPPED', 409, 'This subscription is turned off');
 
   return prisma.$transaction(async (tx) => {
     const expense = await tx.transaction.create({
@@ -79,7 +101,7 @@ async function payBill(userId, billId, now = new Date()) {
         lastPaidAt: now,
         lastPaidDue: bill.dueDate,
         lastTransactionId: expense.id,
-        dueDate: bill.repeat === 'MONTHLY' ? addIstMonth(bill.dueDate) : bill.dueDate,
+        dueDate: bill.repeat === 'NONE' ? bill.dueDate : addIstMonth(bill.dueDate, REPEAT_MONTHS[bill.repeat]),
       },
       include: withCategory,
     });
