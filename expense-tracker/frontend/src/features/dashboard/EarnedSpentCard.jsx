@@ -188,7 +188,7 @@ export default function EarnedSpentCard() {
         <ErrorState error={trend.error} onRetry={trend.refetch} />
       ) : empty ? (
         <EmptyState icon={BarChart3} title="Nothing to compare yet">
-          Log a session or an expense and each month appears here.
+          Add income or an expense and each month appears here.
         </EmptyState>
       ) : (
         <>

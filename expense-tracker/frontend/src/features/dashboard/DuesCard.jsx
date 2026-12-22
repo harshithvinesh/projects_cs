@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarClock, Check, Plus } from 'lucide-react';
+import { useRoles } from '../../app/useRoles';
 import Card from '../../components/ui/Card';
 import { ErrorState, Skeleton } from '../../components/ui/States';
 import { errorMessage } from '../../api/client';
@@ -225,7 +226,7 @@ function YoureOwed({ onLogSession }) {
 }
 
 // Totals for the footer, from the same cached queries.
-function Totals() {
+function Totals({ clients }) {
   const bills = useBills();
   const owed = useOwed();
   const toPay = (bills.data || [])
@@ -237,22 +238,31 @@ function Totals() {
       <span>
         Still to pay <b className="num">{formatINR(toPay)}</b>
       </span>
-      <span>
-        To collect <b className="num">{formatINR(toCollect)}</b>
-      </span>
+      {clients && (
+        <span>
+          To collect <b className="num">{formatINR(toCollect)}</b>
+        </span>
+      )}
     </div>
   );
 }
 
 export default function DuesCard({ onLogSession }) {
   const [adding, setAdding] = useState(false);
+  const { clients } = useRoles(); // without Clients it's just the bills
   return (
     <Card
       className="ov-dues"
       title={
-        <>
-          Due &amp; <em>owed</em>
-        </>
+        clients ? (
+          <>
+            Due &amp; <em>owed</em>
+          </>
+        ) : (
+          <>
+            Bills <em>due</em>
+          </>
+        )
       }
       icon={CalendarClock}
       action={
@@ -263,9 +273,13 @@ export default function DuesCard({ onLogSession }) {
     >
       <p className="mono">You pay</p>
       <YouPay onAdd={() => setAdding(true)} />
-      <p className="mono dues__label">You&apos;re owed</p>
-      <YoureOwed onLogSession={onLogSession} />
-      <Totals />
+      {clients && (
+        <>
+          <p className="mono dues__label">You&apos;re owed</p>
+          <YoureOwed onLogSession={onLogSession} />
+        </>
+      )}
+      <Totals clients={clients} />
       <AddBillModal open={adding} onClose={() => setAdding(false)} />
     </Card>
   );

@@ -1,16 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dashboardApi, keys } from '../../../api';
 import { useCurrentUser } from '../../../app/useAuth';
-import { DEFAULT_LAYOUT, repair } from './layout';
+import { useRoles } from '../../../app/useRoles';
+import { defaultLayout, repair } from './layout';
 
 // The shared demo account keeps its layout in this tab only, so visitors can't change it for each other.
 const DEMO_KEY = 'kym.overviewLayout';
 
+// null = never arranged, so the Overview follows the account's roles (F31).
+const stored = (raw) => (raw ? repair(raw) : null);
+
 function readDemo() {
   try {
-    return repair(JSON.parse(sessionStorage.getItem(DEMO_KEY)));
+    return stored(JSON.parse(sessionStorage.getItem(DEMO_KEY)));
   } catch {
-    return repair(null);
+    return null;
   }
 }
 
@@ -18,6 +22,7 @@ function readDemo() {
 // the default while loading, and anything stored is passed through repair().
 export function useLayout() {
   const { data: user } = useCurrentUser();
+  const { roles } = useRoles();
   const isDemo = Boolean(user?.isDemo);
   const queryClient = useQueryClient();
   // Keyed by account, so a second sign-in in the same tab never sees (or saves over) the first one's layout.
@@ -27,7 +32,7 @@ export function useLayout() {
     queryKey,
     enabled: Boolean(user),
     staleTime: Infinity,
-    queryFn: async () => (isDemo ? readDemo() : repair((await dashboardApi.layout()).data)),
+    queryFn: async () => (isDemo ? readDemo() : stored((await dashboardApi.layout()).data)),
   });
 
   const save = useMutation({
@@ -46,14 +51,15 @@ export function useLayout() {
     mutationFn: async () => {
       if (isDemo) sessionStorage.removeItem(DEMO_KEY);
       else await dashboardApi.resetLayout();
-      return repair(null);
+      return null;
     },
     networkMode: 'always',
     onSuccess: (layout) => queryClient.setQueryData(queryKey, layout),
   });
 
   return {
-    layout: query.data ?? DEFAULT_LAYOUT,
+    layout: query.data ?? defaultLayout(roles),
+    startLayout: defaultLayout(roles),
     isPending: query.isPending,
     // The saved layout couldn't be loaded: editing would save the default over it, so it's blocked.
     loadError: query.isError ? query.error : null,

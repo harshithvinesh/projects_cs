@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../../config/prisma');
 const env = require('../../config/env');
 const AppError = require('../../lib/AppError');
-const { DEFAULT_CATEGORIES } = require('../../lib/defaultCategories');
+const { DEFAULT_CATEGORIES, ROLE_CATEGORIES } = require('../../lib/defaultCategories');
 const { verifiedPrimaryEmail, clerkDisplayName } = require('../../lib/clerk');
 const { isDemoEmail, DEMO_EMAIL } = require('../../lib/demo');
 
@@ -20,6 +20,9 @@ function publicUser(user) {
     mood: user.mood,
     effects: user.effects,
     moodChosenAt: user.moodChosenAt ?? null,
+    roles: user.roles,
+    rolesChosenAt: user.rolesChosenAt ?? null,
+    clientsOn: user.clientsOn ?? null,
     upiId: user.upiId ?? null,
   };
 }
@@ -149,13 +152,34 @@ async function updateProfile(userId, data) {
   return publicUser(user);
 }
 
+// Saving roles (F31), even none via Skip, records rolesChosenAt, so the question is asked only once.
+// Each newly picked role brings its income category. Becoming a freelancer clears the Clients switch;
+// anyone else who already has clients keeps seeing them.
+const seesClients = (roles) => roles.length === 0 || roles.includes('FREELANCER');
+
+async function roleChanges(userId, current, roles) {
+  const added = roles.filter((r) => !current.roles.includes(r));
+  const categories = added.map((r) => ROLE_CATEGORIES[r]).filter(Boolean);
+  if (categories.length) {
+    await prisma.category.createMany({ data: categories.map((c) => ({ ...c, rules: [], userId })), skipDuplicates: true });
+  }
+  let clientsOn = current.clientsOn;
+  if (seesClients(roles) && !seesClients(current.roles)) clientsOn = null;
+  else if (!seesClients(roles) && clientsOn === null && (await prisma.client.count({ where: { userId } }))) clientsOn = true;
+  return { roles, rolesChosenAt: new Date(), clientsOn };
+}
+
 // Mood and weather effects. Choosing a mood (even Classic, via Skip) records moodChosenAt,
 // so the picker is shown only once. The shared demo account keeps its mood in the browser tab.
-async function updatePreferences(userId, { mood, effects }) {
-  const current = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+async function updatePreferences(userId, { mood, effects, roles, clientsOn }) {
+  const current = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, roles: true, clientsOn: true },
+  });
   if (!current) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
   if (isDemoEmail(current.email)) throw DEMO_READ_ONLY();
-  const data = {};
+  const data = roles ? await roleChanges(userId, current, roles) : {};
+  if (clientsOn !== undefined) data.clientsOn = clientsOn;
   if (effects !== undefined) data.effects = effects;
   if (mood !== undefined) {
     data.mood = mood;

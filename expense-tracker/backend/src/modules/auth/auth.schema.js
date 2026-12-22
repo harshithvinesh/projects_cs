@@ -22,15 +22,18 @@ const profileBody = z
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Nothing to update');
 
-// Mood theme and weather effects (spec: docs/superpowers/specs/2026-12-04-mood-themes-design.md).
+// Mood theme and weather effects (spec: docs/superpowers/specs/2026-12-04-mood-themes-design.md), roles (F31).
 const MOODS = ['RAINY', 'SUNNY', 'SPRING', 'AUTUMN', 'WINTER', 'NIGHT', 'CLASSIC'];
+const ROLES = ['STUDENT', 'FREELANCER', 'SALARIED'];
 const preferencesBody = z
   .object({
     mood: z.enum(MOODS),
     effects: z.boolean(),
+    roles: z.array(z.enum(ROLES)).refine((r) => new Set(r).size === r.length, 'Pick each role once'),
+    clientsOn: z.boolean(),
   })
   .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, 'Nothing to update');
 
-module.exports = { MOODS, demoBody, profileBody, preferencesBody };
+module.exports = { MOODS, ROLES, demoBody, profileBody, preferencesBody };

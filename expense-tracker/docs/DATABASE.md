@@ -62,10 +62,13 @@ erDiagram
 | clerkUserId? | String, unique | Clerk's stable `user_...` id, linked on first Clerk sign-in by verified email |
 | ingestTokenHash? | String, unique | sha256 of the SMS ingest token |
 | timezone | String, default `Asia/Kolkata` | |
-| dashboardLayout? | Json | The Overview layout `{v, desktop, phone}` chosen in edit mode; null = default layout. Removed with the account |
+| dashboardLayout? | Json | The Overview layout `{v, desktop, phone}` chosen in edit mode; null = the default layout for the account's roles. Removed with the account |
 | mood | enum `Mood`: `RAINY · SUNNY · SPRING · AUTUMN · WINTER · NIGHT · CLASSIC`, default `CLASSIC` | F30 mood theme |
 | effects | Boolean, default true | Weather effects on or off |
 | moodChosenAt? | DateTime (timestamptz) | Set whenever a mood is saved (Skip saves Classic). Null = never asked, so the app shows the one-time prompt |
+| roles | enum `Role`[]: `STUDENT · FREELANCER · SALARIED`, default empty | F31, several allowed; empty = show everything. Accounts from before roles were set to `FREELANCER` |
+| rolesChosenAt? | DateTime (timestamptz) | Set whenever roles are saved (Skip saves none). Null = never asked |
+| clientsOn? | Boolean | The Clients switch in Settings; null = follow the roles |
 | upiId? | String | Where invoices ask clients to pay (F20); treat as personal data |
 | createdAt, updatedAt | DateTime | |
 

@@ -26,11 +26,11 @@
     max-width: 272px;
   }
 
-  /* Five equal columns, so the marker moves by whole columns */
+  /* Equal columns (the pages and +), so the marker moves by whole columns */
   .tabbar__row {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     align-items: center;
     height: 54px;
     transition: height calc(var(--dur) * 1.5) var(--ease);
@@ -41,7 +41,7 @@
   .tabbar__marker {
     position: absolute;
     inset: 0 auto 0 0;
-    width: 20%;
+    width: calc(100% / var(--cols));
     border-radius: 27px;
     background: var(--tint);
     transition: transform calc(var(--dur) * 1.5) var(--ease);

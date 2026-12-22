@@ -80,6 +80,8 @@ async function seed() {
       passwordHash: await bcrypt.hash(DEMO_PASSWORD, 10),
       mood: 'RAINY', // already chosen, so visitors see a mood without being asked
       moodChosenAt: new Date(),
+      roles: ['FREELANCER'],
+      rolesChosenAt: new Date(),
       upiId: 'demo@example', // not a real UPI ID, so nobody can pay it
       categories: { create: DEFAULT_CATEGORIES.map((c) => ({ ...c, rules: c.rules || [] })) },
     },

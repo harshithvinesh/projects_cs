@@ -7,6 +7,7 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
+import { useRoles } from "../../app/useRoles";
 import { periodRange } from "../../lib/dates";
 import OverviewTop from "./OverviewTop";
 import AutumnSky from "../mood/AutumnSky";
@@ -21,7 +22,7 @@ import MonthPageTurn from "./MonthPageTurn";
 import Board from "./board/Board";
 import { BudgetDraftProvider } from "./BudgetDraftContext";
 import { useLayout } from "./board/useLayout";
-import { DEFAULT_LAYOUT, compact, repair } from "./board/layout";
+import { compact, repair } from "./board/layout";
 import Button from "../../components/ui/Button";
 import { errorMessage } from "../../api/client";
 import { SeasonPlus, TintTide } from "../mood/TintMoments";
@@ -40,6 +41,7 @@ export default function DashboardPage() {
   const range = periodRange(period);
   const summary = useSummary(range.params);
   const saved = useLayout();
+  const { clients } = useRoles();
   // A draft layout while editing; null when not editing. Leaving the page drops it (nothing half-saved).
   const [draft, setDraft] = useState(null);
   const [wantsReset, setWantsReset] = useState(false);
@@ -55,7 +57,7 @@ export default function DashboardPage() {
     setDraft(next);
   };
   const resetDraft = () => {
-    setDraft(repair(DEFAULT_LAYOUT));
+    setDraft(repair(saved.startLayout));
     setWantsReset(true);
   };
   const done = async () => {
@@ -148,15 +150,17 @@ export default function DashboardPage() {
               >
                 Edit layout
               </Button>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={() => openQuickAdd("CONSULTATION")}
-                aria-label="Log a session"
-              >
-                <BriefcaseBusiness size={16} aria-hidden="true" />
-                <span>Log a session</span>
-              </button>
+              {clients && (
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => openQuickAdd("CONSULTATION")}
+                  aria-label="Log a session"
+                >
+                  <BriefcaseBusiness size={16} aria-hidden="true" />
+                  <span>Log a session</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn--primary btn--sm tint-tide"

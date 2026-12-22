@@ -4,6 +4,7 @@ import { authApi, keys } from '../api';
 import { celebrate, setCelebratePrefs } from '../lib/celebrate';
 import { moodAttr, moodById } from '../lib/moods';
 import { useCurrentUser } from './useAuth';
+import { clearDemoRoles } from './useRoles';
 
 // Mood themes (F30). The account's mood lives in /auth/me; <html data-mood> and a device cache
 // (read by public/theme-init.js before React loads) follow it. The shared demo account can't
@@ -39,6 +40,7 @@ export function clearMoodCache() {
   store(localStorage, KEY, null);
   store(sessionStorage, KEY, null);
   store(sessionStorage, DEMO_EFFECTS_KEY, null);
+  clearDemoRoles();
   store(sessionStorage, PLAYED_KEY, null); // the next login plays the open effect again
   delete document.documentElement.dataset.mood;
   setCelebratePrefs({ mood: 'CLASSIC' });

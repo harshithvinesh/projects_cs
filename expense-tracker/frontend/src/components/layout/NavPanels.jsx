@@ -4,6 +4,7 @@
 import { NavLink } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowUpRight, CalendarPlus, Eye, EyeOff, LogOut, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { useRoles } from '../../app/useRoles';
 import { keys, transactionsApi } from '../../api';
 import { useBudgetNumbers } from '../../features/dashboard/useBudget';
 import { useOwed, useYear } from '../../features/dashboard/useDashboard';
@@ -143,9 +144,10 @@ export function PagePeek({ page }) {
 }
 
 export function AddPicks({ onPick, firstRef }) {
+  const { clients } = useRoles();
   return (
     <div className="navp-picks">
-      {ADD_CHOICES.map(({ mode, label, icon: Icon }, i) => (
+      {ADD_CHOICES.filter((c) => clients || c.mode !== 'CONSULTATION').map(({ mode, label, icon: Icon }, i) => (
         <button key={mode} ref={i === 0 ? firstRef : null} type="button" onClick={() => onPick(mode)}>
           <Icon size={22} aria-hidden="true" />
           {label}

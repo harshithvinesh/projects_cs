@@ -5,6 +5,8 @@
 // `desktop` is the 12-column grid used from 1100 px up; `phone` is the stacked order used below that
 // (null = follow the desktop reading order).
 
+import { forClients } from '../../../lib/roles.js';
+
 export const COLS = 12;
 export const ROW_PX = 74;
 export const GAP_PX = 12;
@@ -39,7 +41,7 @@ export const SIZES = {
 const freeze = (layout) => Object.freeze({ ...layout, desktop: Object.freeze(layout.desktop.map((i) => Object.freeze(i))) });
 
 // Today's Overview arrangement: the Budget card on top, then the board as it was in v1.
-// "topcats", "yoy" and "tds" start in the widget library.
+// "topcats" and "yoy" start in the widget library.
 const V1_DEFAULT = [
   { id: 'earned', x: 0, y: 0, w: 4, h: 2 },
   { id: 'spent', x: 4, y: 0, w: 4, h: 2 },
@@ -47,7 +49,8 @@ const V1_DEFAULT = [
   { id: 'bars', x: 0, y: 2, w: 5, h: 4 },
   { id: 'heat', x: 5, y: 2, w: 4, h: 4 },
   { id: 'dues', x: 9, y: 2, w: 3, h: 7 },
-  { id: 'todo', x: 0, y: 6, w: 9, h: 3 },
+  { id: 'todo', x: 0, y: 6, w: 5, h: 3 },
+  { id: 'tds', x: 5, y: 6, w: 4, h: 3 },
   { id: 'latest', x: 0, y: 9, w: 4, h: 4 },
   { id: 'recent', x: 4, y: 9, w: 8, h: 4 },
 ];
@@ -146,6 +149,13 @@ export function repair(raw) {
   return { v: 5, desktop: settled, phone };
 }
 
+// The Overview an account starts with (F31): without the freelancer cards for students and salaried people.
+const PLAIN_LAYOUT = (() => {
+  const plain = removeWidget(removeWidget(DEFAULT_LAYOUT, 'target'), 'tds');
+  return freeze({ ...plain, desktop: plain.desktop.map((i) => (i.id === 'todo' ? { ...i, w: 9 } : i)) });
+})();
+export const defaultLayout = (roles) => (forClients(roles) ? DEFAULT_LAYOUT : PLAIN_LAYOUT);
+
 export function missingWidgets(layout) {
   return WIDGET_IDS.filter((id) => !layout.desktop.some((i) => i.id === id));
 }
@@ -159,6 +169,13 @@ export function addWidget(layout, id) {
     desktop: settle([{ id, x: 0, y: 0, w, h }, ...layout.desktop], id),
     phone: layout.phone ? [id, ...layout.phone] : null,
   };
+}
+
+// Put a card from the default layout back in its usual place (last in a custom phone order).
+export function restoreWidget(layout, id) {
+  if (layout.desktop.some((i) => i.id === id)) return copy(layout);
+  const home = DEFAULT_LAYOUT.desktop.find((i) => i.id === id);
+  return { v: 5, desktop: settle([{ ...home }, ...layout.desktop], id), phone: layout.phone ? [...layout.phone, id] : null };
 }
 
 export function removeWidget(layout, id) {

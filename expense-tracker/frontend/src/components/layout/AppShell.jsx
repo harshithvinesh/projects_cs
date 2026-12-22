@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { ChartNoAxesColumn, LayoutGrid, List, Users } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../app/useAuth';
+import { useRoles } from '../../app/useRoles';
 import { useHideAmounts, useTheme } from '../../app/usePrefs';
 import NavIsland from './NavIsland';
 import TabBar from './TabBar';
 import QuickAddModal from '../../features/quick-add/QuickAddModal';
+import RolePrompt from '../../features/roles/RolePrompt';
 import MoodPrompt from '../../features/mood/MoodPrompt';
 import { useSeasonNav } from '../../features/mood/useSeasonNav';
 import { addModeFromSearch } from '../../lib/shortcuts';
@@ -23,6 +25,8 @@ const LABELS = [...PAGES, { to: '/settings', label: 'Settings' }, { to: '/profil
 
 export default function AppShell() {
   const { data: user } = useCurrentUser();
+  const { clients, chosen } = useRoles();
+  const pages = clients ? PAGES : PAGES.filter((p) => p.to !== '/clients');
   const logout = useLogout();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -60,16 +64,16 @@ export default function AppShell() {
           <i aria-hidden="true" />
         </button>
       </header>
-      <NavIsland pages={PAGES} onNavigate={seasonNav} onAdd={setQuickAdd} menu={menu} />
+      <NavIsland pages={pages} onNavigate={seasonNav} onAdd={setQuickAdd} menu={menu} />
 
       <main id="main" className="shell__main" aria-label={current?.label}>
         <Outlet context={{ openQuickAdd: setQuickAdd }} />
       </main>
 
-      <TabBar tabs={PAGES} onNavigate={seasonNav} onAdd={setQuickAdd} view={phoneView} setView={setPhoneView} menu={menu} />
+      <TabBar tabs={pages} onNavigate={seasonNav} onAdd={setQuickAdd} view={phoneView} setView={setPhoneView} menu={menu} />
 
       <QuickAddModal mode={quickAdd} onModeChange={setQuickAdd} onClose={() => setQuickAdd(null)} />
-      <MoodPrompt />
+      {chosen ? <MoodPrompt /> : <RolePrompt />}
     </div>
   );
 }

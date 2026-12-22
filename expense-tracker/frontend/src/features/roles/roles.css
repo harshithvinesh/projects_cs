@@ -1,0 +1,105 @@
+/* "Who are you?" (F31): three belongings on one desk line, in pencil until picked. */
+.role-chooser {
+  display: grid;
+  gap: var(--sp-4);
+}
+.role-chooser .field__hint {
+  margin: 0;
+}
+.roles-desk {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+}
+.role {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.role:disabled {
+  cursor: wait;
+}
+.role:focus-visible {
+  outline: 1.5px solid var(--text);
+  outline-offset: 4px;
+}
+.role__art {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.role__art .t {
+  fill: transparent;
+  transition: fill calc(var(--dur) * 1.5) var(--ease);
+}
+.role__art .bg {
+  fill: var(--surface);
+}
+.role__name {
+  padding: 14px 0 4px;
+  border-top: 2px solid var(--text);
+  font-size: 17px;
+  font-weight: 500;
+}
+.role__line {
+  padding: 0 var(--sp-1);
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.role[aria-pressed='true'] .role__art {
+  stroke: var(--text);
+}
+.role[aria-pressed='true'] .t {
+  fill: var(--tint);
+}
+/* Classic's tint is the ink itself, which would hide the lines drawn on top */
+:root:not([data-mood]) .role[aria-pressed='true'] .t {
+  fill: color-mix(in srgb, var(--tint) 28%, var(--surface));
+}
+.role[aria-pressed='true'] .role__name {
+  text-decoration: underline wavy var(--tint) 1.5px;
+  text-underline-offset: 6px;
+}
+@media (hover: hover) {
+  .role:hover:not(:disabled) .role__art {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .role[aria-pressed='true'] .nod {
+    animation: role-nod 0.5s ease-out;
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .role__art,
+  .role__art .t {
+    transition: none;
+  }
+  .role:hover .role__art {
+    transform: none;
+  }
+}
+@keyframes role-nod {
+  30% {
+    transform: rotate(7deg);
+  }
+  65% {
+    transform: rotate(-4deg);
+  }
+}
