@@ -43,7 +43,7 @@ const TITLES = {
   '/profile': 'Profile',
   '/settings': 'Settings',
   '/welcome': 'Welcome',
-  '/onboarding/mood': 'Choose mood',
+  '/onboarding/mood': 'Set up',
 };
 
 function DocumentTitle() {

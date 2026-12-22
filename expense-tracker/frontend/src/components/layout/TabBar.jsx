@@ -11,7 +11,7 @@ const isActive = (pathname, to, end) =>
   end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
 
 /**
- * Phone navigation: a floating pill with two pages either side of +. It shrinks to icons on scroll. It grows
+ * Phone navigation: a floating pill with the pages either side of +. It shrinks to icons on scroll. It grows
  * upward into a panel (view): hold + (or press ↑ on a keyboard) for Expense · Income · Session, hold a page
  * for a quick look at it, or tap the menu button at the top for the menu. Tap + for Quick add.
  * view / setView live in AppShell, which owns the menu button.
@@ -55,7 +55,7 @@ export default function TabBar({
   }, [open, view, setView]);
 
   const active = tabs.findIndex((t) => isActive(pathname, t.to, t.end));
-  const half = tabs.length / 2;
+  const half = Math.ceil(tabs.length / 2);
 
   const startHold = (key, e) => {
     held.current = false;
@@ -178,7 +178,7 @@ export default function TabBar({
             {panel}
           </div>
         </div>
-        <div className="tabbar__row">
+        <div className="tabbar__row" style={{ "--cols": tabs.length + 1 }}>
           {active >= 0 && (
             <span
               className="tabbar__marker"

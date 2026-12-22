@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Download, QrCode, Smartphone, Trash2, UserRound } from 'lucide-react';
 import { useCurrentUser, useDeleteAccount } from '../../app/useAuth';
+import { useRoles } from '../../app/useRoles';
 import { accountApi } from '../../api';
 import { errorMessage, fieldErrors } from '../../api/client';
 import Card from '../../components/ui/Card';
@@ -10,6 +11,7 @@ import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { PageLoader } from '../../components/ui/States';
 import UpiForm from '../invoices/UpiForm';
+import RoleSettings from '../roles/RoleSettings';
 import MoodSettings from '../mood/MoodSettings';
 import { useInstall } from '../../lib/install';
 import '../quick-add/forms.css';
@@ -197,6 +199,7 @@ function DeleteCard({ user }) {
 
 export default function SettingsPage() {
   const { data: user } = useCurrentUser();
+  const { clients } = useRoles();
   if (!user) return <PageLoader />;
 
   return (
@@ -212,8 +215,9 @@ export default function SettingsPage() {
           <span>Profile</span>
         </Link>
       </header>
+      <RoleSettings />
       <MoodSettings />
-      <UpiCard user={user} />
+      {clients && <UpiCard user={user} />}
       <InstallCard />
       <ExportCard />
       <DeleteCard user={user} />

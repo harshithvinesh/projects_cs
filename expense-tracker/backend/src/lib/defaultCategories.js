@@ -12,4 +12,10 @@ const DEFAULT_CATEGORIES = [
   { name: 'Other', kind: 'EXPENSE', icon: 'circle' },
 ];
 
-module.exports = { DEFAULT_CATEGORIES };
+// Added when a role is picked (F31). Consulting is already there for everyone.
+const ROLE_CATEGORIES = {
+  STUDENT: { name: 'Pocket money', kind: 'INCOME', icon: 'wallet' },
+  SALARIED: { name: 'Salary', kind: 'INCOME', icon: 'banknote' },
+};
+
+module.exports = { DEFAULT_CATEGORIES, ROLE_CATEGORIES };

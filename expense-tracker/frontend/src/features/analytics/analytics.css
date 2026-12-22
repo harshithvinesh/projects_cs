@@ -439,6 +439,16 @@
   border-radius: 4px;
   background: color-mix(in srgb, var(--tint) var(--k), var(--chip));
 }
+/* Without the clients card (F31) the heatmap takes the whole row, with flatter squares */
+@media (min-width: 861px) {
+  .an-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .an-grid > :last-child:nth-child(odd) .an-heat__cell {
+    aspect-ratio: auto;
+    height: 44px;
+  }
+}
 .an-tds__row {
   display: flex;
   justify-content: space-between;

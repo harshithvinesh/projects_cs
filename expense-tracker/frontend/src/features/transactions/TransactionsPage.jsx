@@ -129,7 +129,7 @@ export default function TransactionsPage() {
           <ErrorState error={list.error} onRetry={list.refetch} />
         ) : groups.length === 0 ? (
           <EmptyState icon={List} title={q || type ? 'Nothing matches' : 'No transactions yet'}>
-            {q || type ? 'Try another search or type.' : 'Add an expense or log a session to get started.'}
+            {q || type ? 'Try another search or type.' : 'Add an expense or some income to get started.'}
           </EmptyState>
         ) : (
           groups.map((g) => (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { useCurrentUser } from '../../app/useAuth';
+import { useRoles } from '../../app/useRoles';
 import { effectsAllowed } from '../../lib/celebrate';
 import { istDayKey, periodRange } from '../../lib/dates';
 import { formatINR } from '../../lib/money';
@@ -71,6 +72,7 @@ export default function MonthPageTurn() {
 }
 
 function Book({ now, range, last, cats, thisMonth, budgetPaise, onClose }) {
+  const { clients } = useRoles();
   const dialog = useRef(null);
   const leaf = useRef(null);
   const under = useRef(null);
@@ -98,7 +100,7 @@ function Book({ now, range, last, cats, thisMonth, budgetPaise, onClose }) {
   const day = Number(istDayKey(now).slice(8));
   const notes = [];
   if (cats.length) notes.push(cats.length > 1 ? `Most went to ${cats[0].name}, then ${cats[1].name}` : `Most went to ${cats[0].name}`);
-  if (last.consultations) notes.push(`${last.consultations} session${last.consultations === 1 ? '' : 's'} with ${last.clients} client${last.clients === 1 ? '' : 's'}`);
+  if (clients && last.consultations) notes.push(`${last.consultations} session${last.consultations === 1 ? '' : 's'} with ${last.clients} client${last.clients === 1 ? '' : 's'}`);
   const change = last.change?.earned;
   if (change) notes.push(`Earned ${Math.abs(Math.round(change))}% ${change > 0 ? 'more' : 'less'} than ${monthName.format(before)}`);
 

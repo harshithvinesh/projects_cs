@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { ArrowUpRight } from 'lucide-react';
 import { useCurrentUser } from '../../app/useAuth';
+import { useRoles } from '../../app/useRoles';
 import { formatINR } from '../../lib/money';
 import { Skeleton } from '../../components/ui/States';
 import Odometer from '../../components/ui/Odometer';
@@ -69,6 +70,7 @@ function Name({ user }) {
 
 export default function OverviewTop({ summary }) {
   const { data: user } = useCurrentUser();
+  const { clients } = useRoles();
   const s = summary.data;
 
   return (
@@ -82,7 +84,7 @@ export default function OverviewTop({ summary }) {
           </h1>
         </div>
         <div className="ov-hello__meta">
-          {s && (
+          {s && clients && (
             <>
               <span className="mono">
                 {s.clients} client{s.clients === 1 ? '' : 's'} · {s.consultations} session{s.consultations === 1 ? '' : 's'}

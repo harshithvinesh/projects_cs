@@ -3,6 +3,7 @@
 // leaves on Autumn, another season's hobby on the rest (HobbyBook.jsx, demo analytics-hobbies.html).
 import { useState } from 'react';
 import { useMood } from '../../app/useMood';
+import { useRoles } from '../../app/useRoles';
 import { ErrorState, Skeleton } from '../../components/ui/States';
 import { fyLabel } from '../../lib/dates';
 import { useYear } from '../dashboard/useDashboard';
@@ -16,6 +17,7 @@ import YearStats from './YearStats';
 import './analytics.css';
 
 export default function AnalyticsPage() {
+  const { clients } = useRoles();
   const [past, setPast] = useState(false); // false = this FY, true = last FY
   const current = useYear();
   const thisFy = current.data?.fy;
@@ -32,8 +34,9 @@ export default function AnalyticsPage() {
           </h1>
           {data ? (
             <p className="an-title__sub">
-              {fyLabel(data.fy)} · {data.monthsIn} {data.monthsIn === 1 ? 'month' : 'months'} in · {data.clients}{' '}
-              {data.clients === 1 ? 'client' : 'clients'} · {data.consultations} {data.consultations === 1 ? 'session' : 'sessions'}
+              {fyLabel(data.fy)} · {data.monthsIn} {data.monthsIn === 1 ? 'month' : 'months'} in
+              {clients &&
+                ` · ${data.clients} ${data.clients === 1 ? 'client' : 'clients'} · ${data.consultations} ${data.consultations === 1 ? 'session' : 'sessions'}`}
             </p>
           ) : (
             <Skeleton width={280} height={16} />
@@ -65,6 +68,7 @@ export default function AnalyticsPage() {
 
 function YearSections({ data, past }) {
   const { effects, mood } = useMood();
+  const { clients } = useRoles();
   const hobby = HOBBIES[mood];
   const currentIndex = past ? 12 : data.monthsIn - 1;
   const [selected, setSelected] = useState(past ? 11 : currentIndex);
@@ -118,10 +122,12 @@ function YearSections({ data, past }) {
       <div className="an-grid">
         <YearBars months={data.months} currentIndex={currentIndex} />
         <WhereItWent categories={data.categories} />
-        <ClientEarnings clientEarnings={data.clientEarnings} otherIncomePaise={data.otherIncomePaise} earnedPaise={data.totals.earnedPaise} />
+        {clients && (
+          <ClientEarnings clientEarnings={data.clientEarnings} otherIncomePaise={data.otherIncomePaise} earnedPaise={data.totals.earnedPaise} />
+        )}
         <YearHeat heat={data.heat} />
       </div>
-      <YearTds tdsPaise={data.tdsPaise} />
+      {clients && <YearTds tdsPaise={data.tdsPaise} />}
     </div>
   );
 }

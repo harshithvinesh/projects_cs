@@ -63,6 +63,8 @@ function useSprings(draw) {
       Object.assign(sp.l, right ? { k: 150, c: 22 } : { k: 420, c: 33 });
       Object.assign(sp.r, right ? { k: 420, c: 33 } : { k: 150, c: 22 });
     }
+    // No tab before or after (Settings, when a role adds or removes one): move the hidden marker without showing it.
+    if (targets.l === targets.r && sp.l.to === sp.r.to) for (const p of [sp.l, sp.r]) Object.assign(p, { x: targets.l, v: 0 });
     Object.assign(sp.w, { to: targets.w });
     Object.assign(sp.h, { to: targets.h });
     Object.assign(sp.l, { to: targets.l });
