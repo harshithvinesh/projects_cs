@@ -1,0 +1,487 @@
+/* Subscriptions card (F33, demo: docs/design/mood-demos/subscriptions-seasons.html). Tokens only. */
+.subs {
+  overflow: hidden;
+}
+.subs__sums {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--sp-6);
+  color: var(--text-muted);
+}
+.subs__sums strong {
+  color: var(--text);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.subs__sums b {
+  color: var(--text);
+  font-weight: 500;
+}
+.subs__sums .subs__saved b {
+  color: var(--tint);
+}
+.subs__all {
+  margin-left: auto;
+}
+.subs__sums .subs__notice {
+  font-size: 13px;
+}
+
+/* One drawing across the card, bleeding to its edges, with the ground along the bottom. */
+.taps {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
+  padding: 0;
+  overflow: hidden auto;
+  list-style: none;
+}
+.tap {
+  flex: 1 1 158px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+.tap__info {
+  flex: 1 0 auto; /* takes up the difference when one text wraps, so the drawings stay level */
+  padding: 4px var(--sp-2) var(--sp-2);
+}
+.subs__sums p,
+.tap__info p {
+  margin: 0;
+}
+.tap__name {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tap__when {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.tap.is-near .tap__when {
+  color: var(--tint);
+  font-weight: 500;
+}
+.tap__actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+.tap__actions .link-btn {
+  min-height: 32px;
+  font-size: 13px;
+}
+.tap__fall {
+  position: relative;
+  flex: 0 0 195px;
+  margin-right: -1px; /* no hairline between neighbours' ground */
+  overflow: hidden;
+}
+.tap__art {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  width: 100px;
+  height: 110px;
+  margin-left: -50px;
+  overflow: visible;
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: opacity 0.6s;
+}
+.tap.is-off .tap__art,
+.tap.is-off .tap__name,
+.tap.is-off .tap__price {
+  opacity: 0.55;
+}
+.tap__bit {
+  position: absolute;
+  top: var(--y);
+  left: calc(50% + var(--x));
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+.tap.is-still:not(.is-off) .tap__bit {
+  opacity: 1;
+}
+.tap__bit svg {
+  position: absolute;
+  left: -8px;
+  width: 16px;
+  height: 22px;
+  overflow: visible;
+  fill: var(--tint);
+}
+.tap__ground {
+  --fill: color-mix(in srgb, var(--tint) 38%, var(--surface));
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: var(--level);
+  border-top: 1.6px solid var(--tint);
+  background: var(--fill);
+  transition: height 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.tap__ground > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tap__ground i {
+  position: absolute;
+  width: 18px;
+  height: 24px;
+}
+.tap__ground i svg {
+  width: 100%;
+  height: 100%;
+  stroke: var(--surface);
+}
+.tap__ring {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(var(--level) - 6px);
+  left: calc(50% + var(--x));
+  width: 64px;
+  height: 12px;
+  margin-left: -32px;
+  border: 1.6px solid var(--tint);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* Shared by the drawings (subscriptionScenes.jsx) */
+.sub-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% + 1px);
+  height: 60px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.6;
+}
+.sub-rail * {
+  vector-effect: non-scaling-stroke;
+}
+.sub-soft {
+  fill: color-mix(in srgb, var(--tint) 16%, var(--surface));
+}
+.is-near .sub-hot,
+.sub-lamp {
+  fill: var(--tint);
+}
+.sub-lamp {
+  transition: fill 0.3s;
+}
+.is-off .sub-lamp {
+  fill: var(--surface);
+}
+.sub-frost {
+  fill: none;
+  stroke-width: 1.3;
+  opacity: 0;
+  transition: opacity 0.8s 0.3s;
+}
+.is-off .sub-frost {
+  opacity: 1;
+}
+
+/* Rainy: taps on one pipe */
+.sub-pipe {
+  position: absolute;
+  inset: 40px -1px auto 0;
+  height: 18px;
+  border-block: 1.6px solid var(--text);
+  background: linear-gradient(transparent 62%, var(--faint) 62%);
+}
+.sub-wheel {
+  transform-box: view-box;
+  transform-origin: 48px 14px;
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.is-off .sub-wheel {
+  transform: scaleX(0.3); /* a quarter turn, seen from the front */
+}
+
+/* Sunny: lollies on a line. Off is frozen */
+.sub-melt {
+  fill: var(--tint);
+  transform-box: view-box;
+  transform-origin: 50px 84px;
+  transition: transform 0.7s;
+}
+.is-off .sub-melt {
+  transform: scaleY(0);
+}
+.taps--sunny .tap__ground {
+  border: 0;
+  background: none;
+}
+.taps--sunny .tap__ground path {
+  fill: var(--fill);
+}
+.taps--sunny .tap__ground path + path {
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Autumn: twigs under a branch. Off is bare */
+.sub-leaf {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 0.9s cubic-bezier(0.4, 0, 0.8, 0.6),
+    opacity 0.9s;
+  transition-delay: calc(var(--i) * 70ms);
+}
+.is-off .sub-leaf {
+  transform: translateY(var(--drop)) rotate(calc(60deg - var(--i) * 25deg));
+  opacity: 0;
+}
+.taps--autumn .tap__fall,
+.taps--spring .tap__fall {
+  overflow: visible; /* leaves at the edge overlap the neighbour's pile */
+  clip-path: inset(0 -20px);
+}
+.taps--autumn .tap__ground,
+.taps--spring .tap__ground {
+  border: 0;
+  background: linear-gradient(
+    color-mix(in srgb, var(--tint) 28%, var(--surface)),
+    color-mix(in srgb, var(--tint) 46%, var(--surface))
+  );
+}
+
+/* Spring: flowers, with the petal colours of the Spring sky (mood/spring.css). Off is a bud */
+.taps--spring {
+  --petal: #f4efe9;
+  --blush: #e9c9cf;
+  --petal-line: #55504a;
+}
+:root[data-theme='light'] .taps--spring {
+  --petal: #ffffff;
+  --blush: #f2d6db;
+}
+.sub-stem {
+  position: absolute;
+  top: 40px;
+  bottom: 0;
+  left: calc(50% - 1px);
+  border-left: 2.4px solid var(--tint);
+}
+.sub-green {
+  fill: color-mix(in srgb, var(--tint) 45%, var(--surface));
+  stroke: var(--tint);
+}
+.sub-petal {
+  transform: rotate(var(--open));
+  transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.is-off .sub-petal {
+  transform: rotate(var(--shut)) scale(0.8, 0.95);
+}
+.sub-petal path {
+  fill: var(--petal);
+  stroke: var(--petal-line);
+  stroke-width: 1.2;
+}
+.sub-petal path + path {
+  fill: var(--blush);
+  stroke: none;
+}
+.is-near .sub-petal path {
+  fill: var(--blush);
+}
+.sub-eye {
+  fill: var(--tint);
+  stroke: var(--petal-line);
+  transition: opacity 0.4s;
+}
+.sub-cup {
+  opacity: 0;
+  transition: opacity 0.5s 0.4s;
+}
+.is-off .sub-eye {
+  opacity: 0;
+}
+.is-off .sub-cup {
+  opacity: 1;
+}
+.taps--spring .tap__bit svg {
+  fill: var(--petal);
+  stroke: var(--petal-line);
+}
+.taps--spring .tap__ground i svg {
+  stroke: var(--petal-line);
+  stroke-width: 0.8;
+}
+.taps--spring .tap__ground i:is(:nth-child(4n + 1), :nth-child(6n), :nth-child(12n + 7)) {
+  display: none; /* fewer petals than leaves */
+}
+
+/* Winter: snowmen on a ledge. Off stops melting */
+.sub-ledge {
+  position: absolute;
+  inset: 91px -1px auto 0;
+  height: 10px;
+  border-block: 1.6px solid var(--text);
+  background: linear-gradient(transparent 55%, var(--faint) 55%);
+}
+.sub-slump,
+.sub-puddle {
+  transform-box: view-box;
+  transform-origin: 50px 91px;
+}
+.sub-slump {
+  animation: sub-slump 1.6s ease-in-out infinite alternate;
+}
+.is-off .sub-slump {
+  animation-play-state: paused;
+}
+@keyframes sub-slump {
+  from {
+    transform: scale(1.01, 0.99);
+  }
+  to {
+    transform: scale(1.07, 0.91);
+  }
+}
+.sub-puddle {
+  fill: var(--tint);
+  stroke: none;
+  transition: transform 0.8s;
+}
+.is-off .sub-puddle {
+  transform: scale(0);
+}
+.taps--winter .tap__ground svg {
+  inset: -7px 0 auto;
+  height: 18px;
+  fill: color-mix(in srgb, var(--tint) 70%, var(--surface));
+  stroke: var(--tint);
+  stroke-width: 1.4;
+}
+
+/* Night owl: lamps left on, each with a moth. Dearer ones shine brighter */
+.sub-beam,
+.sub-pool {
+  position: absolute;
+  left: 50%;
+  width: min(150px, 96%);
+  transform: translateX(-50%);
+  transition: opacity 0.25s 0.25s;
+}
+.sub-beam {
+  inset-block: 52px 22px;
+  background: linear-gradient(var(--tint), color-mix(in srgb, var(--tint) 25%, transparent));
+  clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
+  opacity: var(--glow);
+}
+.sub-pool {
+  z-index: 2;
+  bottom: 12px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--tint);
+  opacity: calc(var(--glow) * 1.5);
+}
+.is-off .sub-beam,
+.is-off .sub-pool {
+  opacity: 0;
+}
+.taps--night .tap__ground {
+  height: 22px;
+  border-color: var(--text);
+  background: color-mix(in srgb, var(--tint) var(--share), var(--surface));
+}
+.taps--night .tap__bit {
+  z-index: 3;
+}
+.taps--night .is-still .tap__bit {
+  transform: translateX(-26px);
+}
+.taps--night .tap__bit svg {
+  top: -5px;
+  left: -7px;
+  width: 14px;
+  height: 10px;
+  fill: var(--text);
+  animation: sub-flap 0.16s infinite alternate;
+}
+@keyframes sub-flap {
+  to {
+    transform: scaleX(0.45);
+  }
+}
+
+/* Classic: plugs in one extension board, and a meter */
+.sub-board {
+  position: absolute;
+  inset: 6px -1px auto 0;
+  height: 42px;
+  border-block: 1.6px solid var(--text);
+  background: linear-gradient(transparent 78%, var(--faint) 78%);
+}
+.sub-cable {
+  position: absolute;
+  top: 84px;
+  bottom: 0;
+  left: calc(50% - 2px);
+  width: 4px;
+  border-inline: 1.4px solid var(--text);
+}
+.is-off .sub-cable {
+  top: 101px;
+  opacity: 0.5;
+}
+.sub-plug {
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.is-off .sub-plug {
+  transform: translateY(17px);
+}
+.sub-rock {
+  fill: var(--text);
+  transition: transform 0.3s;
+}
+.is-off .sub-rock {
+  transform: translateY(9px);
+}
+.taps--classic .tap__bit svg {
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+}
+.taps--classic .tap__ground {
+  border-color: var(--text);
+  background:
+    repeating-linear-gradient(90deg, var(--text) 0 1.5px, transparent 1.5px 10%) 0 0 / 100% 9px no-repeat,
+    var(--fill);
+}
+
+/* Effects off or reduced motion */
+.taps .tap.is-still * {
+  animation: none;
+  transition: none;
+}

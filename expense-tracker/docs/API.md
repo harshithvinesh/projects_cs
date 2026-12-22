@@ -57,10 +57,10 @@ Deleting a consultation's income transaction directly sets that consultation bac
 | Method | Path | Request / Query | Response |
 |---|---|---|---|
 | GET | `/bills` | — | `{data:[bill]}`: unpaid first by `dueDate`, then the rest; each with `category` and `paidRecently` (paid in the last 7 days) |
-| POST | `/bills` | `{title, amountPaise, dueDate, repeat?: NONE\|MONTHLY, categoryId?, method?, note?}` | 201 `{data:bill}` |
-| PATCH | `/bills/:id` | any of the above | `{data:bill}` |
+| POST | `/bills` | `{title, amountPaise, dueDate, repeat?: NONE\|MONTHLY\|YEARLY, subscription?, categoryId?, method?, note?}` | 201 `{data:bill}`; 400 if a subscription doesn't repeat |
+| PATCH | `/bills/:id` | any of the above, `stopped?` | `{data:bill}`; `stopped` turns a subscription off or on (400 for other bills), and on again skips renewals missed while off |
 | DELETE | `/bills/:id` | — | 204 (an expense already created by paying is kept) |
-| POST | `/bills/:id/pay` | — | `{data:bill}`: creates the EXPENSE; MONTHLY rolls `dueDate` one month; 409 `ALREADY_PAID` for a paid one-off bill |
+| POST | `/bills/:id/pay` | — | `{data:bill}`: creates the EXPENSE; MONTHLY and YEARLY roll `dueDate`; 409 `ALREADY_PAID` for a paid one-off bill, `BILL_STOPPED` for a subscription that's off |
 | POST | `/bills/:id/unpay` | — | `{data:bill}`: deletes that expense and restores `dueDate`; 409 `NOT_PAID` if there is nothing to undo |
 
 ### Tasks (F19 "To do")

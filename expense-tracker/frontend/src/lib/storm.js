@@ -4,8 +4,8 @@ import { daysAgo, daysUntil } from './dates.js';
 
 const CLIENT_LATE_DAYS = 7;
 
-/** True when a bill still needs paying (the Due & owed card's rule). */
-export const billUnpaid = (b) => !b.settled && !b.paidRecently;
+/** True when a bill still needs paying (the Due & owed card's rule). A subscription that's turned off doesn't. */
+export const billUnpaid = (b) => !b.settled && !b.paidRecently && !b.stoppedAt;
 
 /**
  * The two "late" storm rules, in order: a bill past due, a session unpaid over 7 days. Empty while

@@ -8,9 +8,8 @@ import { todayInputValue } from '../../lib/dates';
 import { useCreateBill } from './useDues';
 import '../quick-add/forms.css';
 
-
-// F18: a bill you pay on a date, once or every month. Mounted only while open, so it starts fresh.
-function BillForm({ onDone }) {
+// F18: a bill you pay on a date, once or every month or year; F33: a subscription is one that always repeats. Mounted only while open, so it starts fresh.
+function BillForm({ onDone, subscription }) {
   const create = useCreateBill();
   const [form, setForm] = useState(() => ({ title: '', amount: '', due: todayInputValue(), repeat: 'MONTHLY' }));
   const [errors, setErrors] = useState({});
@@ -20,14 +19,14 @@ function BillForm({ onDone }) {
     e.preventDefault();
     const amountPaise = rupeesToPaise(form.amount);
     const next = {};
-    if (!form.title.trim()) next.title = 'What is this bill? e.g. Rent';
+    if (!form.title.trim()) next.title = subscription ? 'What do you pay for? e.g. Netflix' : 'What is this bill? e.g. Rent';
     if (!amountPaise) next.amountPaise = 'Enter an amount like 18000';
-    if (!form.due) next.dueDate = 'Pick the date it is due';
+    if (!form.due) next.dueDate = subscription ? 'Pick the next renewal date' : 'Pick the date it is due';
     setErrors(next);
     if (Object.keys(next).length) return;
     create.mutate(
       // Due dates are calendar days: store them at noon IST so they never slip a day.
-      { title: form.title.trim(), amountPaise, dueDate: new Date(`${form.due}T12:00:00+05:30`).toISOString(), repeat: form.repeat },
+      { title: form.title.trim(), amountPaise, dueDate: new Date(`${form.due}T12:00:00+05:30`).toISOString(), repeat: form.repeat, subscription },
       { onSuccess: onDone, onError: (err) => setErrors(fieldErrors(err)) },
     );
   }
@@ -37,7 +36,7 @@ function BillForm({ onDone }) {
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field label="What is it" error={errors.title}>
-        {(props) => <input {...props} className="input" placeholder="Rent, phone recharge…" value={form.title} onChange={set('title')} maxLength={80} />}
+        {(props) => <input {...props} className="input" placeholder={subscription ? 'Netflix, cloud storage…' : 'Rent, phone recharge…'} value={form.title} onChange={set('title')} maxLength={80} />}
       </Field>
       <Field label="Amount" error={errors.amountPaise}>
         {(props) => (
@@ -48,14 +47,15 @@ function BillForm({ onDone }) {
         )}
       </Field>
       <div className="form__row">
-        <Field label="Due on" error={errors.dueDate}>
+        <Field label={subscription ? 'Next renewal' : 'Due on'} error={errors.dueDate}>
           {(props) => <input {...props} type="date" className="input" value={form.due} onChange={set('due')} />}
         </Field>
-        <Field label="Repeats">
+        <Field label={subscription ? 'Renews' : 'Repeats'}>
           {(props) => (
             <select {...props} className="input" value={form.repeat} onChange={set('repeat')}>
               <option value="MONTHLY">Every month</option>
-              <option value="NONE">Just once</option>
+              <option value="YEARLY">Every year</option>
+              {!subscription && <option value="NONE">Just once</option>}
             </select>
           )}
         </Field>
@@ -66,16 +66,16 @@ function BillForm({ onDone }) {
         </p>
       )}
       <Button type="submit" loading={create.isPending} className="form__submit">
-        Add bill
+        {subscription ? 'Add subscription' : 'Add bill'}
       </Button>
     </form>
   );
 }
 
-export default function AddBillModal({ open, onClose }) {
+export default function AddBillModal({ open, onClose, subscription = false }) {
   return (
-    <Modal open={open} onClose={onClose} title="Add a bill">
-      <BillForm onDone={onClose} />
+    <Modal open={open} onClose={onClose} title={subscription ? 'Add a subscription' : 'Add a bill'}>
+      <BillForm onDone={onClose} subscription={subscription} />
     </Modal>
   );
 }

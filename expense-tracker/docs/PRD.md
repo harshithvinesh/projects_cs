@@ -53,7 +53,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
 | Local run | Docker Compose: PostgreSQL 16, backend on :4000, frontend on :5173 | `docker-compose.yml` |
 
-**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F20–F28 below (F13, F18, F19, F29, F30, F34, F35 and the monthly budget part of F11 are built). The `transfer` type exists but nothing detects self-transfers yet.
+**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F20–F28 below (F13, F18, F19, F29, F30, F33, F34, F35 and the monthly budget part of F11 are built). The `transfer` type exists but nothing detects self-transfers yet.
 
 ## 4. Main user journeys
 
@@ -141,7 +141,7 @@ flowchart LR
 | F32 | **Loans and EMIs:** loan amount, rate, tenure, EMI due date; interest paid so far and what's left. **DECISION NEEDED:** scope (EMI reminders only, or a full amortisation table) | Next |
 | F34 | **Income target:** set what you want to keep after tax each month; the Overview shows billed against billing needed, pace, and how many more sessions that takes at your average fee. An estimate only, not tax advice. Spec: `docs/superpowers/specs/2026-12-10-income-target-design.md` | ✅ |
 | F35 | **Planned buys (Saving for):** plan bigger buys without blowing the budget: a price and buy-by month, a monthly set-aside the owner confirms, counted as committed on the Budget card; *Bought* records the expense once. Spec: `docs/superpowers/specs/2026-12-10-planned-buys-design.md` | ✅ |
-| F33 | **Subscriptions:** monthly and yearly repeats (OTT, phone, cloud) with a monthly total; builds on F18 bills. **DECISION NEEDED:** add a yearly repeat to bills, or a separate list | Next |
+| F33 | **Subscriptions:** what renews every month or year (OTT, phone, cloud) with its monthly and yearly total. **DECIDED (22 Dec 2026):** a subscription is a F18 bill with a mark, and bills got a yearly repeat; it can be turned off (not due, not in the budget) and on again. Turning it off here doesn't cancel it with the company, and the card says so. The card's drawing follows the mood (F30): taps, lollies, flowers, twigs, snowmen, lamps or plugs | ✅ |
 
 ### Non-functional
 - **Privacy:** every query is filtered by the logged-in user. No bank login or credentials are ever stored. Uploaded files are deleted once they've been processed.

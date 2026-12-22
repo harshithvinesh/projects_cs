@@ -37,12 +37,12 @@ const CLIENTS = [
 const FEES = [3000, 3500, 4000, 5000, 6000]; // ₹ per session
 
 // Regular payments, seeded as bills (F18) with their past monthly payments.
-// [title, category, method, rupees or [min, max], due day of month]
+// [title, category, method, rupees or [min, max], due day of month, subscription?]
 const RECURRING = [
   ['Rent', 'Rent', 'NETBANKING', 18000, 5],
-  ['Mobile recharge', 'Bills', 'UPI', 299, 9],
+  ['Mobile recharge', 'Bills', 'UPI', 299, 9, true],
   ['SIP – index fund', 'Investment', 'NETBANKING', 5000, 10],
-  ['Internet – fibre', 'Bills', 'UPI', 799, 12],
+  ['Internet – fibre', 'Bills', 'UPI', 799, 12, true],
   ['Electricity bill', 'Bills', 'NETBANKING', [900, 2200], 18],
 ];
 
@@ -92,10 +92,10 @@ async function seed() {
 
   // Bills first, so their past payments can use the bill fingerprint.
   const bills = [];
-  for (const [title, cat, method, rupees, dueDay] of RECURRING) {
+  for (const [title, cat, method, rupees, dueDay, subscription = false] of RECURRING) {
     const typical = Array.isArray(rupees) ? Math.round((rupees[0] + rupees[1]) / 2) : rupees;
     const bill = await prisma.bill.create({
-      data: { userId, title, amountPaise: typical * 100, dueDate: new Date(), repeat: 'MONTHLY', categoryId: category[cat], method },
+      data: { userId, title, amountPaise: typical * 100, dueDate: new Date(), repeat: 'MONTHLY', subscription, categoryId: category[cat], method },
     });
     bills.push({ bill, cat, method, rupees, dueDay, lastPaid: null });
   }
@@ -207,6 +207,14 @@ async function seed() {
       },
     });
   }
+
+  // A yearly subscription, and one turned off (F33).
+  await prisma.bill.createMany({
+    data: [
+      { userId, title: 'Website domain', amountPaise: 89900, dueDate: istDate(year, month + 3, 5, 9), repeat: 'YEARLY', subscription: true, categoryId: category.Bills, method: 'CARD' },
+      { userId, title: 'Movie streaming', amountPaise: 49900, dueDate: istDate(year, month + 1, 2, 9), subscription: true, stoppedAt: now, categoryId: category.Bills, method: 'CARD' },
+    ],
+  });
 
   // A purchase just now so the "Latest purchase" card is fresh.
   await prisma.transaction.create({

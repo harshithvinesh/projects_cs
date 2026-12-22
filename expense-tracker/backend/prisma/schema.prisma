@@ -62,6 +62,7 @@ enum ConsultationStatus {
 enum BillRepeat {
   NONE
   MONTHLY
+  YEARLY
 }
 
 enum ImportSource {
@@ -276,7 +277,7 @@ model ImportItem {
   @@index([createdAt])
 }
 
-// F18 "You pay": a payment made once or every month. See docs/DATABASE.md.
+// F18 "You pay": a payment made once, or every month or year; F33 subscriptions are bills too. See docs/DATABASE.md.
 model Bill {
   id                String         @id @default(uuid())
   userId            String
@@ -285,6 +286,8 @@ model Bill {
   amountPaise       Int
   dueDate           DateTime       @db.Timestamptz(3) // the next unpaid due date
   repeat            BillRepeat     @default(MONTHLY)
+  subscription      Boolean        @default(false) // F33: also shown as a tap on the Subscriptions card
+  stoppedAt         DateTime?      @db.Timestamptz(3) // F33: turned off, so not due until it is started again
   categoryId        String?
   category          Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   method            PaymentMethod?
