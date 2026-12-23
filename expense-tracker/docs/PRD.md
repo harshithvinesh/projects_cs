@@ -33,6 +33,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | TDS on income (F13) | TDS rate per client (default 10%), TDS per session (prefilled, editable); a paid session's income is fee − TDS; *TDS this FY* widget with a link to the income-tax portal; TDS in CSV export | `backend/src/modules/clients/`, `frontend/src/features/dashboard/TdsCard.jsx` |
 | Editable Overview (F29) | Edit layout: drag, resize, add/remove widgets (plus Top categories and vs a year ago); layout saved per account via `/api/dashboard/layout` (demo: this tab only); water effect in edit mode | `frontend/src/features/dashboard/board/`, `backend/src/modules/dashboard/` |
 | Roles (F31) | *Who are you?*: student, freelancer, salaried, several allowed; the first step after register (before the mood), a one-time prompt, and Settings → *Who you are*. Without the freelancer role the Clients page, Session in Add, *You're owed*, client numbers and the *Getting paid* setting are out of the way, and an Overview that was never arranged starts without *Target* and *TDS this FY*. Three switches in Settings turn Clients, Target and TDS on or off whatever the role. Picking student or salaried adds the *Pocket money* or *Salary* income category. Nothing is deleted, `/clients` still opens, and someone who already has clients keeps seeing them (demo: this tab only) | `backend/src/modules/auth/`, `frontend/src/features/roles/`, `frontend/src/app/useRoles.js`, `frontend/src/lib/roles.js` |
+| Business vs personal (F16) | *What your work made* on the Overview for freelancers: profit and two bags of what you bought; Work / Personal in the Add form, on each transaction and in *Sort expenses*; a switch in Settings; in the CSV export | `backend/src/lib/work.js`, `backend/src/modules/dashboard/`, `frontend/src/features/dashboard/WorkCard.jsx`, `WorkArt.jsx`, `frontend/src/features/transactions/SideSwitch.jsx` |
 | Loans and EMIs (F32) | *Your loans* on the Overview once one is added (Due & owed → + → *Add a loan*): six drawings to pick from, the bank's own EMI if it differs, EMIs already paid, every month in a table, paying extra as a what-if; paying the EMI there or under *You pay* is the same bill; in the CSV export | `backend/src/modules/loans/`, `backend/src/lib/loan.js`, `frontend/src/features/dashboard/LoansCard.jsx`, `LoanForm.jsx`, `LoanArt.jsx`, `loanScenes.jsx` |
 | Mood themes (F30) | Seven moods saved on the account (`PATCH /api/auth/preferences`); step 2 of register, a one-time prompt for older accounts, Settings → *Look and feel* with an effects switch; tint on five accents with no flash on load; a short weather effect on app open and after creating or marking paid (demo: this tab only) | `frontend/src/features/mood/`, `frontend/src/lib/moods.js`, `moodFx.js`, `celebrate.js`, `backend/src/modules/auth/` |
 | Summer sky (F30, Sunny) | On the Sunny mood, a flat hand-drawn sun with breathing rays sits at one spot in the free space beside the Overview's welcome text, with an ink cloud (chalk on dark, paper on light) over its lower left, a smaller one to its right, and by day three small marker-drawn birds flapping in place beside it. India time sets its look (deeper and dimmer from 16:30) and a moon in its real phase takes the same spot from 18:30 to 06:00. It never reacts to money. Edit layout water glints gold by day and silver at night. Still with effects off or reduced motion | `frontend/src/features/mood/SummerSky.jsx`, `sky.css`, `frontend/src/lib/sky.js`, `skyClock.js`, `frontend/src/features/dashboard/board/water.js` |
@@ -56,7 +57,7 @@ Typing every transaction by hand doesn't last, so the app has to **pull data in 
 | Tests | Vitest + Supertest, including user isolation | `backend/tests/`, `backend/src/modules/*/*.test.js` |
 | Local run | Docker Compose: PostgreSQL 16, backend on :4000, frontend on :5173 | `docker-compose.yml` |
 
-**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14–F17, F21–F28 below (F13, F18, F19, F20, F29, F30, F31, F32, F33, F34, F35 and the monthly budget part of F11 are built). The `transfer` type exists but nothing detects self-transfers yet.
+**Gaps:** no data import (statement, SMS, receipt), no AI, no Inbox screen, and Settings has only export and account deletion so far (categories and SMS setup come with F9), and F14, F15, F17, F21–F28 below (F13, F16, F18, F19, F20, F29, F30, F31, F32, F33, F34, F35 and the monthly budget part of F11 are built). The `transfer` type exists but nothing detects self-transfers yet.
 
 ## 4. Main user journeys
 
@@ -117,7 +118,7 @@ flowchart LR
 | F13 | **TDS on income:** a consultation records fee, TDS deducted (default 10%, section 194J, editable per client) and amount received. Year-end view to check against Form 26AS / AIS | ✅ |
 | F14 | **Indian financial year:** yearly views and totals run April–March (FY 2026–27), not calendar years | ✅ |
 | F15 | **Self-transfers and refunds:** moving money between my own accounts is a `TRANSFER` and never counts as earned or spent; refunds reduce spending instead of counting as income. Detected on import, editable | ✅ (with F8/F9) |
-| F16 | **Business vs personal:** every expense is tagged business or personal (category gives the default). Profit = earned − business spend. A freelancer feature (see F31) | ✅ |
+| F16 | **Business vs personal:** every transaction is work or personal: its category's side, unless you change that one. Profit = work income − work costs, so a salary or pocket money isn't in it. A freelancer feature (see F31). **DECIDED (23 Dec 2026):** what you had stays personal; three work categories are added (Software & hosting, Equipment, Client travel) | ✅ |
 
 *Consultant workflow*
 | # | Requirement | MVP |
@@ -174,7 +175,7 @@ Visual style: **Lab notebook** (dark editorial; see `docs/design/style-direction
 ## 8. Data (summary; details in DATABASE.md)
 
 User · Client · Consultation · Transaction · Category · PurchaseItem · ImportJob · ImportItem, plus **Bill** (F18), **Task** (F19), **Budget** (monthly budget, part of F11) **IncomeTarget** (F34), **PlannedBuy** with **SetAside** (F35), and **Invoice** (F20).
-New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not stored); Client `tdsRateBp`; Transaction `scope` (BUSINESS / PERSONAL, F16) and `isRefund` (F15).
+New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not stored); Client `tdsRateBp`; Category and Transaction `business` (F16) and `isRefund` (F15).
 **Sensitive:** amounts, merchant names, last 4 digits of the account number (from SMS), receipt images. The full account number, OTPs and balances are **never** stored.
 
 ## 9. Integrations
@@ -209,6 +210,6 @@ New fields: Consultation `tdsPaise` (received = fee − TDS, worked out, not sto
 - **ASSUMPTION:** F21 shows estimates only and links to the official income-tax portal; it never files or pays anything.
 - **DECIDED (Dec 2026):** moved from MongoDB to **PostgreSQL 16**, for foreign keys, real unique and CHECK constraints, and SQL reporting.
 - **DECISION NEEDED:** should the public demo let real users sign up, or only use a read-only demo account at first?
-- **DECIDED (Dec 2026):** order of the next features: mood themes (F30, built) → roles (F31, built) → loans and EMIs (F32, built) and subscriptions (F33, built) → business vs personal (F16, for freelancers).
+- **DECIDED (Dec 2026):** order of the next features: mood themes (F30, built) → roles (F31, built) → loans and EMIs (F32, built) and subscriptions (F33, built) → business vs personal (F16, for freelancers, built).
 - **ASSUMPTION:** single currency (INR); timezone Asia/Kolkata.
 - **ASSUMPTION:** a "consultation" is billed per session (not hourly or retainer).

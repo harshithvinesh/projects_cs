@@ -16,6 +16,7 @@ const {
 } = require('../../lib/dates');
 
 const { monthTarget } = require('../targets/targets.service');
+const { isWork } = require('../../lib/work');
 const { fyOf, fyMonthsLeft, ratesFor, neededBilling } = require('../../lib/tax');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -168,6 +169,50 @@ async function topCategories(userId, { from, to, limit }) {
     : [];
   const names = new Map(categories.map((c) => [c.id, c.name]));
   return top.map((t) => ({ categoryId: t.categoryId, name: names.get(t.categoryId) ?? 'Uncategorized', spentPaise: t.spentPaise }));
+}
+
+// Work vs personal for a period (PRD F16; default: this IST month). Profit counts work money only, so a salary
+// isn't in it; saved is everything earned minus everything spent. Items: largest first.
+async function workOverview(userId, range) {
+  const { from, to } = range.from && range.to ? range : currentIstMonth();
+  const [groups, categories] = await Promise.all([
+    prisma.transaction.groupBy({
+      by: ['type', 'business', 'categoryId'],
+      where: { userId, type: { in: ['INCOME', 'EXPENSE'] }, date: inRange(from, to) },
+      _sum: { amountPaise: true },
+    }),
+    prisma.category.findMany({ where: { userId }, select: { id: true, name: true, business: true } }),
+  ]);
+  const categoryOf = new Map(categories.map((c) => [c.id, c]));
+  const items = new Map(); // one per category and side
+  let earnedPaise = 0;
+  let otherIncomePaise = 0;
+  for (const g of groups) {
+    const category = categoryOf.get(g.categoryId);
+    const business = isWork({ ...g, category });
+    const paise = g._sum.amountPaise;
+    if (g.type === 'INCOME') {
+      if (business) earnedPaise += paise;
+      else otherIncomePaise += paise;
+      continue;
+    }
+    const key = `${g.categoryId}:${business}`;
+    const item = items.get(key) ?? { categoryId: g.categoryId, name: category?.name ?? 'Uncategorized', business, spentPaise: 0 };
+    item.spentPaise += paise;
+    items.set(key, item);
+  }
+  const list = [...items.values()].sort((a, b) => b.spentPaise - a.spentPaise || a.name.localeCompare(b.name));
+  const spent = (business) => list.reduce((sum, i) => sum + (i.business === business ? i.spentPaise : 0), 0);
+  const workPaise = spent(true);
+  const personalPaise = spent(false);
+  return {
+    earnedPaise,
+    workPaise,
+    personalPaise,
+    profitPaise: earnedPaise - workPaise,
+    savedPaise: earnedPaise + otherIncomePaise - workPaise - personalPaise,
+    items: list,
+  };
 }
 
 // ---------- Overview layout (one per account; null = default) ----------
@@ -383,4 +428,4 @@ async function targetOverview(userId, { keepPaise } = {}, now = new Date()) {
   };
 }
 
-module.exports = { targetOverview, summary, trend, latestPurchase, recentPurchases, topCategories, tdsTotals, yearOverview, getLayout, saveLayout, resetLayout };
+module.exports = { targetOverview, summary, trend, latestPurchase, recentPurchases, topCategories, workOverview, tdsTotals, yearOverview, getLayout, saveLayout, resetLayout };

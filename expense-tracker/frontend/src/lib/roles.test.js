@@ -20,10 +20,10 @@ test('in the demo tab, becoming a freelancer clears the Clients switch', () => {
   assert.equal(demoClientsOn(['FREELANCER'], ['FREELANCER', 'STUDENT'], false), false);
 });
 
-test('students and salaried people start without the income target and TDS cards', () => {
+test('students and salaried people start without the income target, TDS and work cards', () => {
   for (const roles of [['STUDENT'], ['SALARIED'], ['STUDENT', 'SALARIED']]) {
     const layout = defaultLayout(roles);
-    assert.ok(!ids(layout).includes('target') && !ids(layout).includes('tds'));
+    assert.ok(!ids(layout).includes('target') && !ids(layout).includes('tds') && !ids(layout).includes('work'));
     assert.ok(ids(layout).includes('budget') && ids(layout).includes('dues'));
   }
   assert.deepEqual(defaultLayout(['FREELANCER', 'STUDENT']), DEFAULT_LAYOUT);
@@ -48,10 +48,11 @@ test('switching a card off and on puts it back where it was', () => {
   assert.equal(restoreWidget(phone, 'tds').phone.at(-1), 'tds');
 });
 
-test('older layouts get the Loans card once, right under Subscriptions', () => {
-  const v5 = { v: 5, phone: ['subs', 'todo'], desktop: [{ id: 'subs', x: 0, y: 0, w: 12, h: 5 }, { id: 'todo', x: 0, y: 5, w: 4, h: 3 }] };
+test('older layouts get the Loans and Work cards once', () => {
+  const v5 = { v: 5, phone: ['target', 'subs', 'todo'], desktop: [{ id: 'target', x: 0, y: 0, w: 12, h: 3 }, { id: 'subs', x: 0, y: 3, w: 12, h: 5 }, { id: 'todo', x: 0, y: 8, w: 4, h: 3 }] };
   const now = repair(v5);
-  assert.deepEqual(rects(now).loans, [0, 5, 12, 5]);
-  assert.deepEqual(now.phone, ['subs', 'loans', 'todo']);
-  assert.ok(!ids(repair(removeWidget(now, 'loans'))).includes('loans')); // removed stays removed
+  assert.deepEqual(rects(now).work, [0, 3, 12, 5]); // under Target
+  assert.deepEqual(rects(now).loans, [0, 13, 12, 5]); // under Subscriptions
+  assert.deepEqual(now.phone, ['target', 'work', 'subs', 'loans', 'todo']);
+  for (const id of ['loans', 'work']) assert.ok(!ids(repair(removeWidget(now, id))).includes(id)); // removed stays removed
 });

@@ -53,6 +53,13 @@
   border-bottom: 1px solid var(--border);
   border-radius: 10px;
 }
+.tx__cat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
 .tx__cat--none {
   color: var(--text-muted);
   font-size: 12px;
@@ -108,6 +115,7 @@
   }
   .tx__cat {
     grid-area: cat;
+    justify-content: flex-start;
     justify-self: start;
   }
   .tx__delete {

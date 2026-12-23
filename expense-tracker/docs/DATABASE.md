@@ -9,7 +9,7 @@ Engine: **PostgreSQL 16** (Neon or Supabase in production, the `postgres:16-alpi
 - All timestamps are `timestamptz`. `ImportJob.counts` and `ImportItem.parsed` are `jsonb`, checked with zod in code.
 - Migrations live in `backend/prisma/migrations/`; tests run against a separate `expense_tracker_test` database (`backend/tests/database.test.js` checks the rules above).
 
-**Gaps:** no `Bill` / `Task` tables yet (F18, F19); business/personal fields (F16) not added; the legacy `Expense` table is still there.
+**Gaps:** no `Bill` / `Task` tables yet (F18, F19); the legacy `Expense` table is still there.
 
 ## 1. Rules
 - **Money = `Int` paise** (₹12.50 → `1250`). Never a Float. Formatting to ₹ happens only in the UI. (A 32-bit Int allows up to about ₹2.1 crore per transaction, which is enough.)
@@ -102,6 +102,7 @@ erDiagram
 | name | String | `@@unique([userId, name])` |
 | kind | enum `INCOME · EXPENSE` | |
 | color?, icon? | String | Lucide icon name |
+| business | Boolean, default false | F16: work or personal, for its transactions without a side of their own |
 | rules | String[] | Merchant keywords, e.g. `["SWIGGY","ZOMATO"]` |
 
 ### Transaction (replaces `Expense`)
@@ -118,6 +119,7 @@ erDiagram
 | accountLast4? | String(4) | From the SMS or statement |
 | source | enum `MANUAL · AI_TEXT · RECEIPT · STATEMENT · SMS` | |
 | refNo? | String | UPI or bank reference |
+| business | Boolean? | F16: work (true) or personal (false); null = its category's side. Without a category too, income is work and spending personal (`lib/work.js`, on both sides). Paying a repeating bill copies it from the last payment |
 | fingerprint | String | `@@unique([userId, fingerprint])` stops duplicates |
 | note? | String | |
 | createdAt, updatedAt | DateTime | |

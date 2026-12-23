@@ -98,10 +98,13 @@ async function payBill(userId, billId, now = new Date()) {
   if (bill.stoppedAt) throw new AppError('BILL_STOPPED', 409, 'This subscription is turned off');
 
   return prisma.$transaction(async (tx) => {
+    // A payment you marked as work or personal (F16) sets the side of the next one.
+    const last = bill.lastTransactionId && (await tx.transaction.findUnique({ where: { id: bill.lastTransactionId }, select: { business: true } }));
     const expense = await tx.transaction.create({
       data: {
         userId,
         type: 'EXPENSE',
+        business: last?.business,
         amountPaise: bill.amountPaise,
         date: now,
         title: bill.title,

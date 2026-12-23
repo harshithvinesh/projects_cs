@@ -9,6 +9,8 @@ import { useDeleteTransaction, useTransactionList } from './useTransactions';
 import RowTide from '../../components/ui/RowTide';
 import Highlight, { HighlightNote } from '../../components/ui/Highlight';
 import { useBiggestThisWeek } from '../dashboard/useDashboard';
+import { useRoles } from '../../app/useRoles';
+import SideSwitch from './SideSwitch';
 import { useTearDelete } from './useTearDelete';
 import '../../components/ui/tearOut.css';
 import './transactions.css';
@@ -33,6 +35,7 @@ function useDebounced(value, ms) {
 
 export default function TransactionsPage() {
   const { openQuickAdd } = useOutletContext();
+  const { clients } = useRoles(); // work or personal (F16) is a freelancer feature
   const [params, setParams] = useSearchParams();
   const type = TYPES.some(([t]) => t === params.get('type')) ? params.get('type') : '';
   const [search, setSearch] = useState(params.get('q') || '');
@@ -153,11 +156,14 @@ export default function TransactionsPage() {
                         )}
                       </p>
                     </div>
-                    {t.category || t.type === 'TRANSFER' ? (
-                      <span className="chip tx__cat">{t.category?.name || 'Transfer'}</span>
-                    ) : (
-                      <span className="tx__cat tx__cat--none">Uncategorised</span>
-                    )}
+                    <div className="tx__cat">
+                      {t.category || t.type === 'TRANSFER' ? (
+                        <span className="chip">{t.category?.name || 'Transfer'}</span>
+                      ) : (
+                        <span className="tx__cat--none">Uncategorised</span>
+                      )}
+                      {clients && t.type !== 'TRANSFER' && !t.fingerprint?.startsWith('consultation:') && <SideSwitch compact transaction={t} />}
+                    </div>
                     <p className={`tx__amount num tx__amount--${t.type.toLowerCase()}`}>
                       {t.id === biggest ? (
                         <Highlight>

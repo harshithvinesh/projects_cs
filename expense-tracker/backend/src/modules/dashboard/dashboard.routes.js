@@ -40,6 +40,11 @@ router.get('/categories', validate({ query: categoriesQuery }), async (req, res)
   res.json({ data: await service.topCategories(req.user.id, req.valid.query) });
 });
 
+// Work vs personal (F16): profit, and spending per category and side.
+router.get('/work', validate({ query: summaryQuery }), async (req, res) => {
+  res.json({ data: await service.workOverview(req.user.id, req.valid.query) });
+});
+
 router.get('/tds', validate({ query: tdsQuery }), async (req, res) => {
   res.json({ data: await service.tdsTotals(req.user.id, req.valid.query) });
 });

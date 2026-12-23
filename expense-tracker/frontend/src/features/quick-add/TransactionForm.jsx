@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { keys, transactionsApi } from '../../api';
+import { useRoles } from '../../app/useRoles';
+import { isWork } from '../../lib/work';
+import { SidePicker } from '../transactions/SideSwitch';
 import { useCategories } from './useCategories';
 import { errorMessage, fieldErrors } from '../../api/client';
 import Button from '../../components/ui/Button';
@@ -23,7 +26,8 @@ const METHODS = [
 export default function TransactionForm({ type, onDone }) {
   const queryClient = useQueryClient();
   const categories = useCategories();
-  const [form, setForm] = useState({ amount: '', title: '', categoryId: '', date: todayInputValue(), method: 'UPI' });
+  const { clients } = useRoles();
+  const [form, setForm] = useState({ amount: '', title: '', categoryId: '', date: todayInputValue(), method: 'UPI', business: null });
   const [errors, setErrors] = useState({});
 
   const save = useMutation({
@@ -49,6 +53,9 @@ export default function TransactionForm({ type, onDone }) {
   const set = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }));
   const options = (categories.data || []).filter((c) => c.kind === type);
 
+  // Work or personal (F16): the category's side until you pick one.
+  const work = isWork({ type, business: form.business, category: options.find((c) => c.id === form.categoryId) });
+
   function submit(e) {
     e.preventDefault();
     const amountPaise = rupeesToPaise(form.amount);
@@ -65,6 +72,7 @@ export default function TransactionForm({ type, onDone }) {
       title: form.title.trim(),
       date: dateInputToIso(form.date),
       method: form.method,
+      ...(form.business !== null && { business: form.business }),
       ...(form.categoryId && { categoryId: form.categoryId }),
     });
   }
@@ -129,6 +137,13 @@ export default function TransactionForm({ type, onDone }) {
           )}
         </Field>
       </div>
+
+      {type === 'EXPENSE' && clients && (
+        <div className="field">
+          <span className="field__label">For</span>
+          <SidePicker label="This expense" work={work} onChange={(business) => setForm((f) => ({ ...f, business }))} />
+        </div>
+      )}
 
       <Field label="Date" error={errors.date}>
         {(props) => (

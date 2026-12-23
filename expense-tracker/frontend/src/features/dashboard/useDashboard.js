@@ -30,6 +30,13 @@ export const useTopCategories = (params = {}, limit = 5) =>
     placeholderData: (previous) => previous,
   });
 
+// Work vs personal for a period (F16).
+export const useWork = (params = {}) =>
+  useQuery({
+    queryKey: [...keys.dashboard, 'work', params.from ?? 'month'],
+    queryFn: async () => (await dashboardApi.work(params)).data,
+  });
+
 // TDS clients deducted in a range (PRD F13); the widget asks for the current FY.
 export const useTds = (params) =>
   useQuery({

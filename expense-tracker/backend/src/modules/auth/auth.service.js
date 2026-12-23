@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../../config/prisma');
 const env = require('../../config/env');
 const AppError = require('../../lib/AppError');
-const { DEFAULT_CATEGORIES, ROLE_CATEGORIES } = require('../../lib/defaultCategories');
+const { DEFAULT_CATEGORIES, ROLE_CATEGORIES, WORK_CATEGORIES } = require('../../lib/defaultCategories');
 const { verifiedPrimaryEmail, clerkDisplayName } = require('../../lib/clerk');
 const { isDemoEmail, DEMO_EMAIL } = require('../../lib/demo');
 
@@ -153,13 +153,14 @@ async function updateProfile(userId, data) {
 }
 
 // Saving roles (F31), even none via Skip, records rolesChosenAt, so the question is asked only once.
-// Each newly picked role brings its income category. Becoming a freelancer clears the Clients switch;
+// Each newly picked role brings its income category, and freelancing the work categories (F16). Becoming a freelancer clears the Clients switch;
 // anyone else who already has clients keeps seeing them.
 const seesClients = (roles) => roles.length === 0 || roles.includes('FREELANCER');
 
 async function roleChanges(userId, current, roles) {
   const added = roles.filter((r) => !current.roles.includes(r));
   const categories = added.map((r) => ROLE_CATEGORIES[r]).filter(Boolean);
+  if (seesClients(roles) && (!current.rolesChosenAt || !seesClients(current.roles))) categories.push(...WORK_CATEGORIES);
   if (categories.length) {
     await prisma.category.createMany({ data: categories.map((c) => ({ ...c, rules: [], userId })), skipDuplicates: true });
   }
@@ -174,7 +175,7 @@ async function roleChanges(userId, current, roles) {
 async function updatePreferences(userId, { mood, effects, roles, clientsOn }) {
   const current = await prisma.user.findUnique({
     where: { id: userId },
-    select: { email: true, roles: true, clientsOn: true },
+    select: { email: true, roles: true, rolesChosenAt: true, clientsOn: true },
   });
   if (!current) throw new AppError('UNAUTHORIZED', 401, 'Account no longer exists');
   if (isDemoEmail(current.email)) throw DEMO_READ_ONLY();

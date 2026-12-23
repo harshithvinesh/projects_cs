@@ -13,6 +13,7 @@ import TargetCard from '../TargetCard';
 import SavingForCard from '../SavingForCard';
 import SubscriptionsCard from '../SubscriptionsCard';
 import LoansCard from '../LoansCard';
+import WorkCard from '../WorkCard';
 
 // Every widget the Overview board can show. ctx = { summary, range, period, openQuickAdd }.
 // Sizes live in layout.js (SIZES); ids must match WIDGET_IDS there and in the backend schema.
@@ -23,6 +24,7 @@ export const WIDGETS = {
   saving: { title: 'Saving for', hint: 'Bigger buys you set money aside for each month', render: () => <SavingForCard /> },
   subs: { title: 'Subscriptions', hint: 'What renews every month or year, and what it adds up to', render: () => <SubscriptionsCard /> },
   loans: { title: 'Loans', hint: 'How much of what you bought on EMI is yours. Shows once you add a loan', render: () => <LoansCard /> },
+  work: { title: 'Work and personal', hint: 'What your work makes after its own costs', render: ({ period, range }) => <WorkCard key={period} period={period} range={range} /> },
   earned: {
     title: 'Earned',
     hint: 'Money in this period, vs the one before',
