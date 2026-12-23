@@ -6,6 +6,7 @@ import { errorMessage, fieldErrors } from '../../api/client';
 import { rupeesToPaise } from '../../lib/money';
 import { todayInputValue } from '../../lib/dates';
 import { useCreateBill } from './useDues';
+import LoanForm from './LoanForm';
 import '../quick-add/forms.css';
 
 // F18: a bill you pay on a date, once or every month or year; F33: a subscription is one that always repeats. Mounted only while open, so it starts fresh.
@@ -73,9 +74,29 @@ function BillForm({ onDone, subscription }) {
 }
 
 export default function AddBillModal({ open, onClose, subscription = false }) {
+  const [loan, setLoan] = useState(false); // a loan (F32) is added from here too
+  const close = () => {
+    setLoan(false);
+    onClose();
+  };
+  if (loan) {
+    return (
+      <Modal open={open} onClose={close} title="Add a loan">
+        <LoanForm onDone={close} />
+      </Modal>
+    );
+  }
   return (
-    <Modal open={open} onClose={onClose} title={subscription ? 'Add a subscription' : 'Add a bill'}>
-      <BillForm onDone={onClose} subscription={subscription} />
+    <Modal open={open} onClose={close} title={subscription ? 'Add a subscription' : 'Add a bill'}>
+      {!subscription && (
+        <p className="field__hint">
+          Paying something off in EMIs?{' '}
+          <button type="button" className="link-btn" onClick={() => setLoan(true)}>
+            Add a loan
+          </button>
+        </p>
+      )}
+      <BillForm onDone={close} subscription={subscription} />
     </Modal>
   );
 }

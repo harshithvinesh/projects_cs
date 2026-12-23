@@ -29,7 +29,7 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 ### Account (F12: export and delete)
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` \| `targets` \| `planned-buys` \| `set-asides` \| `invoices` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
+| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` \| `targets` \| `planned-buys` \| `set-asides` \| `invoices` \| `loans` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
 | DELETE | `/account` | Clerk or demo cookie | JSON `{email}`: the account's current synced email typed to confirm | 204, demo cookie cleared. Deletes the PostgreSQL `User` row first (every table cascades), then deletes the Clerk user (Clerk failures are logged anonymously and do not fail the response) | 400 (`email` field error), 403 `DEMO_READ_ONLY` for the demo account, 429 |
 
 ### Transactions
@@ -62,6 +62,17 @@ Deleting a consultation's income transaction directly sets that consultation bac
 | DELETE | `/bills/:id` | — | 204 (an expense already created by paying is kept) |
 | POST | `/bills/:id/pay` | — | `{data:bill}`: creates the EXPENSE; MONTHLY and YEARLY roll `dueDate`; 409 `ALREADY_PAID` for a paid one-off bill, `BILL_STOPPED` for a subscription that's off |
 | POST | `/bills/:id/unpay` | — | `{data:bill}`: deletes that expense and restores `dueDate`; 409 `NOT_PAID` if there is nothing to undo |
+
+A loan's EMI (F32) is a bill with `loanId` set. Paying or undoing it moves the loan too, the last EMI leaves it `settled`, and PATCH or DELETE on it is 409 `LOAN_BILL`: delete the loan instead.
+
+### Loans (F32)
+| Method | Path | Request / Query | Response |
+|---|---|---|---|
+| GET | `/loans` | — | `{data:[loan]}`, oldest first, each with its `bill` (the next EMI) |
+| POST | `/loans` | `{name, kind: LAPTOP\|PHONE\|BIKE\|DEGREE\|HOME\|OTHER, amountPaise, rateBp, months, paid?, emiPaise?, dueDate}` | 201 `{data:loan}` and its monthly bill. ₹1,000 to ₹2 crore, 0–50%, 1–360 months, `paid` less than the months. `emiPaise` (the bank's own) must be within 5% of what the numbers give; `months` comes back as the real number of EMIs. EMIs already `paid` create no expenses |
+| DELETE | `/loans/:id` | — | 204; its bill goes too, expenses from paid EMIs are kept |
+
+Paying an EMI is `POST /bills/:id/pay` with the loan's `bill.id`.
 
 ### Tasks (F19 "To do")
 | Method | Path | Request / Query | Response |

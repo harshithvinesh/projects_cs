@@ -69,6 +69,12 @@ export const billsApi = {
   unpay: (id) => post(`/bills/${id}/unpay`),
 };
 
+export const loansApi = {
+  list: () => get('/loans'),
+  create: (body) => post('/loans', body),
+  remove: (id) => del(`/loans/${id}`),
+};
+
 export const tasksApi = {
   list: (params) => get('/tasks', params),
   create: (body) => post('/tasks', body),
@@ -108,6 +114,7 @@ export const keys = {
   invoices: ['invoices'],
   transactions: ['transactions'],
   bills: ['bills'],
+  loans: ['loans'],
   tasks: ['tasks'],
   budgets: ['budgets'],
   targets: ['targets'],

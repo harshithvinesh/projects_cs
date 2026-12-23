@@ -2,6 +2,7 @@ const prisma = require('../../config/prisma');
 const AppError = require('../../lib/AppError');
 const { toCsv, rupees } = require('../../lib/csv');
 const { istDateTime, istDayKey } = require('../../lib/dates');
+const { schedule } = require('../../lib/loan');
 const { isDemoEmail } = require('../../lib/demo');
 const { log, errorFields } = require('../../lib/logger');
 const { listAll: listAllInvoices } = require('../invoices/invoices.service');
@@ -117,6 +118,25 @@ const EXPORTS = {
         { header: 'method', value: (b) => b.method },
         { header: 'last_paid_ist', value: (b) => istDateTime(b.lastPaidAt) },
         { header: 'note', value: (b) => b.note },
+      ],
+      rows,
+    );
+  },
+
+  async loans(userId) {
+    const rows = await prisma.loan.findMany({ where: { userId }, include: { bill: true }, orderBy: { createdAt: 'asc' } });
+    const left = (l) => (l.paid ? schedule(l)[l.paid - 1].left : l.amountPaise);
+    return toCsv(
+      [
+        { header: 'name', value: (l) => l.name },
+        { header: 'kind', value: (l) => l.kind },
+        { header: 'amount_inr', value: (l) => rupees(l.amountPaise) },
+        { header: 'rate_pct', value: (l) => (l.rateBp / 100).toFixed(2) },
+        { header: 'emi_inr', value: (l) => rupees(l.emiPaise) },
+        { header: 'emis', value: (l) => l.months },
+        { header: 'emis_paid', value: (l) => l.paid },
+        { header: 'left_inr', value: (l) => rupees(left(l)) },
+        { header: 'next_due_ist', value: (l) => (l.paid < l.months ? istDateTime(l.bill.dueDate) : '') },
       ],
       rows,
     );

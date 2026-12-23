@@ -47,3 +47,11 @@ test('switching a card off and on puts it back where it was', () => {
   const phone = { ...removeWidget(repair(DEFAULT_LAYOUT), 'tds'), phone: ['todo', 'budget'] };
   assert.equal(restoreWidget(phone, 'tds').phone.at(-1), 'tds');
 });
+
+test('older layouts get the Loans card once, right under Subscriptions', () => {
+  const v5 = { v: 5, phone: ['subs', 'todo'], desktop: [{ id: 'subs', x: 0, y: 0, w: 12, h: 5 }, { id: 'todo', x: 0, y: 5, w: 4, h: 3 }] };
+  const now = repair(v5);
+  assert.deepEqual(rects(now).loans, [0, 5, 12, 5]);
+  assert.deepEqual(now.phone, ['subs', 'loans', 'todo']);
+  assert.ok(!ids(repair(removeWidget(now, 'loans'))).includes('loans')); // removed stays removed
+});

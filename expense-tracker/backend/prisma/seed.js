@@ -9,6 +9,7 @@ require('../src/config/env');
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/config/prisma');
 const { DEFAULT_CATEGORIES } = require('../src/lib/defaultCategories');
+const { createLoan } = require('../src/modules/loans/loans.service');
 const { toIstFields, istMonthStart, istDayKey, IST_OFFSET_MS } = require('../src/lib/dates');
 
 const { DEMO_EMAIL } = require('../src/lib/demo');
@@ -219,6 +220,9 @@ async function seed() {
     ],
   });
 
+  // A laptop on EMI (F32), due next month and part paid off before it was added here.
+  await createLoan(userId, { name: 'Laptop', kind: 'LAPTOP', amountPaise: 6_000_000, rateBp: 1400, months: 12, paid: 4, dueDate: istDate(year, month + 1, 7, 9) });
+
   // A purchase just now so the "Latest purchase" card is fresh.
   await prisma.transaction.create({
     data: {
@@ -259,7 +263,7 @@ async function seed() {
     data: { userId, name: 'New phone', pricePaise: 4_500_000, buyBy: monthKey(5), categoryId: category.Shopping },
   });
 
-  return { email: DEMO_EMAIL, clients: clients.length, sessions: sessionsMade, expenses: spends, bills: bills.length, tasks: 5, plannedBuys: 2 };
+  return { email: DEMO_EMAIL, clients: clients.length, sessions: sessionsMade, expenses: spends, bills: bills.length, tasks: 5, plannedBuys: 2, loans: 1 };
 }
 
 seed()

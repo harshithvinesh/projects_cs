@@ -22,7 +22,8 @@ import MonthPageTurn from "./MonthPageTurn";
 import Board from "./board/Board";
 import { BudgetDraftProvider } from "./BudgetDraftContext";
 import { useLayout } from "./board/useLayout";
-import { compact, repair } from "./board/layout";
+import { compact, removeWidget, repair } from "./board/layout";
+import { useLoans } from "./useDues";
 import Button from "../../components/ui/Button";
 import { errorMessage } from "../../api/client";
 import { SeasonPlus, TintTide } from "../mood/TintMoments";
@@ -46,6 +47,12 @@ export default function DashboardPage() {
   const [draft, setDraft] = useState(null);
   const [wantsReset, setWantsReset] = useState(false);
   const editing = draft !== null;
+  // The Loans card (F32) keeps its place but shows only once there is a loan, or an error to retry.
+  const loans = useLoans();
+  const shown =
+    loans.isError || loans.data?.length
+      ? saved.layout
+      : removeWidget(saved.layout, "loans");
 
   const startEditing = () => {
     saved.clearError();
@@ -210,7 +217,7 @@ export default function DashboardPage() {
           </p>
         )}
         <Board
-          layout={draft ?? saved.layout}
+          layout={draft ?? shown}
           editing={editing}
           onChange={change}
           ctx={{ summary, range, period, openQuickAdd }}

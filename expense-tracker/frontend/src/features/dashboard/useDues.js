@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { billsApi, keys, tasksApi } from '../../api';
+import { billsApi, keys, loansApi, tasksApi } from '../../api';
 import { celebrate } from '../../lib/celebrate';
 
 // ---------- bills (F18 "You pay") ----------
 export const useBills = () => useQuery({ queryKey: keys.bills, queryFn: async () => (await billsApi.list()).data });
 
-// Paying creates (and undo removes) an expense, so every money view refreshes.
+// Paying creates (and undo removes) an expense, so every money view refreshes. The promise lasts until the bills
+// and loans are fresh, so the button that pays stays off and a second click can't pay the next month too.
 function useRefreshMoney() {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of [keys.bills, keys.dashboard, keys.transactions]) queryClient.invalidateQueries({ queryKey: key });
+    for (const key of [keys.dashboard, keys.transactions]) queryClient.invalidateQueries({ queryKey: key });
+    return Promise.all([keys.bills, keys.loans].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   };
 }
 
@@ -52,6 +54,22 @@ export function useSubscriptionMutations() {
   });
   const remove = useMutation({ mutationFn: (id) => billsApi.remove(id), onSuccess: refresh });
   return { turn, remove };
+}
+
+// ---------- loans (F32): each owns a monthly bill, its EMI ----------
+export const useLoans = () => useQuery({ queryKey: keys.loans, queryFn: async () => (await loansApi.list()).data });
+
+export function useLoanMutations() {
+  const refresh = useRefreshMoney();
+  const create = useMutation({
+    mutationFn: async (body) => (await loansApi.create(body)).data,
+    onSuccess: () => {
+      celebrate();
+      return refresh();
+    },
+  });
+  const remove = useMutation({ mutationFn: (id) => loansApi.remove(id), onSuccess: refresh });
+  return { create, remove };
 }
 
 // ---------- tasks (F19 "To do") ----------
