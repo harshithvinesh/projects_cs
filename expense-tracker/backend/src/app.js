@@ -14,6 +14,7 @@ const categoryRoutes = require('./modules/categories/categories.routes');
 const { clientRoutes, consultationRoutes } = require('./modules/clients/clients.routes');
 const dashboardRoutes = require('./modules/dashboard/dashboard.routes');
 const billRoutes = require('./modules/bills/bills.routes');
+const loanRoutes = require('./modules/loans/loans.routes');
 const taskRoutes = require('./modules/tasks/tasks.routes');
 const budgetRoutes = require('./modules/budgets/budgets.routes');
 const targetRoutes = require('./modules/targets/targets.routes');
@@ -73,6 +74,7 @@ function createApp({ extraRoutes, limits, clerk } = {}) {
   app.use('/api/consultations', consultationRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/bills', billRoutes);
+  app.use('/api/loans', loanRoutes);
   app.use('/api/tasks', taskRoutes);
   app.use('/api/budgets', budgetRoutes);
   app.use('/api/income-targets', targetRoutes);

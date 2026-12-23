@@ -128,6 +128,7 @@ model User {
   plannedBuys   PlannedBuy[]
   setAsides     SetAside[]
   invoices      Invoice[]
+  loans         Loan[]
 }
 
 // Legacy — migrated into Transaction by prisma/migrate-expenses.js, removed after the frontend switches.
@@ -311,10 +312,40 @@ model Bill {
   lastPaidDue       DateTime?      @db.Timestamptz(3) // the due date the last payment covered (for undo)
   lastTransactionId String?        @unique
   lastTransaction   Transaction?   @relation(fields: [lastTransactionId], references: [id], onDelete: SetNull)
+  loan              Loan? // F32: this bill is that loan's EMI
   createdAt         DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([userId, dueDate])
+}
+
+enum LoanKind {
+  LAPTOP
+  PHONE
+  BIKE
+  DEGREE
+  HOME
+  OTHER
+}
+
+// F32: a loan and how many of its EMIs are paid. Its bill is the next EMI. See docs/DATABASE.md.
+model Loan {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  billId      String   @unique
+  bill        Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  name        String   @db.VarChar(40)
+  kind        LoanKind // which drawing
+  amountPaise Int
+  rateBp      Int // interest a year, 1050 = 10.5%
+  months      Int // how many EMIs in all
+  emiPaise    Int
+  paid        Int // EMIs paid, 0 to months (CHECK in the migration)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
 }
 
 // Monthly budget (docs/superpowers/specs/2026-12-05-budget-weather-design.md). One row per IST month the

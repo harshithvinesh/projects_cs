@@ -47,7 +47,7 @@ describe('dashboard layout', () => {
       { ...LAYOUT, desktop: [item('earned', 0, 0, 4, 2), item('earned', 4, 0, 4, 2)] },
       { ...LAYOUT, desktop: [item('earned', 10, 0, 4, 2)] },
       { ...LAYOUT, desktop: [item('earned', 0, 0, 4, 13)] },
-      { ...LAYOUT, v: 6 },
+      { ...LAYOUT, v: 7 },
       { ...LAYOUT, phone: ['earned'] },
       { ...LAYOUT, desktop: Array.from({ length: 31 }, (_, i) => item('earned', 0, i, 4, 1)) },
     ];
@@ -74,6 +74,12 @@ describe('dashboard layout', () => {
     const v5 = { v: 5, desktop: [item('subs', 0, 0, 12, 6)], phone: ['subs'] };
     expect((await request(app).put('/api/dashboard/layout').set(me.auth).send(v5)).status).toBe(200);
     expect((await request(app).get('/api/dashboard/layout').set(me.auth)).body.data).toEqual(v5);
+  });
+
+  it('accepts a v6 layout with the Loans card', async () => {
+    const v6 = { v: 6, desktop: [item('loans', 0, 0, 12, 6)], phone: ['loans'] };
+    expect((await request(app).put('/api/dashboard/layout').set(me.auth).send(v6)).status).toBe(200);
+    expect((await request(app).get('/api/dashboard/layout').set(me.auth)).body.data).toEqual(v6);
   });
 
   it('accepts the TDS widget', async () => {

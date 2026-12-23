@@ -25,6 +25,7 @@ const EXPORTS = [
   { dataset: 'clients', label: 'Clients', hint: 'With session count, paid and unpaid totals' },
   { dataset: 'invoices', label: 'Invoices', hint: 'Number, client, amount, TDS, paid or not' },
   { dataset: 'bills', label: 'Bills', hint: 'Next due date, repeat, last paid' },
+  { dataset: 'loans', label: 'Loans', hint: 'Amount, rate, EMI, EMIs paid, what is left' },
   { dataset: 'tasks', label: 'To-dos', hint: 'Open and done' },
   { dataset: 'categories', label: 'Categories', hint: 'Names and merchant keywords' },
 ];

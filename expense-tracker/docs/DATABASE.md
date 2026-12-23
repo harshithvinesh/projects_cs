@@ -37,6 +37,8 @@ erDiagram
   ImportItem |o--o| Transaction : "becomes"
   User ||--o{ Bill : pays
   Bill |o--o| Transaction : "last paid by"
+  User ||--o{ Loan : owes
+  Loan ||--|| Bill : "next EMI"
   User ||--o{ Task : "to do"
   Client |o--o{ Task : "about"
   User ||--o{ Budget : sets
@@ -173,6 +175,23 @@ A payment you make on a date, once or every month or year (rent, recharge). F33 
 | note, createdAt, updatedAt | | |
 
 **Paying** creates an EXPENSE transaction (fingerprint `bill:<id>:<due yyyy-mm-dd IST>`, so paying the same due twice is impossible), stores it in `lastTransactionId`, and either rolls `dueDate` forward one month (MONTHLY) or year (YEARLY), or leaves it (NONE, now paid). **Undo** deletes that transaction and puts `dueDate` back. **Starting a stopped subscription** moves a past `dueDate` to the first renewal from today on. Index: `(userId, dueDate)`.
+
+### Loan (F32)
+A loan being paid off in EMIs. It owns one monthly Bill, the next EMI, so *You pay*, the budget and the late-bill weather need nothing extra.
+
+| Field | Type | Notes |
+|---|---|---|
+| id, userId | uuid | Owned by the user (cascade) |
+| billId | uuid unique → Bill | Cascade: deleting the loan deletes its bill |
+| name | varchar(40) | The bill is called "<name> EMI" |
+| kind | enum `LAPTOP · PHONE · BIKE · DEGREE · HOME · OTHER` | Which drawing |
+| amountPaise, emiPaise | Int > 0 | CHECK in the database |
+| rateBp | Int ≥ 0 | Interest a year: 1050 = 10.5% |
+| months | Int | How many EMIs in all |
+| paid | Int | EMIs paid; CHECK 0 to `months` |
+| createdAt, updatedAt | | |
+
+Interest and what's left are never stored: `schedule()` in `backend/src/lib/loan.js` (and its copy in `frontend/src/lib/loan.js`) works them out, with interest on the balance each month, rounded to the paisa, and the last EMI settling the rest. **Paying** the bill adds 1 to `paid` and gives the bill the next EMI's amount; the last one sets its `repeat` to NONE, which makes it settled. **Undo** reverses both. Deleting the expense by hand doesn't change `paid`. Index: `(userId, createdAt)`.
 
 ### Task (F19 "To do")
 Deliberately small: no statuses, tags or boards.

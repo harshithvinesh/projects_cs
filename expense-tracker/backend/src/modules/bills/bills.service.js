@@ -1,25 +1,41 @@
 const prisma = require('../../config/prisma');
 const AppError = require('../../lib/AppError');
 const { findOwned } = require('../../lib/common');
+const { schedule } = require('../../lib/loan');
 const { addIstMonth, istDayKey } = require('../../lib/dates');
 
 // F18 "You pay". Paying a bill creates a real EXPENSE transaction, so the dashboard's
 // "Spent" includes it; undo removes that expense again. See docs/DATABASE.md (Bill).
 
-const withCategory = { category: { select: { id: true, name: true } } };
+const withLinks = { category: { select: { id: true, name: true } }, loan: true };
 const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
 
 const REPEAT_MONTHS = { MONTHLY: 1, YEARLY: 12 };
 
 // A one-off bill is settled once paid; a repeating one is never "done", it just moves on.
-const isSettled = (bill) => bill.repeat === 'NONE' && Boolean(bill.lastTransactionId);
+// A loan's EMI (F32) repeats until the last one is paid, which makes it a settled one-off.
+const isSettled = (bill) => bill.repeat === 'NONE' && Boolean(bill.lastTransactionId || bill.loan);
 
-function present(bill, now = new Date()) {
+function present({ loan, ...bill }, now = new Date()) {
   return {
     ...bill,
-    settled: isSettled(bill),
+    loanId: loan?.id ?? null,
+    settled: isSettled({ ...bill, loan }),
     paidRecently: Boolean(bill.lastTransactionId && bill.lastPaidAt && now - bill.lastPaidAt < RECENT_MS),
   };
+}
+
+// How a payment (+1) or its undo (-1) moves the loan behind a bill, and what that makes the bill.
+async function moveLoan(tx, { loan }, step) {
+  if (!loan) return {};
+  const paid = loan.paid + step;
+  await tx.loan.update({ where: { id: loan.id }, data: { paid } });
+  if (paid === loan.months) return { repeat: 'NONE' };
+  return { repeat: 'MONTHLY', amountPaise: schedule(loan)[paid].pay };
+}
+
+function notLoan(bill) {
+  if (bill.loan) throw new AppError('LOAN_BILL', 409, "This is a loan's EMI. Change it on the loan instead.");
 }
 
 async function ownedCategoryId(userId, categoryId) {
@@ -28,7 +44,7 @@ async function ownedCategoryId(userId, categoryId) {
 }
 
 async function listBills(userId) {
-  const rows = await prisma.bill.findMany({ where: { userId }, include: withCategory, orderBy: [{ dueDate: 'asc' }, { id: 'asc' }] });
+  const rows = await prisma.bill.findMany({ where: { userId }, include: withLinks, orderBy: [{ dueDate: 'asc' }, { id: 'asc' }] });
   const now = new Date();
   // Still to pay first (soonest due on top), then settled one-off bills.
   return rows.map((b) => present(b, now)).sort((a, b) => Number(a.settled) - Number(b.settled));
@@ -47,36 +63,37 @@ function nextRenewal(dueDate, repeat, now) {
   return next;
 }
 
-async function createBill(userId, data) {
+async function createBill(userId, data, db = prisma) {
   checkSubscription(data);
   let categoryId = await ownedCategoryId(userId, data.categoryId);
   if (!categoryId && data.categoryId === undefined) {
-    const bills = await prisma.category.findFirst({ where: { userId, name: 'Bills' } });
+    const bills = await db.category.findFirst({ where: { userId, name: 'Bills' } });
     categoryId = bills?.id ?? null;
   }
-  const bill = await prisma.bill.create({ data: { ...data, categoryId, userId }, include: withCategory });
+  const bill = await db.bill.create({ data: { ...data, categoryId, userId }, include: withLinks });
   return present(bill);
 }
 
 async function updateBill(userId, billId, { stopped, ...data }, now = new Date()) {
-  const bill = await findOwned(prisma.bill, userId, billId);
+  const bill = await findOwned(prisma.bill, userId, billId, { include: withLinks });
+  notLoan(bill);
   if (stopped !== undefined) data.stoppedAt = stopped ? (bill.stoppedAt ?? now) : null;
   const next = { ...bill, ...data };
   checkSubscription(next);
   // Started again: renewals missed while it was off were never owed.
   if (bill.stoppedAt && !next.stoppedAt) data.dueDate = nextRenewal(next.dueDate, next.repeat, now);
   if (data.categoryId) await ownedCategoryId(userId, data.categoryId);
-  return present(await prisma.bill.update({ where: { id: billId }, data, include: withCategory }));
+  return present(await prisma.bill.update({ where: { id: billId }, data, include: withLinks }));
 }
 
 async function removeBill(userId, billId) {
-  await findOwned(prisma.bill, userId, billId);
+  notLoan(await findOwned(prisma.bill, userId, billId, { include: withLinks }));
   // Money already paid stays recorded as an expense.
   await prisma.bill.delete({ where: { id: billId } });
 }
 
 async function payBill(userId, billId, now = new Date()) {
-  const bill = await findOwned(prisma.bill, userId, billId);
+  const bill = await findOwned(prisma.bill, userId, billId, { include: withLinks });
   if (isSettled(bill)) throw new AppError('ALREADY_PAID', 409, 'This bill is already paid');
   if (bill.stoppedAt) throw new AppError('BILL_STOPPED', 409, 'This subscription is turned off');
 
@@ -95,33 +112,36 @@ async function payBill(userId, billId, now = new Date()) {
         fingerprint: `bill:${bill.id}:${istDayKey(bill.dueDate)}`,
       },
     });
+    const moved = await moveLoan(tx, bill, 1);
+    const repeat = moved.repeat ?? bill.repeat;
     const updated = await tx.bill.update({
       where: { id: bill.id },
       data: {
+        ...moved,
         lastPaidAt: now,
         lastPaidDue: bill.dueDate,
         lastTransactionId: expense.id,
-        dueDate: bill.repeat === 'NONE' ? bill.dueDate : addIstMonth(bill.dueDate, REPEAT_MONTHS[bill.repeat]),
+        dueDate: repeat === 'NONE' ? bill.dueDate : addIstMonth(bill.dueDate, REPEAT_MONTHS[repeat]),
       },
-      include: withCategory,
+      include: withLinks,
     });
     return present(updated, now);
   });
 }
 
 async function unpayBill(userId, billId) {
-  const bill = await findOwned(prisma.bill, userId, billId);
+  const bill = await findOwned(prisma.bill, userId, billId, { include: withLinks });
   if (!bill.lastPaidDue) throw new AppError('NOT_PAID', 409, 'There is no payment to undo');
 
   return prisma.$transaction(async (tx) => {
     if (bill.lastTransactionId) await tx.transaction.deleteMany({ where: { id: bill.lastTransactionId, userId } });
     const updated = await tx.bill.update({
       where: { id: bill.id },
-      data: { dueDate: bill.lastPaidDue, lastPaidAt: null, lastPaidDue: null, lastTransactionId: null },
-      include: withCategory,
+      data: { ...(await moveLoan(tx, bill, -1)), dueDate: bill.lastPaidDue, lastPaidAt: null, lastPaidDue: null, lastTransactionId: null },
+      include: withLinks,
     });
     return present(updated);
   });
 }
 
-module.exports = { listBills, createBill, updateBill, removeBill, payBill, unpayBill };
+module.exports = { present, listBills, createBill, updateBill, removeBill, payBill, unpayBill };

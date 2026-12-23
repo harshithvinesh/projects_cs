@@ -1,0 +1,228 @@
+/* Loans card (F32, demo: docs/design/mood-demos/loans.html). Tokens only. */
+.loans {
+  container-type: inline-size;
+}
+.loan {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-4) var(--sp-6);
+  overflow-y: auto;
+}
+.loan p,
+.loan-extra p,
+.loan-sum {
+  margin: 0;
+}
+
+/* The drawing (loanScenes.jsx): a filled shape, dashed pencil over it, and the inked copy clipped to your share */
+.loan-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.loan-art .la-tint {
+  fill: var(--tint);
+}
+.loan-art--classic .la-tint {
+  fill: color-mix(in srgb, var(--tint) 28%, var(--surface));
+}
+.loan-art .la-bg {
+  fill: var(--surface);
+}
+.loan-art .la-line {
+  stroke-width: 1.4;
+  opacity: 0.55;
+}
+.loan-art .la-shape * {
+  fill: var(--surface);
+  stroke: none;
+}
+.loan-art .la-shape .la-tint {
+  fill: color-mix(in srgb, var(--tint) 16%, var(--surface));
+}
+.loan-art .la-sketch * {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.3;
+  stroke-dasharray: 3 4;
+}
+.loan-art .la-save {
+  stroke: var(--tint);
+  stroke-dasharray: 3 4;
+}
+
+.loan .loan-art {
+  max-height: 230px; /* fits the card's five rows, also with the row of loans on top */
+}
+
+.loan__caption {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.loan__caption b {
+  color: var(--text);
+  font-weight: 500;
+}
+.loan__info {
+  min-width: 0;
+}
+.loan__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--sp-3);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.loan__name span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 17px;
+}
+.loan__left {
+  font-size: 38px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.loan__left .num + em {
+  color: var(--text-muted);
+  font-size: 0.62em;
+}
+.loan__facts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0;
+  padding: var(--sp-3) 0;
+  border-block: 1px solid var(--border);
+}
+.loan__facts dt {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.loan__facts dd {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.loan__due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+}
+.loan__due p {
+  flex: 1 1 130px;
+}
+.loan__due b {
+  display: block;
+  font-size: 18px;
+  font-weight: 400;
+}
+.loan__due p span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.loan__due p .is-late {
+  color: var(--negative);
+}
+.loan__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-4);
+  padding-top: var(--sp-2);
+}
+.loan__more .link-btn {
+  min-height: 36px;
+  font-size: 13px;
+}
+@container (max-width: 700px) {
+  .loan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Dialogs */
+.loan-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.loan-sum {
+  min-height: 1.5em;
+  color: var(--text-muted);
+}
+.loan-sum b {
+  color: var(--text);
+  font-weight: 500;
+}
+.loan-extra {
+  display: grid;
+  gap: var(--sp-4);
+}
+.loan-extra__amount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.loan-extra__amount input[type='range'] {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--tint);
+}
+.loan-extra__says {
+  min-height: 2.8em;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.loan-extra__says em {
+  color: var(--tint);
+}
+.loan-months {
+  max-height: 60vh;
+  padding-right: var(--sp-3); /* room for the scrollbar */
+  overflow: auto;
+}
+.loan-months table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.loan-months th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.loan-months :is(th, td) {
+  padding: var(--sp-2) 0 var(--sp-2) var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+.loan-months :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.loan-months .is-paid td {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.loan-months .is-next td {
+  color: var(--tint);
+}
