@@ -11,6 +11,7 @@ import RolePicker from './RolePicker';
 const CARDS = [
   { id: 'target', label: 'Income target', hint: 'On the Overview: what to bill to keep what you want' },
   { id: 'tds', label: 'TDS this FY', hint: 'On the Overview: tax your clients already paid for you' },
+  { id: 'work', label: 'Work and personal', hint: 'On the Overview: what your work makes after its own costs' },
 ];
 
 function SwitchRow({ id, label, hint, on, disabled, onFlip }) {
@@ -76,7 +77,7 @@ export default function RoleSettings() {
       </ul>
       {board.loadError && (
         <p className="form-error" role="alert">
-          Couldn’t load your Overview, so its two switches are off for now.{' '}
+          Couldn’t load your Overview, so its switches are off for now.{' '}
           <button type="button" className="link-btn" onClick={() => board.retryLoad()}>
             Try again
           </button>

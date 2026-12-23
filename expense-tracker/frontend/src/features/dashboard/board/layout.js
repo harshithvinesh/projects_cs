@@ -1,7 +1,7 @@
 // The editable Overview board's layout rules (spec: docs/superpowers/specs/2026-12-04-editable-overview-design.md).
 // Plain functions, no React, so they can be checked on their own. Every function returns new objects.
 //
-// A layout is { v: 6, desktop: [{ id, x, y, w, h }], phone: id[] | null }:
+// A layout is { v: 7, desktop: [{ id, x, y, w, h }], phone: id[] | null }:
 // `desktop` is the 12-column grid used from 1100 px up; `phone` is the stacked order used below that
 // (null = follow the desktop reading order).
 
@@ -16,7 +16,7 @@ const MAX_Y = 500;
 const MAX_H = 12;
 
 // Keep in sync with backend/src/modules/dashboard/dashboard.schema.js.
-export const WIDGET_IDS = ['budget', 'earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy', 'tds', 'target', 'saving', 'subs', 'loans'];
+export const WIDGET_IDS = ['budget', 'earned', 'spent', 'saved', 'bars', 'heat', 'dues', 'todo', 'latest', 'recent', 'topcats', 'yoy', 'tds', 'target', 'saving', 'subs', 'loans', 'work'];
 
 // Size a widget gets when added, and the smallest it can be resized to.
 export const SIZES = {
@@ -25,6 +25,7 @@ export const SIZES = {
   saving: { w: 12, h: 3, minW: 6, minH: 2 },
   subs: { w: 12, h: 5, minW: 4, minH: 5 },
   loans: { w: 12, h: 5, minW: 4, minH: 5 },
+  work: { w: 12, h: 5, minW: 4, minH: 5 },
   earned: { w: 4, h: 2, minW: 3, minH: 2 },
   spent: { w: 4, h: 2, minW: 3, minH: 2 },
   saved: { w: 4, h: 2, minW: 3, minH: 2 },
@@ -76,15 +77,20 @@ function insertUnder(card, anchors, desktop, phone) {
 }
 
 // The Target card (v3) goes under the Budget card; Saving for (v4) under Target, else Budget;
-// Subscriptions (v5) under Saving for, else the same; Loans (v6) under Subscriptions, else the same.
+// Subscriptions (v5) under Saving for, else the same; Loans (v6) under Subscriptions, else the same; Work (v7) under Target, else Budget.
 const withTarget = (desktop, phone) => insertUnder({ id: 'target', x: 0, w: 12, h: 3 }, ['budget'], desktop, phone);
 const withSaving = (desktop, phone) => insertUnder({ id: 'saving', x: 0, w: 12, h: 3 }, ['target', 'budget'], desktop, phone);
 const withSubs = (desktop, phone) => insertUnder({ id: 'subs', x: 0, w: 12, h: 5 }, ['saving', 'target', 'budget'], desktop, phone);
 const withLoans = (desktop, phone) => insertUnder({ id: 'loans', x: 0, w: 12, h: 5 }, ['subs', 'saving', 'target', 'budget'], desktop, phone);
+const withWork = (desktop, phone) => insertUnder({ id: 'work', x: 0, w: 12, h: 5 }, ['target', 'budget'], desktop, phone);
 
-export const DEFAULT_LAYOUT = freeze({ v: 6, phone: null, desktop: withLoans(withSubs(withSaving(withTarget(withBudgetOnTop(V1_DEFAULT), null).desktop, null).desktop, null).desktop, null).desktop });
+export const DEFAULT_LAYOUT = freeze({
+  v: 7,
+  phone: null,
+  desktop: [withTarget, withSaving, withSubs, withLoans, withWork].reduce((desktop, add) => add(desktop, null).desktop, withBudgetOnTop(V1_DEFAULT)),
+});
 
-const copy = (layout) => ({ v: 6, phone: layout.phone ? [...layout.phone] : null, desktop: layout.desktop.map((i) => ({ ...i })) });
+const copy = (layout) => ({ v: 7, phone: layout.phone ? [...layout.phone] : null, desktop: layout.desktop.map((i) => ({ ...i })) });
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const readingOrder = (a, b) => a.y - b.y || a.x - b.x;
@@ -123,9 +129,10 @@ export function stackedOrder(layout) {
 // Make any stored value safe to show. Never throws; anything unusable becomes the default layout.
 // A v1 layout (from before the Budget card) gets the card on top once, and a v1 or v2 one (from before
 // the Target card) gets that card under the budget once, and a v1–v3 one gets Saving for under Target
-// once, a v1–v4 one gets Subscriptions under that once, and a v1–v5 one gets Loans under that once; after that it's the owner's.
+// once, a v1–v4 one gets Subscriptions under that once, and a v1–v5 one gets Loans under that once,
+// and a v1–v6 one gets Work under Target once; after that it's the owner's.
 export function repair(raw) {
-  if (!raw || typeof raw !== 'object' || ![1, 2, 3, 4, 5, 6].includes(raw.v) || !Array.isArray(raw.desktop)) return copy(DEFAULT_LAYOUT);
+  if (!raw || typeof raw !== 'object' || ![1, 2, 3, 4, 5, 6, 7].includes(raw.v) || !Array.isArray(raw.desktop)) return copy(DEFAULT_LAYOUT);
   let items = raw.desktop;
   let rawPhone = raw.phone;
   if (raw.v === 1) {
@@ -136,6 +143,7 @@ export function repair(raw) {
   if (raw.v < 4) ({ desktop: items, phone: rawPhone } = withSaving(items, rawPhone));
   if (raw.v < 5) ({ desktop: items, phone: rawPhone } = withSubs(items, rawPhone));
   if (raw.v < 6) ({ desktop: items, phone: rawPhone } = withLoans(items, rawPhone));
+  if (raw.v < 7) ({ desktop: items, phone: rawPhone } = withWork(items, rawPhone));
   const seen = new Set();
   const desktop = [];
   for (const item of items) {
@@ -149,12 +157,12 @@ export function repair(raw) {
     phone = [...new Set(rawPhone.filter((id) => seen.has(id)))];
     for (const id of stackedOrder({ desktop: settled, phone: null })) if (!phone.includes(id)) phone.push(id);
   }
-  return { v: 6, desktop: settled, phone };
+  return { v: 7, desktop: settled, phone };
 }
 
 // The Overview an account starts with (F31): without the freelancer cards for students and salaried people.
 const PLAIN_LAYOUT = (() => {
-  const plain = removeWidget(removeWidget(DEFAULT_LAYOUT, 'target'), 'tds');
+  const plain = ['target', 'tds', 'work'].reduce(removeWidget, DEFAULT_LAYOUT);
   return freeze({ ...plain, desktop: plain.desktop.map((i) => (i.id === 'todo' ? { ...i, w: 9 } : i)) });
 })();
 export const defaultLayout = (roles) => (forClients(roles) ? DEFAULT_LAYOUT : PLAIN_LAYOUT);
@@ -168,7 +176,7 @@ export function addWidget(layout, id) {
   if (!WIDGET_IDS.includes(id) || layout.desktop.some((i) => i.id === id)) return copy(layout);
   const { w, h } = SIZES[id];
   return {
-    v: 6,
+    v: 7,
     desktop: settle([{ id, x: 0, y: 0, w, h }, ...layout.desktop], id),
     phone: layout.phone ? [id, ...layout.phone] : null,
   };
@@ -178,12 +186,12 @@ export function addWidget(layout, id) {
 export function restoreWidget(layout, id) {
   if (layout.desktop.some((i) => i.id === id)) return copy(layout);
   const home = DEFAULT_LAYOUT.desktop.find((i) => i.id === id);
-  return { v: 6, desktop: settle([{ ...home }, ...layout.desktop], id), phone: layout.phone ? [...layout.phone, id] : null };
+  return { v: 7, desktop: settle([{ ...home }, ...layout.desktop], id), phone: layout.phone ? [...layout.phone, id] : null };
 }
 
 export function removeWidget(layout, id) {
   return {
-    v: 6,
+    v: 7,
     desktop: settle(layout.desktop.filter((i) => i.id !== id)),
     phone: layout.phone ? layout.phone.filter((p) => p !== id) : null,
   };
@@ -192,13 +200,13 @@ export function removeWidget(layout, id) {
 // Move or resize one card to { x, y, w, h } (snapped and clamped), pushing others aside.
 export function placeWidget(layout, id, rect) {
   const desktop = layout.desktop.map((i) => (i.id === id ? fit({ id, ...rect }) : { ...i }));
-  return { v: 6, desktop: settle(desktop, id), phone: layout.phone ? [...layout.phone] : null };
+  return { v: 7, desktop: settle(desktop, id), phone: layout.phone ? [...layout.phone] : null };
 }
 
 // Float every card up as far as it goes. Used when a drag or keyboard move ends, so what is saved
 // is exactly what repair() will show after a reload.
 export function compact(layout) {
-  return { v: 6, desktop: settle(layout.desktop), phone: layout.phone ? [...layout.phone] : null };
+  return { v: 7, desktop: settle(layout.desktop), phone: layout.phone ? [...layout.phone] : null };
 }
 
 // Swap a card with its neighbour in the stacked order (delta -1 = up, +1 = down).
@@ -208,5 +216,5 @@ export function moveInStack(layout, id, delta) {
   const to = from + delta;
   if (from < 0 || to < 0 || to >= order.length) return layout;
   [order[from], order[to]] = [order[to], order[from]];
-  return { v: 6, desktop: layout.desktop.map((i) => ({ ...i })), phone: order };
+  return { v: 7, desktop: layout.desktop.map((i) => ({ ...i })), phone: order };
 }

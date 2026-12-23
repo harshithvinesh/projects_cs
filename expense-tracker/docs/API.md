@@ -36,9 +36,9 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 | Method | Path | Request / Query | Response |
 |---|---|---|---|
 | GET | `/transactions` | `from, to, type?, categoryId?, q?, limit, cursor` | `{data:[tx], meta:{nextCursor}}` |
-| POST | `/transactions` | `{type, amountPaise, date, title, categoryId?, merchant?, method?, note?, items?[]}` | 201 `{data:tx}` (source = MANUAL) |
+| POST | `/transactions` | `{type, amountPaise, date, title, categoryId?, merchant?, method?, note?, business?, items?[]}` | 201 `{data:tx}` (source = MANUAL) |
 | GET | `/transactions/:id` | — | `{data: tx + items}` |
-| PATCH | `/transactions/:id` | any editable field | `{data:tx}` |
+| PATCH | `/transactions/:id` | any editable field; `business`: `true` work, `false` personal, `null` follow the category (F16) | `{data:tx}` |
 | DELETE | `/transactions/:id` | — | 204 |
 
 ### Clients and consultations
@@ -132,7 +132,7 @@ Another user's item returns 404; the demo account gets 403 `DEMO_READ_ONLY` on e
 ### Categories
 | Method | Path | Notes |
 |---|---|---|
-| GET / POST | `/categories` | `{name, kind, color?, icon?, rules?[]}` |
+| GET / POST | `/categories` | `{name, kind, business?, color?, icon?, rules?[]}` |
 | PATCH / DELETE | `/categories/:id` | Delete → its transactions become uncategorized (needs `?confirm=true`) |
 
 ### Dashboard
@@ -143,6 +143,7 @@ Another user's item returns 404; the demo account gets 403 `DEMO_READ_ONLY` on e
 | GET | `/dashboard/latest-purchase` | — | Latest EXPENSE transaction with `category` and `items[]`, or `null` |
 | GET | `/dashboard/recent-purchases` | `limit=10` (1–50) | Latest EXPENSE transactions with `category`, `items[]` and `spark`: 30 daily totals (paise) for that category, oldest first; `null` if uncategorised |
 | GET | `/dashboard/categories` | `from, to` (as summary), `limit=5` (1–10) | `[{categoryId, name, spentPaise}]`: EXPENSE totals per category, largest first; uncategorised spend is `{categoryId:null, name:"Uncategorized"}` |
+| GET | `/dashboard/work` | `from, to` (as summary) | `{earnedPaise, workPaise, personalPaise, profitPaise, savedPaise, items:[{categoryId, name, business, spentPaise}]}` (F16): `earnedPaise` is work income only, `profitPaise` = that − work costs, `savedPaise` = all income − all spending; one item per category and side, largest first |
 | GET | `/dashboard/tds` | `from, to` (both required) | `{totalPaise, clients:[{clientId, name, tdsPaise}]}`: TDS on PAID sessions dated in `[from, to)`, per client, largest first (PRD F13; the Overview sends the current FY) |
 | GET | `/dashboard/target` | `keepPaise` (optional, 100–1,000,000,000: previews an unsaved target) | Always this IST month: `{month, keepPaise\|null, source:'set'\|'carried'\|'none'\|'preview', billedPaise, receivedPaise, owedPaise, avgFeePaise\|null, neededPaise\|null, ratePct\|null, estTaxPaise\|null, keptSoFarPaise\|null, sessionsMore\|null, pace:{expectedPaise, daysElapsed, daysInMonth, onPace}\|null, estimate:'no_target'\|'over_limit'\|'ok', ratesFy}`. Billed = PAID + UNPAID fees; received/owed are after TDS; average fee over 90 days; cancelled never counted. Tax estimate from `src/lib/tax.js` (PRD F34) |
 | GET | `/dashboard/year` | `fy` (optional, start year of an Indian FY, 2000 up to the current FY; default = current FY) | `{fy, from, to, monthsIn, clients, consultations, months:[{month, earnedPaise, spentPaise, topCategory\|null}] (12, April first), totals:{earnedPaise, spentPaise, savedPaise}, categories:[{categoryId, name, spentPaise, lastYearPaise}] (top 5), clientEarnings:[{clientId, name, earnedPaise}], otherIncomePaise, heat:[7][6] (Mon–Sun × 4-hour slots, IST, spend in paise), tdsPaise}`. Cancelled sessions excluded; a past FY has `monthsIn` 12. Errors: 400 `VALIDATION_ERROR` (fy in the future or not a whole number). Used by the Autumn Analytics page |

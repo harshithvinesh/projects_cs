@@ -1,0 +1,85 @@
+/* Work and personal card (F16, demo: docs/design/mood-demos/business.html). The drawing's ink is in loans.css. */
+.work-card {
+  container-type: inline-size;
+}
+.work-card__period {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.work {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-4) var(--sp-6);
+  overflow-y: auto;
+}
+.work p {
+  margin: 0;
+}
+.work-art {
+  max-height: 250px;
+}
+.work-art__thing {
+  cursor: pointer;
+}
+.work-art__thing:hover * {
+  stroke: var(--tint);
+}
+.work__sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  padding-top: var(--sp-2);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.work__sides b {
+  margin-left: 4px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.work__sides span {
+  display: block;
+}
+.work__says {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+@container (max-width: 700px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.work-sort {
+  max-height: 60vh;
+  margin: 0;
+  padding: 0 var(--sp-3) 0 0;
+  overflow: auto;
+  list-style: none;
+}
+.work-sort li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border);
+}
+.work-sort p {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.work-sort p span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 13px;
+}

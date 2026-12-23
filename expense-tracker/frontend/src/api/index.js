@@ -15,6 +15,7 @@ export const dashboardApi = {
   latestPurchase: () => get('/dashboard/latest-purchase'),
   recentPurchases: (limit = 8) => get('/dashboard/recent-purchases', { limit }),
   categories: (params) => get('/dashboard/categories', params),
+  work: (params) => get('/dashboard/work', params),
   tds: (params) => get('/dashboard/tds', params),
   year: (fy) => get('/dashboard/year', fy ? { fy } : {}),
   target: (params) => get('/dashboard/target', params),

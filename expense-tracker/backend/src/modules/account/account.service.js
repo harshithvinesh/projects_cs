@@ -3,6 +3,7 @@ const AppError = require('../../lib/AppError');
 const { toCsv, rupees } = require('../../lib/csv');
 const { istDateTime, istDayKey } = require('../../lib/dates');
 const { schedule } = require('../../lib/loan');
+const { isWork } = require('../../lib/work');
 const { isDemoEmail } = require('../../lib/demo');
 const { log, errorFields } = require('../../lib/logger');
 const { listAll: listAllInvoices } = require('../invoices/invoices.service');
@@ -26,6 +27,7 @@ const EXPORTS = {
         { header: 'title', value: (t) => t.title },
         { header: 'merchant', value: (t) => t.merchant },
         { header: 'category', value: (t) => t.category?.name },
+        { header: 'side', value: (t) => (t.type === 'TRANSFER' ? '' : isWork(t) ? 'work' : 'personal') },
         { header: 'amount_inr', value: (t) => rupees(t.amountPaise) },
         { header: 'amount_paise', value: (t) => t.amountPaise },
         { header: 'method', value: (t) => t.method },
@@ -163,6 +165,7 @@ const EXPORTS = {
       [
         { header: 'name', value: (c) => c.name },
         { header: 'kind', value: (c) => c.kind },
+        { header: 'side', value: (c) => (c.business ? 'work' : 'personal') },
         { header: 'merchant_keywords', value: (c) => c.rules.join('; ') },
       ],
       rows,

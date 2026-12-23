@@ -2,17 +2,23 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dashboardApi, keys } from '../../../api';
 import { useCurrentUser } from '../../../app/useAuth';
 import { useRoles } from '../../../app/useRoles';
-import { defaultLayout, repair } from './layout';
+import { forClients } from '../../../lib/roles';
+import { defaultLayout, removeWidget, repair } from './layout';
 
 // The shared demo account keeps its layout in this tab only, so visitors can't change it for each other.
 const DEMO_KEY = 'kym.overviewLayout';
 
 // null = never arranged, so the Overview follows the account's roles (F31).
-const stored = (raw) => (raw ? repair(raw) : null);
+// The Work card (v7) joins an older layout only for accounts that see the freelancer features.
+function stored(raw, roles) {
+  if (!raw) return null;
+  const layout = repair(raw);
+  return raw.v < 7 && !forClients(roles) ? removeWidget(layout, 'work') : layout;
+}
 
-function readDemo() {
+function readDemo(roles) {
   try {
-    return stored(JSON.parse(sessionStorage.getItem(DEMO_KEY)));
+    return stored(JSON.parse(sessionStorage.getItem(DEMO_KEY)), roles);
   } catch {
     return null;
   }
@@ -32,7 +38,7 @@ export function useLayout() {
     queryKey,
     enabled: Boolean(user),
     staleTime: Infinity,
-    queryFn: async () => (isDemo ? readDemo() : stored((await dashboardApi.layout()).data)),
+    queryFn: async () => (isDemo ? readDemo(roles) : stored((await dashboardApi.layout()).data, roles)),
   });
 
   const save = useMutation({

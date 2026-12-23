@@ -194,6 +194,7 @@ model Category {
   kind      CategoryKind
   color     String?
   icon      String?
+  business  Boolean      @default(false) // F16: work or personal, for transactions without a side of their own
   rules     String[] // merchant keywords, e.g. ["SWIGGY", "ZOMATO"]
   createdAt DateTime     @default(now()) @db.Timestamptz(3)
 
@@ -224,6 +225,7 @@ model Transaction {
   // Imports hash (date, amount, direction, refNo/merchant); manual entries use "manual:<uuid>".
   fingerprint  String
   note         String?
+  business     Boolean? // F16: null = its category's side (lib/work.js)
   createdAt    DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
 

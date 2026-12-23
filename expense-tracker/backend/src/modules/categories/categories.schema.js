@@ -7,6 +7,7 @@ const fields = {
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex color like #FF7A1A')
     .optional(),
+  business: z.boolean().optional(), // F16
   icon: z.string().trim().max(40).optional(),
   // Merchant keywords, stored upper-case for matching against bank text.
   rules: z

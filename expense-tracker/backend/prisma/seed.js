@@ -8,7 +8,7 @@
 require('../src/config/env');
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/config/prisma');
-const { DEFAULT_CATEGORIES } = require('../src/lib/defaultCategories');
+const { DEFAULT_CATEGORIES, WORK_CATEGORIES } = require('../src/lib/defaultCategories');
 const { createLoan } = require('../src/modules/loans/loans.service');
 const { toIstFields, istMonthStart, istDayKey, IST_OFFSET_MS } = require('../src/lib/dates');
 
@@ -44,6 +44,7 @@ const RECURRING = [
   ['Mobile recharge', 'Bills', 'UPI', 299, 9, true],
   ['SIP – index fund', 'Investment', 'NETBANKING', 5000, 10],
   ['Internet – fibre', 'Bills', 'UPI', 799, 12, true],
+  ['Web hosting', 'Software & hosting', 'CARD', 699, 2, true],
   ['Electricity bill', 'Bills', 'NETBANKING', [900, 2200], 18],
 ];
 
@@ -55,6 +56,8 @@ const SPENDS = [
   ['Groceries – BigBasket', 'Food', 'UPI', 900, 2600, [['Rice 5kg', 420], ['Dal 1kg', 160], ['Vegetables', 340]]],
   ['Uber ride', 'Travel', 'UPI', 140, 520],
   ['Metro recharge', 'Travel', 'UPI', 200, 500],
+  ['Train to a client', 'Client travel', 'UPI', 300, 900],
+  ['Laptop charger', 'Equipment', 'CARD', 1500, 2800],
   ['Pharmacy', 'Health', 'CARD', 150, 1200],
   ['Amazon – headphones', 'Shopping', 'CARD', 1499, 3499, [['Wireless headphones', 1999]]],
   ['Decathlon – cricket kit', 'Shopping', 'CARD', 2500, 6500, [['Cricket bat', 2899], ['Batting gloves', 1199]]],
@@ -84,7 +87,7 @@ async function seed() {
       roles: ['FREELANCER'],
       rolesChosenAt: new Date(),
       upiId: 'demo@example', // not a real UPI ID, so nobody can pay it
-      categories: { create: DEFAULT_CATEGORIES.map((c) => ({ ...c, rules: c.rules || [] })) },
+      categories: { create: [...DEFAULT_CATEGORIES, ...WORK_CATEGORIES].map((c) => ({ ...c, rules: c.rules || [] })) },
     },
     include: { categories: true },
   });

@@ -1,0 +1,14 @@
+/* Work or personal (F16) */
+.side {
+  display: flex;
+  gap: 6px;
+}
+.side-flip {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.side-flip[data-work='true'] {
+  border-color: var(--tint);
+  color: var(--text);
+}

@@ -20,6 +20,7 @@ const editable = {
   merchant: z.string().trim().max(120).optional(),
   method: method.optional(),
   note: z.string().trim().max(500).optional(),
+  business: z.boolean().nullable().optional(), // F16: null = its category's side
 };
 
 const createBody = z.object({

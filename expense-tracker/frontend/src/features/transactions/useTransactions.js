@@ -1,14 +1,26 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { keys, transactionsApi } from '../../api';
 
-export function useTransactionList({ type, q }) {
+export function useTransactionList({ type, q, ...range }) {
   return useInfiniteQuery({
-    queryKey: [...keys.transactions, 'list', type || 'all', q || ''],
+    queryKey: [...keys.transactions, 'list', type || 'all', q || '', range],
     queryFn: async ({ pageParam }) =>
-      transactionsApi.list({ limit: 30, ...(type && { type }), ...(q && { q }), ...(pageParam && { cursor: pageParam }) }),
+      transactionsApi.list({ limit: 30, ...range, ...(type && { type }), ...(q && { q }), ...(pageParam && { cursor: pageParam }) }),
     initialPageParam: null,
     getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
     placeholderData: (previous) => previous,
+  });
+}
+
+// Work or personal (F16). Stays pending until the lists show it.
+export function useSetSide() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, business }) => transactionsApi.update(id, { business }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.dashboard });
+      return queryClient.invalidateQueries({ queryKey: keys.transactions });
+    },
   });
 }
 
