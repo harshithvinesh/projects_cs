@@ -8,8 +8,10 @@ import { useRoles } from '../../app/useRoles';
 import { keys, transactionsApi } from '../../api';
 import { useBudgetNumbers } from '../../features/dashboard/useBudget';
 import { useOwed, useYear } from '../../features/dashboard/useDashboard';
+import { useTrades } from '../../features/trades/useTrades';
 import { MONTH_ORDER, keptPct } from '../../lib/analytics';
 import { formatINR } from '../../lib/money';
+import { percentOf, roundINR } from '../../lib/trades';
 import Avatar from '../ui/Avatar';
 
 const ADD_CHOICES = [
@@ -103,6 +105,26 @@ function ClientsPeek() {
   );
 }
 
+const gainOf = (h) => percentOf(h.valuePaise - h.investedPaise, h.investedPaise);
+
+function TradesPeek() {
+  const q = useTrades();
+  if (!q.data) return <Wait q={q} />;
+  const { holdings, totals } = q.data;
+  if (!holdings.length) return <p className="navp-soft">No trades yet. Add your first buy on the page.</p>;
+  return (
+    <>
+      <p className="navp-big"><span className="num">{roundINR(totals.valuePaise)}</span> <em>worth now</em></p>
+      {holdings.filter((h) => h.heldMilli > 0).slice(0, 3).map((h) => (
+        <p key={h.id} className="navp-line">
+          <span>{h.name}</span>
+          <span className="num">{gainOf(h)}</span>
+        </p>
+      ))}
+    </>
+  );
+}
+
 function AnalyticsPeek() {
   const q = useYear();
   if (!q.data) return <Wait q={q} />;
@@ -127,7 +149,7 @@ function AnalyticsPeek() {
   );
 }
 
-const PEEKS = { '/': OverviewPeek, '/transactions': TransactionsPeek, '/clients': ClientsPeek, '/analytics': AnalyticsPeek };
+const PEEKS = { '/': OverviewPeek, '/transactions': TransactionsPeek, '/clients': ClientsPeek, '/trades': TradesPeek, '/analytics': AnalyticsPeek };
 
 /** The quick look at one page, under its name. */
 export function PagePeek({ page }) {
@@ -159,6 +181,8 @@ export function AddPicks({ onPick, firstRef }) {
 
 /** One short note beside each page name in the menu. */
 function useNotes() {
+  const { trades } = useRoles();
+  const book = useTrades(trades);
   const b = useBudgetNumbers();
   const tx = useLatestTx();
   const owed = useOwed();
@@ -170,6 +194,7 @@ function useNotes() {
     '/': left == null ? (b.loading ? null : 'no budget yet') : <><Money paise={Math.abs(left)} /> {left >= 0 ? 'left' : 'over'}</>,
     '/transactions': tx.data?.[0]?.title ?? null,
     '/clients': owedTotal == null ? null : owedTotal ? <><Money paise={owedTotal} /> owed</> : 'all paid',
+    '/trades': book.data ? (book.data.holdings.length ? <><span className="num">{roundINR(book.data.totals.valuePaise)}</span> now</> : 'no trades yet') : null,
     '/analytics': kept == null ? null : `${kept}% kept`,
   };
 }

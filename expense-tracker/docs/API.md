@@ -23,13 +23,13 @@ Base URL: `/api` (in production, Vercel rewrites it to the Render service). JSON
 | POST | `/auth/demo` | — | `{}` | `{data:{user}}` + demo-only `token` cookie (`httpOnly`, `SameSite=Lax`, `Path=/api`, 1 day). Never returns token in body | 400, 429, 503 `DEMO_NOT_AVAILABLE` |
 | POST | `/auth/logout` | — | — | 204, demo cookie cleared (frontend also calls Clerk `signOut()`) | — |
 | GET | `/auth/me` | Clerk or demo cookie | — | `{data:{user}}` (on first Clerk sign-in, links by verified email or creates `User` + default categories; syncs verified primary email from Clerk unless taken; includes `mood`, `effects`, `moodChosenAt`, `roles`, `rolesChosenAt`, `clientsOn`, `isDemo`) | 401, 403 `EMAIL_NOT_VERIFIED`, 409 `CONFLICT` |
-| PATCH | `/auth/preferences` | Clerk or demo cookie | `{mood?, effects?, roles?, clientsOn?}`, at least one; `mood` one of `RAINY SUNNY SPRING AUTUMN WINTER NIGHT CLASSIC`. Saving `mood` sets `moodChosenAt`. `roles` (F31): any of `STUDENT FREELANCER SALARIED`, each once, `[]` = show everything; sets `rolesChosenAt`, adds the income category of a newly picked role (*Pocket money*, *Salary*), and updates `clientsOn`: back to `null` when the freelancer features come on with the roles, `true` when they go off but the account has clients. `clientsOn`: the Clients switch | `{data:{user}}` | 400, 403 `DEMO_READ_ONLY` (the demo keeps its mood and roles in the browser tab) |
+| PATCH | `/auth/preferences` | Clerk or demo cookie | `{mood?, effects?, roles?, clientsOn?}`, at least one; `mood` one of `RAINY SUNNY SPRING AUTUMN WINTER NIGHT CLASSIC`. Saving `mood` sets `moodChosenAt`. `roles` (F31): any of `STUDENT FREELANCER SALARIED INVESTOR`, each once, `[]` = show everything; sets `rolesChosenAt`, adds the income category of a newly picked role (*Pocket money*, *Salary*), and updates `clientsOn`: back to `null` when the freelancer features come on with the roles, `true` when they go off but the account has clients. `clientsOn`: the Clients switch | `{data:{user}}` | 400, 403 `DEMO_READ_ONLY` (the demo keeps its mood and roles in the browser tab) |
 | PATCH | `/auth/profile` | Clerk or demo cookie | JSON `{name?, username?, avatar?, upiId?}`; `upiId` is `name@bank` (where invoices ask clients to pay) or `null`; `avatar` is a `data:image/(jpeg\|png\|webp);base64,…` URL ≤ 200 KB (the browser resizes to 256×256 first), or `null` to remove | `{data:{user}}` | 400, 403 `DEMO_READ_ONLY` |
 
 ### Account (F12: export and delete)
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` \| `targets` \| `planned-buys` \| `set-asides` \| `invoices` \| `loans` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
+| GET | `/account/export/:dataset` | Clerk or demo cookie | `dataset` = `transactions` \| `sessions` \| `clients` \| `bills` \| `tasks` \| `categories` \| `budgets` \| `targets` \| `planned-buys` \| `set-asides` \| `invoices` \| `loans` \| `trades` | `text/csv` attachment `kym-<dataset>-<IST date>.csv`, `Cache-Control: no-store`. UTF-8 with BOM, CRLF; amounts as `*_inr` (rupees, 2 decimals) **and** `*_paise`; dates `YYYY-MM-DD HH:mm` IST; text cells starting with `= + - @` get a leading `'` (no spreadsheet formulas) | 400 unknown dataset, 401 |
 | DELETE | `/account` | Clerk or demo cookie | JSON `{email}`: the account's current synced email typed to confirm | 204, demo cookie cleared. Deletes the PostgreSQL `User` row first (every table cascades), then deletes the Clerk user (Clerk failures are logged anonymously and do not fail the response) | 400 (`email` field error), 403 `DEMO_READ_ONLY` for the demo account, 429 |
 
 ### Transactions
@@ -73,6 +73,16 @@ A loan's EMI (F32) is a bill with `loanId` set. Paying or undoing it moves the l
 | DELETE | `/loans/:id` | — | 204; its bill goes too, expenses from paid EMIs are kept |
 
 Paying an EMI is `POST /bills/:id/pay` with the loan's `bill.id`.
+
+### Trades (F10)
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/trades` | — | `{data:{holdings, trades, totals}}`. `holdings` (biggest value first, sold-out ones too): `{id, name, kind, heldMilli, investedPaise, pricePaise, pricedAt, valuePaise, bookedPaise}`. `trades` (newest first): `{id, holdingId, name, kind, side, quantityMilli, pricePaise, chargesPaise, amountPaise, bookedPaise, date}`, `bookedPaise` null on a buy. `totals`: `{valuePaise, investedPaise, bookedPaise, bookedFyPaise, fy}` |
+| POST | `/trades` | `{holdingId` or `name, kind?: STOCK\|FUND\|ETF\|GOLD\|OTHER, side: BUY\|SELL, quantityMilli, pricePaise, chargesPaise?, date}` | 201 `{data:trade}`. A `name` you already have (any capitals) adds to that holding. Up to ₹2 crore and 10 lakh units a trade, not in the future. 400 on `quantityMilli` when it sells more than was held on that day |
+| PATCH | `/trades/holdings/:id` | `{pricePaise}` | `{data:holding}`: today's price of one unit |
+| DELETE | `/trades/:id` | — | 204; the last trade takes its holding along. 409 `TRADE_IN_USE` for a buy whose units were sold later |
+
+Quantities are thousandths of a unit (12.345 units = 12345).
 
 ### Tasks (F19 "To do")
 | Method | Path | Request / Query | Response |

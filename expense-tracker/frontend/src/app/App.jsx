@@ -15,6 +15,7 @@ import TransactionsPage from '../features/transactions/TransactionsPage';
 import ClientsPage from '../features/clients/ClientsPage';
 import ProfilePage from '../features/profile/ProfilePage';
 import SettingsPage from '../features/settings/SettingsPage';
+import TradesPage from '../features/trades/TradesPage';
 import AnalyticsPage from '../features/analytics/AnalyticsPage';
 
 const queryClient = new QueryClient({
@@ -39,6 +40,7 @@ const TITLES = {
   '/': 'Overview',
   '/transactions': 'Transactions',
   '/clients': 'Clients',
+  '/trades': 'Trades',
   '/analytics': 'Analytics',
   '/profile': 'Profile',
   '/settings': 'Settings',
@@ -86,6 +88,7 @@ export default function App() {
             <Route index element={<DashboardPage />} />
             <Route path="transactions" element={<TransactionsPage />} />
             <Route path="clients" element={<ClientsPage />} />
+            <Route path="trades" element={<TradesPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />

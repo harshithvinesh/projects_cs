@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const prisma = require('../src/config/prisma');
 const { DEFAULT_CATEGORIES, WORK_CATEGORIES } = require('../src/lib/defaultCategories');
 const { createLoan } = require('../src/modules/loans/loans.service');
+const { createTrade, setPrice } = require('../src/modules/trades/trades.service');
 const { toIstFields, istMonthStart, istDayKey, IST_OFFSET_MS } = require('../src/lib/dates');
 
 const { DEMO_EMAIL } = require('../src/lib/demo');
@@ -64,6 +65,16 @@ const SPENDS = [
   ['Flipkart – keyboard', 'Shopping', 'UPI', 1800, 4200, [['Mechanical keyboard', 3299]]],
 ];
 
+const TRADES = [
+  ['Index fund', 'FUND', 212.5, 142, 0, 0, 163],
+  ['Banyan Motors', 'STOCK', 25, 820, 10, 1010, 1064],
+  ['Gold ETF', 'GOLD', 160, 63, 0, 0, 70],
+  ['Coral Foods', 'STOCK', 30, 505, 0, 0, 452],
+  ['Lantern Software', 'STOCK', 12, 1010, 0, 0, 1315],
+  ['Monsoon Power', 'STOCK', 60, 134, 60, 208, 0],
+  ['Kite Telecom', 'STOCK', 100, 61, 100, 52, 0],
+];
+
 function istDate(year, month, day, hour) {
   return new Date(Date.UTC(year, month, day, hour) - IST_OFFSET_MS);
 }
@@ -84,7 +95,7 @@ async function seed() {
       passwordHash: await bcrypt.hash(DEMO_PASSWORD, 10),
       mood: 'RAINY', // already chosen, so visitors see a mood without being asked
       moodChosenAt: new Date(),
-      roles: ['FREELANCER'],
+      roles: ['FREELANCER', 'INVESTOR'],
       rolesChosenAt: new Date(),
       upiId: 'demo@example', // not a real UPI ID, so nobody can pay it
       categories: { create: [...DEFAULT_CATEGORIES, ...WORK_CATEGORIES].map((c) => ({ ...c, rules: c.rules || [] })) },
@@ -225,6 +236,19 @@ async function seed() {
 
   // A laptop on EMI (F32), due next month and part paid off before it was added here.
   await createLoan(userId, { name: 'Laptop', kind: 'LAPTOP', amountPaise: 6_000_000, rateBp: 1400, months: 12, paid: 4, dueDate: istDate(year, month + 1, 7, 9) });
+
+  // Trades (F10), oldest first: name, kind, units, buy price, units sold, sale price, price now.
+  for (const [name, kind, units, buy, sold, sale, price] of TRADES) {
+    const { holdingId } = await createTrade(userId, {
+      name, kind, side: 'BUY', quantityMilli: units * 1000, pricePaise: buy * 100, chargesPaise: 2000, date: istDate(year, month - 5, 9, 11),
+    });
+    if (sold) {
+      await createTrade(userId, {
+        holdingId, side: 'SELL', quantityMilli: sold * 1000, pricePaise: sale * 100, chargesPaise: 2500, date: istDate(year, month - 1, 16, 14),
+      });
+    }
+    if (price) await setPrice(userId, holdingId, price * 100);
+  }
 
   // A purchase just now so the "Latest purchase" card is fresh.
   await prisma.transaction.create({

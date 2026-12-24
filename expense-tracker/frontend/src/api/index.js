@@ -76,6 +76,13 @@ export const loansApi = {
   remove: (id) => del(`/loans/${id}`),
 };
 
+export const tradesApi = {
+  book: () => get('/trades'),
+  create: (body) => post('/trades', body),
+  setPrice: (id, pricePaise) => patch(`/trades/holdings/${id}`, { pricePaise }),
+  remove: (id) => del(`/trades/${id}`),
+};
+
 export const tasksApi = {
   list: (params) => get('/tasks', params),
   create: (body) => post('/tasks', body),
@@ -116,6 +123,7 @@ export const keys = {
   transactions: ['transactions'],
   bills: ['bills'],
   loans: ['loans'],
+  trades: ['trades'],
   tasks: ['tasks'],
   budgets: ['budgets'],
   targets: ['targets'],

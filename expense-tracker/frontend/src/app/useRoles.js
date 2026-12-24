@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { authApi, keys } from '../api';
-import { clientsVisible, demoClientsOn } from '../lib/roles';
+import { clientsVisible, demoClientsOn, tradesVisible } from '../lib/roles';
 import { useCurrentUser } from './useAuth';
 
 // Roles (F31) live in /auth/me. The shared demo account can't save, so its choice stays in this browser tab.
@@ -24,7 +24,7 @@ export function clearDemoRoles() {
   }
 }
 
-/** The account's roles, whether Clients shows, and save({ roles }) or save({ clientsOn }). */
+/** The account's roles, whether Clients and Trades show, and save({ roles }) or save({ clientsOn }). */
 export function useRoles() {
   const { data: user } = useCurrentUser();
   const queryClient = useQueryClient();
@@ -60,6 +60,7 @@ export function useRoles() {
   return {
     roles,
     clients: clientsVisible(roles, clientsOn),
+    trades: tradesVisible(roles),
     chosen: isDemo || user?.rolesChosenAt !== null,
     save,
     saving: mutation.isPending,

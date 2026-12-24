@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { ChartNoAxesColumn, LayoutGrid, List, Users } from 'lucide-react';
+import { ChartNoAxesColumn, LayoutGrid, List, Sprout, Users } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../app/useAuth';
 import { useRoles } from '../../app/useRoles';
 import { useHideAmounts, useTheme } from '../../app/usePrefs';
@@ -19,14 +19,15 @@ const PAGES = [
   { to: '/', label: 'Overview', icon: LayoutGrid, end: true },
   { to: '/transactions', label: 'Transactions', icon: List },
   { to: '/clients', label: 'Clients', icon: Users },
+  { to: '/trades', label: 'Trades', icon: Sprout },
   { to: '/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
 ];
 const LABELS = [...PAGES, { to: '/settings', label: 'Settings' }, { to: '/profile', label: 'Profile' }];
 
 export default function AppShell() {
   const { data: user } = useCurrentUser();
-  const { clients, chosen } = useRoles();
-  const pages = clients ? PAGES : PAGES.filter((p) => p.to !== '/clients');
+  const { clients, trades, chosen } = useRoles();
+  const pages = PAGES.filter((p) => (p.to !== '/clients' || clients) && (p.to !== '/trades' || trades));
   const logout = useLogout();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEFAULT_LAYOUT, defaultLayout, missingWidgets, repair, removeWidget, restoreWidget, settle } from '../features/dashboard/board/layout.js';
-import { clientsVisible, demoClientsOn } from './roles.js';
+import { clientsVisible, demoClientsOn, tradesVisible } from './roles.js';
 
 const ids = (layout) => layout.desktop.map((i) => i.id);
 const rects = (layout) => Object.fromEntries(layout.desktop.map((i) => [i.id, [i.x, i.y, i.w, i.h]]));
@@ -12,6 +12,13 @@ test('Clients shows for freelancers and for nobody-in-particular, unless switche
   assert.equal(clientsVisible(['STUDENT', 'SALARIED'], null), false);
   assert.equal(clientsVisible(['STUDENT'], true), true);
   assert.equal(clientsVisible(['FREELANCER'], false), false);
+});
+
+test('Trades shows for investors and for nobody-in-particular', () => {
+  assert.equal(tradesVisible([]), true);
+  assert.equal(tradesVisible(['FREELANCER', 'INVESTOR']), true);
+  assert.equal(tradesVisible(['FREELANCER']), false);
+  assert.equal(clientsVisible(['INVESTOR'], null), false);
 });
 
 test('in the demo tab, becoming a freelancer clears the Clients switch', () => {
