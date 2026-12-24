@@ -20,7 +20,7 @@
   "description": "Expense tracker API (Express 5 + Prisma + PostgreSQL)",
   "dependencies": {
     "@clerk/express": "^2.1.105",
-    "@prisma/client": "^6.19.0",
+    "@prisma/client": "^6.19.3",
     "@sentry/node": "^11.23.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
@@ -36,8 +36,16 @@
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "nodemon": "^3.1.14",
-    "prisma": "^6.19.0",
+    "prisma": "^6.19.3",
     "supertest": "^7.3.2",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "^3.22.6"
+    },
+    "nodemon": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

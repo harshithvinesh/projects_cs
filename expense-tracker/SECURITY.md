@@ -19,7 +19,7 @@ Please **don't open a public issue** for a security bug. Email the maintainer (a
 ## Known, accepted risks
 | Item | Why accepted | Plan |
 |---|---|---|
-| 4 *high* `npm audit` advisories in the **Prisma CLI** (`deepmerge-ts`, `effect`, via `@prisma/config`) | Only used by the migration/generate tooling, never on the request path; no user input reaches it | Upgrade to Prisma 7 in its own change (breaking). CI blocks on *critical* for the backend until then |
+| *High* `npm audit` advisory in the **Prisma CLI** (`deepmerge-ts`, via `@prisma/config`; npm counts it once per package above it). `effect` is patched by an override in `package.json` | Only used by the migration/generate tooling, never on the request path; no user input reaches it | Upgrade to Prisma 7 in its own change (breaking). CI blocks on *critical* for the backend until then |
 | Rate limits fail open if the database errors | If Postgres is down the app is down too; failing closed would lock everyone out when it returns | Each failure is logged; Sentry gets one report per 5 minutes |
 | Clerk is a third-party auth processor (holds users' emails and login credentials) | Offloads password storage, verification, and session issuance without maintaining custom auth | Only verified primary emails link to existing accounts; `DELETE /api/account` deletes the DB user first, then deletes the Clerk user (failures logged anonymously) |
 | Old MongoDB credentials in `projects_cs` git history | History can't be un-published | **Rotate/delete them** (DEPLOY.md §1) |
