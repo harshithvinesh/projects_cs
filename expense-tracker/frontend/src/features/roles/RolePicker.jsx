@@ -41,22 +41,39 @@ const ART = {
       <path d="M80 57v-6a12 8 0 0 1 24 0v6M71 66v22M113 66v22" />
     </>
   ),
+  INVESTOR: (
+    <>
+      <path className="bg" d="M33 74h36l-5 24H38Z" />
+      <path className="t" d="M29 65h44v10H29Z" />
+      <g className="nod">
+        <path d="M51 65c-2-14 2-22 0-34M51 50c-9-1-17-6-21-15M51 44c9-1 17-7 20-17" />
+        <path className="bg" d="M51 31c-8-6-7-17 0-25 7 8 8 19 0 25ZM30 35c-9 1-15-4-18-12 9-1 16 4 18 12ZM71 27c0-9 6-15 15-16 0 9-6 16-15 16Z" />
+        <circle className="t" cx="36" cy="50" r="6" />
+        <circle className="t" cx="67" cy="45" r="7" />
+      </g>
+      <path className="bg" d="M82 76v18c0 5 32 5 32 0V76" />
+      <path d="M82 82c0 5 32 5 32 0M82 88c0 5 32 5 32 0" />
+      <ellipse className="t" cx="98" cy="76" rx="16" ry="4" />
+    </>
+  ),
 };
 
-/** Three toggles on one desk line; several can be on. value: role ids, onChange(next ids). */
+/** Four toggles on one desk line; several can be on. value: role ids, onChange(next ids). */
 export default function RolePicker({ value, onChange, disabled = false }) {
   const toggle = (id) => onChange(ROLES.map((r) => r.id).filter((r) => (r === id ? !value.includes(r) : value.includes(r))));
   return (
-    <div className="roles-desk" role="group" aria-label="Who are you?">
-      {ROLES.map((r) => (
-        <button key={r.id} type="button" className="role" aria-pressed={value.includes(r.id)} disabled={disabled} onClick={() => toggle(r.id)}>
-          <svg className="role__art" viewBox="0 0 120 100" aria-hidden="true">
-            {ART[r.id]}
-          </svg>
-          <span className="role__name">{r.name}</span>
-          <small className="role__line">{r.line}</small>
-        </button>
-      ))}
+    <div className="roles">
+      <div className="roles-desk" role="group" aria-label="Who are you?">
+        {ROLES.map((r) => (
+          <button key={r.id} type="button" className="role" aria-pressed={value.includes(r.id)} disabled={disabled} onClick={() => toggle(r.id)}>
+            <svg className="role__art" viewBox="0 0 120 100" aria-hidden="true">
+              {ART[r.id]}
+            </svg>
+            <span className="role__name">{r.name}</span>
+            <small className="role__line">{r.line}</small>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -39,6 +39,8 @@ erDiagram
   Bill |o--o| Transaction : "last paid by"
   User ||--o{ Loan : owes
   Loan ||--|| Bill : "next EMI"
+  User ||--o{ Holding : "invests in"
+  Holding ||--o{ Trade : "bought and sold"
   User ||--o{ Task : "to do"
   Client |o--o{ Task : "about"
   User ||--o{ Budget : sets
@@ -68,7 +70,7 @@ erDiagram
 | mood | enum `Mood`: `RAINY · SUNNY · SPRING · AUTUMN · WINTER · NIGHT · CLASSIC`, default `CLASSIC` | F30 mood theme |
 | effects | Boolean, default true | Weather effects on or off |
 | moodChosenAt? | DateTime (timestamptz) | Set whenever a mood is saved (Skip saves Classic). Null = never asked, so the app shows the one-time prompt |
-| roles | enum `Role`[]: `STUDENT · FREELANCER · SALARIED`, default empty | F31, several allowed; empty = show everything. Accounts from before roles were set to `FREELANCER` |
+| roles | enum `Role`[]: `STUDENT · FREELANCER · SALARIED · INVESTOR`, default empty | F31, several allowed; empty = show everything. Accounts from before roles were set to `FREELANCER` |
 | rolesChosenAt? | DateTime (timestamptz) | Set whenever roles are saved (Skip saves none). Null = never asked |
 | clientsOn? | Boolean | The Clients switch in Settings; null = follow the roles |
 | upiId? | String | Where invoices ask clients to pay (F20); treat as personal data |
@@ -194,6 +196,14 @@ A loan being paid off in EMIs. It owns one monthly Bill, the next EMI, so *You p
 | createdAt, updatedAt | | |
 
 Interest and what's left are never stored: `schedule()` in `backend/src/lib/loan.js` (and its copy in `frontend/src/lib/loan.js`) works them out, with interest on the balance each month, rounded to the paisa, and the last EMI settling the rest. **Paying** the bill adds 1 to `paid` and gives the bill the next EMI's amount; the last one sets its `repeat` to NONE, which makes it settled. **Undo** reverses both. Deleting the expense by hand doesn't change `paid`. Index: `(userId, createdAt)`.
+
+### Holding and Trade (F10)
+**Holding**: `userId`, `name` (≤60, unique per user), `kind` (`STOCK · FUND · ETF · GOLD · OTHER`), `pricePaise?` and `pricedAt?`: one unit's price as typed by the owner. A trade dated after `pricedAt` gives the price instead.
+**Trade**: `userId`, `holdingId`, `side` (`BUY · SELL`), `quantityMilli` (thousandths of a unit), `pricePaise` (one unit), `chargesPaise`, `date`. CHECK: quantity and price above 0, charges 0 or more.
+
+- What is held, its cost and the booked profit are worked out on read, first in, first out by IST day, buys before sales on one day (`backend/src/lib/trades.js`); nothing derived is stored. Buying charges add to the cost, selling charges come off the profit.
+- Writes lock the user's row, so two sales can't both take the last units.
+- Trades never create Transactions. Both tables go with the account (cascade).
 
 ### Task (F19 "To do")
 Deliberately small: no statuses, tags or boards.

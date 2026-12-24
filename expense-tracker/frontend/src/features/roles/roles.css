@@ -1,4 +1,4 @@
-/* "Who are you?" (F31): three belongings on one desk line, in pencil until picked. */
+/* "Who are you?" (F31): four belongings on one desk line, in pencil until picked. */
 .role-chooser {
   display: grid;
   gap: var(--sp-4);
@@ -6,11 +6,23 @@
 .role-chooser .field__hint {
   margin: 0;
 }
+.roles {
+  container-type: inline-size;
+}
 .roles-desk {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--sp-3);
   padding-top: var(--sp-4);
+}
+@container (max-width: 560px) {
+  .roles-desk {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--sp-6);
+  }
+  .role__art {
+    max-height: 96px;
+  }
 }
 .role {
   display: flex;

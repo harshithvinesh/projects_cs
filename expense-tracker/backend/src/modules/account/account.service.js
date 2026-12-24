@@ -7,6 +7,7 @@ const { isWork } = require('../../lib/work');
 const { isDemoEmail } = require('../../lib/demo');
 const { log, errorFields } = require('../../lib/logger');
 const { listAll: listAllInvoices } = require('../invoices/invoices.service');
+const { getBook } = require('../trades/trades.service');
 const { anonUserId } = require('../../lib/anonId');
 
 const byDate = [{ date: 'desc' }, { id: 'desc' }];
@@ -141,6 +142,23 @@ const EXPORTS = {
         { header: 'next_due_ist', value: (l) => (l.paid < l.months ? istDateTime(l.bill.dueDate) : '') },
       ],
       rows,
+    );
+  },
+
+  async trades(userId) {
+    return toCsv(
+      [
+        { header: 'date_ist', value: (t) => istDateTime(t.date) },
+        { header: 'name', value: (t) => t.name },
+        { header: 'kind', value: (t) => t.kind },
+        { header: 'side', value: (t) => t.side },
+        { header: 'quantity', value: (t) => t.quantityMilli / 1000 },
+        { header: 'price_inr', value: (t) => rupees(t.pricePaise) },
+        { header: 'charges_inr', value: (t) => rupees(t.chargesPaise) },
+        { header: 'amount_inr', value: (t) => rupees(t.amountPaise) },
+        { header: 'booked_profit_inr', value: (t) => (t.bookedPaise === null ? '' : rupees(t.bookedPaise)) },
+      ],
+      (await getBook(userId)).trades,
     );
   },
 

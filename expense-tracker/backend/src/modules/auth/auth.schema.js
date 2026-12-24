@@ -24,7 +24,7 @@ const profileBody = z
 
 // Mood theme and weather effects (spec: docs/superpowers/specs/2026-12-04-mood-themes-design.md), roles (F31).
 const MOODS = ['RAINY', 'SUNNY', 'SPRING', 'AUTUMN', 'WINTER', 'NIGHT', 'CLASSIC'];
-const ROLES = ['STUDENT', 'FREELANCER', 'SALARIED'];
+const ROLES = ['STUDENT', 'FREELANCER', 'SALARIED', 'INVESTOR'];
 const preferencesBody = z
   .object({
     mood: z.enum(MOODS),

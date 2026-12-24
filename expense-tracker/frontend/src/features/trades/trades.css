@@ -1,0 +1,155 @@
+/* Trades page (F10, demo: docs/design/mood-demos/investor.html). The drawing's ink is in dashboard/loans.css. */
+.trades {
+  display: grid;
+  gap: var(--sp-4);
+}
+.trades p {
+  margin: 0;
+}
+.trades .is-loss,
+.holding .is-loss {
+  color: var(--negative);
+}
+.trades-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
+}
+.trade-art__fruit {
+  cursor: pointer;
+  transition: transform 0.5s var(--ease);
+}
+.trade-art__fruit:hover * {
+  stroke: var(--tint);
+}
+.trades-key {
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.trades-facts,
+.holding__facts {
+  grid-template-columns: 1fr 1fr;
+}
+.trades-facts small,
+.holding small {
+  font-size: 13px;
+}
+.trades-mix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.trades-mix li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.trades-mix b {
+  color: var(--text);
+  font-weight: 500;
+}
+.loan-art.fruit-icon {
+  flex: none;
+  width: 24px;
+  height: 27px;
+}
+.trades-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: var(--sp-4);
+}
+.trades-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trades-list > li {
+  border-top: 1px solid var(--border);
+}
+.trades-list > li:first-child {
+  border-top: 0;
+}
+.trades-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--sp-2) 0;
+  color: var(--text);
+}
+button.trades-row {
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.trades-row:hover .trades-row__main {
+  text-decoration: underline wavy var(--tint) 1px;
+  text-underline-offset: 5px;
+}
+.trades-row__main {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.trades-row__end {
+  flex: none;
+  text-align: right;
+}
+.trades-row small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.trades-more {
+  margin-top: var(--sp-3);
+}
+.trades-ask {
+  color: var(--text-muted);
+}
+.trade-sum {
+  min-height: 24px;
+  margin: 0;
+  color: var(--text-muted);
+}
+.trade-sum b {
+  color: var(--text);
+  font-weight: 500;
+}
+.holding,
+.holding .form {
+  display: grid;
+  gap: var(--sp-4);
+}
+.holding .loan__facts {
+  margin: 0;
+}
+.holding__actions {
+  display: flex;
+  gap: var(--sp-3);
+}
+.holding__actions .btn {
+  flex: 1;
+}
+@media (max-width: 860px) {
+  .trades-hero,
+  .trades-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trade-art__fruit {
+    transition: none;
+  }
+}

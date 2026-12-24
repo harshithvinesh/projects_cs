@@ -20,6 +20,7 @@ enum Role {
   STUDENT
   FREELANCER
   SALARIED
+  INVESTOR
 }
 
 enum Mood {
@@ -129,6 +130,8 @@ model User {
   setAsides     SetAside[]
   invoices      Invoice[]
   loans         Loan[]
+  holdings      Holding[]
+  trades        Trade[]
 }
 
 // Legacy — migrated into Transaction by prisma/migrate-expenses.js, removed after the frontend switches.
@@ -348,6 +351,53 @@ model Loan {
   updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([userId, createdAt])
+}
+
+enum HoldingKind {
+  STOCK
+  FUND
+  ETF
+  GOLD
+  OTHER
+}
+
+enum TradeSide {
+  BUY
+  SELL
+}
+
+// Something you invest in (F10). What is held and its profit are worked out from its trades, never stored.
+model Holding {
+  id         String      @id @default(uuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String      @db.VarChar(60)
+  kind       HoldingKind
+  pricePaise Int? // today's price of one unit, typed by the owner; null = the last trade's price
+  pricedAt   DateTime?   @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime    @default(now()) @updatedAt @db.Timestamptz(3)
+
+  trades Trade[]
+
+  @@unique([userId, name])
+}
+
+model Trade {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  holdingId     String
+  holding       Holding   @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  side          TradeSide
+  quantityMilli Int // thousandths of a unit, so fund units fit: 12.345 units = 12345
+  pricePaise    Int // one unit
+  chargesPaise  Int       @default(0) // brokerage and taxes
+  date          DateTime  @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@index([holdingId])
 }
 
 // Monthly budget (docs/superpowers/specs/2026-12-05-budget-weather-design.md). One row per IST month the
