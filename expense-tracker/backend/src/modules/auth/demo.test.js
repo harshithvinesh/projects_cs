@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import { createApp, prisma, resetDb, signup } from '../../../tests/helpers.js';
+import { refreshDemo } from '../../../prisma/seed.js';
 
 // The demo login is public, so visitors may use it freely but must not be able to take it over.
 describe('demo account', () => {
@@ -41,6 +42,22 @@ describe('demo account', () => {
   it('can still read its own data', async () => {
     const res = await request(app).get('/api/categories').set(demo.auth);
     expect(res.status).toBe(200);
+  });
+
+  it('is filled again once it is a day old, and visitors stay logged in', async () => {
+    const clients = async () => (await request(app).get('/api/clients').set(demo.auth)).body.data;
+    await refreshDemo();
+    expect(await clients()).toHaveLength(0); // made just now, so left alone
+
+    await prisma.user.updateMany({ data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } });
+    await refreshDemo();
+    expect(await clients()).toHaveLength(6);
+  });
+
+  it('is not created on a server that has none', async () => {
+    await resetDb();
+    await refreshDemo();
+    expect(await prisma.user.count()).toBe(0);
   });
 
   it('other accounts can still change their profile', async () => {

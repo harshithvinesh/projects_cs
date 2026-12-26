@@ -88,7 +88,9 @@ cd frontend && npm run lint && npm run build
 4. Check https://kym-api-pppn.onrender.com/api/health and the site. To undo: Render → Deploys → **Rollback**; Vercel → Deployments → **Promote** an older one.
 
 ## Running the live app
-**Reset the demo account** (only touches `demo@example.com`; run in your own terminal, the Neon URL is asked for without being shown):
+**The demo account refills itself:** when the API starts and the demo data is more than a day old, it is made again with dates up to today, so what visitors typed goes too. The live API sleeps when nobody uses it, so in practice that is the first visit of the day.
+
+**Reset the demo account by hand** (only touches `demo@example.com`; run in your own terminal, the Neon URL is asked for without being shown):
 ```bash
 cd backend && read -rs "DBURL?Neon connection string: " && echo && DATABASE_URL="$DBURL" JWT_SECRET=$(openssl rand -hex 32) NODE_ENV=production npm run seed -- --force; unset DBURL
 ```

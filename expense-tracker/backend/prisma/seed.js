@@ -5,6 +5,7 @@
 // Creates (or resets) one demo user with 6 months of clients, sessions, bills, everyday spending
 // and a few to-dos, shaped like a healthy consultant: ~₹60–85K a month earned, ~25–35% saved.
 // Only the demo user's data is touched. Password: DEMO_PASSWORD env var, or the default below.
+// The server also runs it for an existing demo account whose data has gone stale (refreshDemo).
 require('../src/config/env');
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/config/prisma');
@@ -80,15 +81,13 @@ function istDate(year, month, day, hour) {
 }
 
 async function seed() {
-  if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) {
-    throw new Error('Refusing to seed in production without --force');
-  }
-
+  state = 42;
   const existing = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
   if (existing) await prisma.user.delete({ where: { id: existing.id } }); // cascades to all their data
 
   const user = await prisma.user.create({
     data: {
+      ...(existing && { id: existing.id }), // the same id, so visitors who are looking around stay logged in
       email: DEMO_EMAIL,
       username: 'demo',
       name: 'Demo Consultant',
@@ -293,13 +292,29 @@ async function seed() {
   return { email: DEMO_EMAIL, clients: clients.length, sessions: sessionsMade, expenses: spends, bills: bills.length, tasks: 5, plannedBuys: 2, loans: 1 };
 }
 
-seed()
-  .then((stats) => {
-    console.log('Demo data ready (all made up):');
-    console.table(stats);
-  })
-  .catch((err) => {
-    console.error('Seed failed:', err.message);
-    process.exitCode = 1;
-  })
-  .finally(() => prisma.$disconnect());
+// The dates count back from the day it was filled, so without this the demo opens empty in a new month.
+// shortcut: only checked when the server starts, move to a daily job once it stays awake (paid plan).
+async function refreshDemo() {
+  const demo = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
+  if (demo && Date.now() - demo.createdAt > DAY_MS) await seed();
+}
+
+async function main() {
+  if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) {
+    throw new Error('Refusing to seed in production without --force');
+  }
+  const stats = await seed();
+  console.log('Demo data ready (all made up):');
+  console.table(stats);
+}
+
+if (require.main === module) {
+  main()
+    .catch((err) => {
+      console.error('Seed failed:', err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => prisma.$disconnect());
+}
+
+module.exports = { refreshDemo };

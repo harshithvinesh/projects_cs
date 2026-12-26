@@ -60,7 +60,7 @@ Copy them into the same commit as the change they go with (amend the subtree mer
 3. Note on Free plan: email/password, password reset, email verification, and Google OAuth work on Clerk's Free plan; production MFA and passkeys require upgrading to Clerk Pro.
 
 ## 6. Demo account for recruiters
-Run once from your computer against the production database (never commit the URL):
+Run once from your computer against the production database (never commit the URL). After that the API refills it by itself at startup, when the data is more than a day old:
 ```bash
 cd backend && DATABASE_URL='<production url>' JWT_SECRET='<any 32+ chars>' NODE_ENV=production DEMO_PASSWORD='<pick one>' npm run seed -- --force
 ```
