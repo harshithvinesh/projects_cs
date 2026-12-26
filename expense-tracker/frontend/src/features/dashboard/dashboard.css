@@ -680,10 +680,11 @@
     gap: 18px;
   }
   /* Hide only the label: the season + and its tide are spans too */
-  .overview__filters .btn > span:not(.season-plus, .tint-tide__waves) {
+  .overview__filters > .btn > span:not(.season-plus, .tint-tide__waves) {
     display: none;
   }
-  .overview__filters .btn {
+  /* direct children only: the month-end page opens inside this bar and its button keeps its words */
+  .overview__filters > .btn {
     width: 40px;
     padding: 0;
   }
